@@ -40,7 +40,7 @@ check("android download entry visible", app.includes("apk-download") && app.incl
 // Single-process SourceTextModule when deploy passes
 // --experimental-vm-modules; parallel node --check fallback.
 {
-  const files = ["site/app.js", "site/feed-v1.js", "site/live-feed.js", "site/sw.js", "site/qr.js", "site/core-worker.js"];
+  const files = ["site/app.js", "site/download.js", "site/feed-v1.js", "site/live-feed.js", "site/sw.js", "site/qr.js", "site/core-worker.js"];
   const walk = (d) => { for (const e of readdirSync(new URL("../" + d, import.meta.url), { withFileTypes: true })) {
     if (e.isDirectory()) walk(d + "/" + e.name);
     else if (e.name.endsWith(".js")) files.push(d + "/" + e.name); } };
@@ -126,6 +126,30 @@ check("click loader present + rapid same-channel clicks join in-flight refresh",
 check("no live/fresh source label on cards", !app.includes("live_new: T.srcLiveNew"));
 check("card media lazy enrich present", app.includes("function enrichCardMedia") && app.includes("extractMediaClient(got.md"));
 check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-width:40px;min-height:40px}"));
+
+// download page QR block: layout rules + per-code expiry (v388).
+// The block shipped with no CSS in v384 and overflowed phones by
+// rendering the 720px image at natural size; these checks keep the
+// grid/img rules and the split expiry constants from regressing.
+{
+  const dl = read("site/download.html"), dlJs = read("site/download.js");
+  const rule = (sel) => (dl.match(new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\{([^}]*)\\}")) || [])[1] || "";
+  check("download qr-row two-column grid",
+    /display:grid/.test(rule(".qr-row")) &&
+    /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/.test(rule(".qr-row")));
+  check("download qr img fits its column",
+    /width:100%/.test(rule(".qr-row img")) && /height:auto/.test(rule(".qr-row img")) &&
+    /display:block/.test(rule(".qr-row img")));
+  check("download qr figure margin reset", /margin:0/.test(rule(".qr-row figure")));
+  check("download qr expired dimming", /opacity:/.test(rule(".qr-row .qr-expired img")));
+  const wechat = (app.match(/QR_WECHAT_GROUP_EXPIRES = Date\.parse\("([^"]+)"\)/) || [])[1];
+  const douyin = (app.match(/QR_DOUYIN_GROUP_EXPIRES = Date\.parse\("([^"]+)"\)/) || [])[1];
+  check("group expiries split per code", !!wechat && !!douyin && wechat !== douyin &&
+    app.includes("QR_DOUYIN_GROUP_EXPIRES)") && app.includes("QR_WECHAT_GROUP_EXPIRES)"));
+  check("download expiry matches wechat constant",
+    !!wechat && dlJs.includes('WECHAT_GROUP_EXPIRES = Date.parse("' + wechat + '")') &&
+    dlJs.includes("qr-expired") && dlJs.includes("群码已过期，待更新"));
+}
 
 console.log(`guards: ${total - fails}/${total} PASS`);
 process.exit(fails ? 1 : 0);
