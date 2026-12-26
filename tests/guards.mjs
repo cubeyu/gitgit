@@ -148,6 +148,8 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
     pager.includes("settling = true; settleSince = performance.now()")
     && pager.includes("!tracking && !committing && !settling")
     && pager.includes("performance.now() - settleSince > 1500"));
+}
+
 // download page QR block: layout rules + per-code expiry (v388).
 // The block shipped with no CSS in v384 and overflowed phones by
 // rendering the 720px image at natural size; these checks keep the
