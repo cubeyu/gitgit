@@ -4,6 +4,11 @@
 
 ## 网页版 / Web
 
+### v390 · 2026-12-27
+
+一、加载、左右滑与背景混色统一为同一状态机：同一进度驱动页面、下划线、标签与环境色，取消滑动背景准确回到原色，慢加载不再硬切到骨架屏。
+二、Loading, channel swipe and ambient blending now share one state machine: one progress drives page, underline, labels and ambient colour; cancelled swipes restore the exact origin colour and slow loads no longer hard-cut to a skeleton.
+
 ### v389 · 2026-12-27
 
 一、左右滑切换频道重做：1:1 跟手、速度继承、标签联动、相邻页预建，防卡死硬切抽搐。

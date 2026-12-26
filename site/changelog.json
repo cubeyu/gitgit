@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-27",
+          "version": "v390",
+          "items": {
+            "zh": [
+              "加载、左右滑切换频道与背景混色统一成同一套状态：手指滑到哪，页面、标签下划线和背景颜色就跟到哪；滑一半取消，背景准确回到原来的颜色；新频道加载慢时页面稳稳停住，不再闪一下骨架屏。"
+            ],
+            "en": [
+              "Loading, channel swipe and ambient blending now share one state machine: page, tab underline and background colour track the same progress, a cancelled swipe restores the exact origin colour, and a slow channel load holds the page instead of flashing a skeleton."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-27",
           "version": "v389",
           "items": {
             "zh": [

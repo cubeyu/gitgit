@@ -3717,9 +3717,43 @@ function ambTone([r, g, b], dark, role) {
   }
   return ambHslToRgb(h, s, l);
 }
-function ambApply(colors, instant) {
+/* v390 unified motion state machine: loading / dragging /
+   settling / ambient blending are ONE machine driven by ONE
+   signed progress (-1..1, page widths). The pager owns it while
+   a channel swipe or its commit-load is in flight; vertical
+   scroll and carousel ambient followers yield to it instead of
+   writing --amb-* from a second clock. ambFrom/ambTo are the
+   frozen endpoints captured at grab — blending never rewrites
+   them (the old lerp fed its own output back into ambLast, so
+   dragging out and back left the background tinted toward the
+   neighbour and every later frame lerped from a moving origin). */
+const MotionState = {
+  phase: "idle", /* idle | dragging | settling | loading */
+  progress: 0, owner: null, ambFrom: null, ambTo: null, gen: 0,
+  begin(owner) {
+    this.gen++; this.owner = owner; this.phase = "dragging";
+    this.progress = 0; this.ambFrom = ambLast; this.ambTo = null;
+    return this.gen;
+  },
+  blend(progress) {
+    this.progress = Math.max(-1, Math.min(1, progress));
+    if (this.ambFrom && this.ambTo)
+      ambLerpApply(this.ambFrom, this.ambTo, Math.abs(this.progress));
+  },
+  finish(commit) {
+    /* settle-back restores the origin palette exactly; commit
+       promotes the target endpoint. Either way ambLast is an
+       endpoint, never a mid-blend. */
+    const end = commit && this.ambTo ? this.ambTo : this.ambFrom;
+    if (end) ambApply(end, true);
+    this.phase = "idle"; this.owner = null; this.progress = 0;
+    this.ambFrom = null; this.ambTo = null;
+  },
+};
+window.__motionState = MotionState; /* QA probe, read-only use */
+function ambApply(colors, instant, commit = true) {
   if (!colors?.length) return;
-  ambLast = colors;
+  if (commit) ambLast = colors;
   const dark = document.documentElement.dataset.theme !== "light";
   const root = document.documentElement;
   /* v296 perf: scroll-driven lerp calls this every frame; toggling
@@ -3746,7 +3780,9 @@ function ambLerpApply(c1, c2, t) {
     if (s1 < 0.08) dh = 0; /* neutral endpoint: keep hue, fade saturation */
     return ambHslToRgb(h1 + dh * e, s1 + (s2 - s1) * e, l1 + (l2 - l1) * e);
   };
-  ambApply([0, 1, 2].map((i) => mix(c1[i] || c1[0], c2[i] || c2[0])), true);
+  /* v389: a blend is not an endpoint — never commit it to
+     ambLast, or the next frame lerps from its own output. */
+  ambApply([0, 1, 2].map((i) => mix(c1[i] || c1[0], c2[i] || c2[0])), true, false);
 }
 function ambSample(src) {
   const sw = src.videoWidth || src.naturalWidth || src.width;
@@ -3855,11 +3891,19 @@ function ambFromCard(card, prefetchOnly) {
   if (!url) return;
   ambEnsure(url, vid, (colors) => {
     if (card.dataset.full) { ambCardPalette.set(card.dataset.full, colors); ambTrim(ambCardPalette, 160); } /* v190 */
-    if (!prefetchOnly && card.classList.contains("settled")) ambApply(colors);
+    /* v390 palette landing mid-swipe joins at the current
+       progress — same frame value, no catch-up jump */
+    if (MotionState.phase !== "idle" && card.closest?.(".chan-preview")) {
+      MotionState.ambTo = colors;
+      MotionState.blend(MotionState.progress);
+    } else if (!prefetchOnly && card.classList.contains("settled")
+        && MotionState.phase !== "dragging"
+        && MotionState.phase !== "settling") ambApply(colors);
   });
 }
 /* carousel follow: palette interpolates with scroll fraction */
 function ambCarouselFollow(card, track) {
+  if (MotionState.phase !== "idle") return; /* v390 pager owns --amb-* */
   const _pos = track.scrollLeft / Math.max(1, track.clientWidth);
   for (const j of [Math.floor(_pos) + 1, Math.floor(_pos) + 2]) {
     const u = ambSlideUrl(track.children[j]);
@@ -3872,7 +3916,12 @@ function ambCarouselFollow(card, track) {
   if (c1 && c2 && frac > 0.01) ambLerpApply(c1, c2, frac);
   else if (c1) ambApply(c1, frac > 0.01);
 }
-new MutationObserver(() => { if (ambLast) ambApply(ambLast); })
+new MutationObserver(() => {
+  /* v390 mid-gesture theme flip: re-blend at the same progress
+     instead of snapping to the origin endpoint */
+  if (MotionState.phase !== "idle") MotionState.blend(MotionState.progress);
+  else if (ambLast) ambApply(ambLast);
+})
   .observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
 /* v137+v183 feed virtualization: keep a window of cards in DOM.
@@ -4251,7 +4300,7 @@ const observer = new IntersectionObserver((entries) => {
       /* ambient lerp quantized to 5% steps: root custom-property
          writes repaint the fixed gradient; 20 steps per swipe is
          visually smooth, per-frame writes were the抽搐. */
-      if (p1 && p2 && frac > 0.01 && frac < 0.99 &&
+      if (MotionState.phase === "idle" && p1 && p2 && frac > 0.01 && frac < 0.99 &&
           Math.abs(frac - (wireFeedDepth._lf ?? -1)) > 0.05) {
         wireFeedDepth._lf = frac; ambLerpApply(p1, p2, frac);
       }
@@ -5664,8 +5713,18 @@ async function loadFeed(reset, opts = {}) {
       feedEl.appendChild(skeletonCard($("#loadingText").textContent));
     }
     feedEl.scrollTop = 0;
-    feedEl.classList.remove("feed-enter"); void feedEl.offsetWidth;
-    feedEl.classList.add("feed-enter");
+    /* v390 a pager commit already animated the page in under the
+       finger; replaying feed-enter underneath the held preview
+       was the landing hard-cut. Tap switches keep the entrance. */
+    if (!window.__pagerLoading) {
+      feedEl.classList.remove("feed-enter"); void feedEl.offsetWidth;
+      feedEl.classList.add("feed-enter");
+    } else {
+      /* F1: body.pager-active suppressed the animation, not the
+         class; removing pager-active replayed feed-enter from 0
+         under the held preview (opacity 0.81 at drop). */
+      feedEl.classList.remove("feed-enter");
+    }
   }
   try {
     /* v252 following never waits on auth echo: the server cookie
@@ -8176,6 +8235,10 @@ function renderChannels() {
     nav.dataset.indicatorWatch = "1";
     let indRaf = 0;
     nav.addEventListener("scroll", () => {
+      /* F3: paint() scrolls the strip itself mid-swipe; this
+         listener used to reset the underline to the current chip
+         in the same gesture, so it stopped following the finger. */
+      if (document.body.classList.contains("pager-active")) return;
       if (indRaf) return;
       indRaf = requestAnimationFrame(() => { indRaf = 0; moveChipIndicator(nav, false); });
     }, { passive: true });
@@ -8243,7 +8306,7 @@ function renderChannels() {
       tracking = false, horizontal = false, chanId = null,
       preview = null, previewFor = null, previewItem = null,
       settleAnim = 0, settleVel = 0, geo = null, samples = [],
-      committing = false, settling = false, settleSince = 0,
+      committing = false, commitGen = 0, settling = false, settleSince = 0,
       lastAmb = "";
   const W = () => innerWidth;
   const neighbour = (dir) => {
@@ -8285,6 +8348,10 @@ function renderChannels() {
       card.innerHTML = item.kind === "news"
         ? newsCardHTML(item) : cardHTML(item);
       feed.appendChild(card);
+      /* v390 prefetch the neighbour palette at build (idle), so
+         the ambient blend has its target endpoint before the
+         first drag frame instead of jumping after commit */
+      if (!ambCardPalette.has(item.full_name)) ambFromCard(card, true);
     } else {
       feed.innerHTML = `<section class="card skeleton load-b-card">`
         + `<div class="load-b load-b-inline">`
@@ -8353,15 +8420,25 @@ function renderChannels() {
   };
   const paint = (off) => {
     offset = off;
+    /* v390 one progress drives page, preview, underline, label
+       emphasis, strip scroll and ambient blend — same value,
+       same frame, no second clock to drift against */
+    const progress = Math.max(-1, Math.min(1, off / W()));
     feedEl.style.transform = `translate3d(${off}px,0,0)`;
     const dir = off < 0 ? 1 : -1;
-    if (Math.abs(off) <= 2) dropPreview();
+    if (Math.abs(off) <= 2) {
+      /* F2: blend back to the frozen origin before dropping the
+         preview clears ambTo, else the background stays tinted
+         toward the neighbour at progress 0. */
+      if (MotionState.ambTo) MotionState.blend(progress);
+      dropPreview(); lastAmb = "";
+    }
     const pv = Math.abs(off) > 2 ? ensurePreview(dir) : null;
     if (pv) pv.style.transform =
       `translate3d(${off + dir * W()}px,0,0)`;
     if (geo?.cur) {
       const nxt = dir > 0 ? geo.next : geo.prev;
-      const k = Math.min(1, Math.abs(off) / W());
+      const k = Math.abs(progress);
       if (nxt) {
         geo.ind.style.transform =
           `translate(${geo.cur.x + (nxt.x - geo.cur.x) * k}px,${geo.cur.y}px)`
@@ -8373,15 +8450,17 @@ function renderChannels() {
         if (Math.abs(nxt.scroll - geo.scrollFrom) > 0.5)
           geo.nav.scrollLeft =
             geo.scrollFrom + (nxt.scroll - geo.scrollFrom) * k;
-        /* ambient ground lerps in 2% steps: CSS-var writes repaint
-           the gradient; quantising keeps the blend without a
-           full repaint on every coalesced move. */
+        /* ambient blend from the frozen endpoints, quantised to
+           2% steps so --amb-* writes don't repaint the gradient
+           on every coalesced move; direction flips re-target
+           ambTo and pass through progress 0, so the blend is
+           continuous instead of snapping between neighbours */
         const ambKey = dir + ":" + Math.round(k * 50);
         if (ambKey !== lastAmb) {
           lastAmb = ambKey;
-          const pal = previewItem &&
-            ambCardPalette.get(previewItem.full_name);
-          if (pal && ambLast) ambLerpApply(ambLast, pal, k);
+          MotionState.ambTo = previewItem
+            ? ambCardPalette.get(previewItem.full_name) || null : null;
+          MotionState.blend(progress);
         }
       } else {
         geo.cur.el.style.opacity = "";
@@ -8389,6 +8468,8 @@ function renderChannels() {
     }
   };
   const settle = (target, velocity, done) => {
+    if (MotionState.owner === "channel")
+      MotionState.phase = "settling";
     const gen = ++settleAnim;
     /* settling counts as active for the watchdog/sweep: tracking
        is already false in this window, and a 1500ms tick landing
@@ -8414,6 +8495,11 @@ function renderChannels() {
   };
   const cleanup = (keepPreview = false) => {
     settleAnim++; settleVel = 0; settling = false;
+    /* v390 cancel/settle-back: ambient returns to the frozen
+       origin endpoint exactly. Commit (keepPreview) keeps the
+       machine in loading until the real first card renders. */
+    if (!keepPreview && MotionState.owner === "channel")
+      MotionState.finish(false);
     if (!keepPreview) dropPreview();
     document.body.classList.remove("pager-active");
     feedEl.classList.remove("pager-active");
@@ -8440,6 +8526,13 @@ function renderChannels() {
     if (!edge && e.target.closest(".topic-row, .rail-actions, button, a, input, textarea, select, #topbar, #sheet, [data-no-swipe]")) return;
     if (GestureArbiter.owner && GestureArbiter.owner !== "ptr") return;
     settleAnim++; settling = false; /* grab mid-settle: offset+velocity carry over */
+    /* v390 loading never steals the gesture: grabbing during a
+       commit-load drops the held preview and starts a fresh drag
+       from the channel already switched to */
+    if (committing) { committing = false; commitGen++;
+      window.__pagerLoading = false; dropPreview(); }
+    MotionState.begin("channel");
+    MotionState.progress = Math.max(-1, Math.min(1, offset / W()));
     chanId = e.pointerId;
     sx = x; sy = e.clientY; lockX = x; baseOffset = offset;
     samples = [{ x, t: performance.now() }];
@@ -8502,6 +8595,14 @@ function renderChannels() {
     settle(-dir * W(), vel, () => {
       const pv = preview, item = previewItem;
       committing = true;
+      /* v390 settling hands over to loading in the same machine:
+         progress rests at ±1, ambient rests at the target
+         endpoint, and loadFeed must not replay feed-enter or
+         flash a skeleton over the held preview */
+      MotionState.phase = "loading";
+      MotionState.progress = -dir;
+      window.__pagerLoading = true;
+      feedEl.classList.remove("feed-enter"); /* F1, see loadFeed */
       if (pv) { pv.classList.add("chan-preview-committed");
         pv.style.transform = "translate3d(0,0,0)"; }
       window.__pagerHeadItem = item || null;
@@ -8510,8 +8611,14 @@ function renderChannels() {
       document.querySelector(
         `#channels .chip[data-channel="${next}"]`)?.click();
       previewCache.delete(next);
-      if (!pv) { committing = false; schedulePrewarm(); return; }
-      const drop = () => { committing = false; pv.remove();
+      const gen = ++commitGen;
+      if (!pv) { committing = false; window.__pagerLoading = false;
+        MotionState.finish(true); schedulePrewarm(); return; }
+      const drop = () => {
+        if (gen !== commitGen) return; /* grabbed mid-load */
+        committing = false; window.__pagerLoading = false;
+        MotionState.finish(true);
+        pv.remove();
         pv.classList.remove("chan-preview-committed");
         if (preview === pv) { preview = null; previewFor = null;
           previewItem = null; }
@@ -8523,7 +8630,19 @@ function renderChannels() {
         if (rendered()) { mo.disconnect(); drop(); }
       });
       mo.observe(feedEl, { childList: true, subtree: true });
-      setTimeout(() => { mo.disconnect(); drop(); }, 500);
+      /* v390 the held preview leaves when the load lands, not on
+         a 500ms timer: a slow channel used to drop the preview
+         onto a skeleton (hard cut), a fast one held a stale page
+         over real cards. Poll the load state; cap only as a
+         stuck-load escape. */
+      const t0 = Date.now();
+      const poll = () => {
+        if (gen !== commitGen) { mo.disconnect(); return; }
+        if (rendered() || (!loadingFeed && Date.now() - t0 > 600)
+            || Date.now() - t0 > 20000) { mo.disconnect(); drop(); return; }
+        setTimeout(poll, 200);
+      };
+      setTimeout(poll, 200);
     });
   };
   document.addEventListener("pointerup", (e) => end(false, e),
@@ -8532,7 +8651,7 @@ function renderChannels() {
     { passive: true });
   window.__cancelChannelPager = () => {
     tracking = false; horizontal = false; committing = false;
-    settling = false;
+    settling = false; commitGen++; window.__pagerLoading = false;
     window.__pagerHeadItem = null;
     cleanup();
   };
