@@ -144,6 +144,10 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
   check("carousel pointer + spring", app.includes('track.addEventListener("pointermove"')
     && !app.includes('track.addEventListener("touchmove"'));
   check("feed touch-action pan-y", css.includes("#feed { touch-action: pan-y; }"));
+  check("pager watchdog spares live settle",
+    pager.includes("settling = true; settleSince = performance.now()")
+    && pager.includes("!tracking && !committing && !settling")
+    && pager.includes("performance.now() - settleSince > 1500"));
 }
 
 console.log(`guards: ${total - fails}/${total} PASS`);

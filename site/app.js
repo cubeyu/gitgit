@@ -8239,7 +8239,8 @@ function renderChannels() {
       tracking = false, horizontal = false, chanId = null,
       preview = null, previewFor = null, previewItem = null,
       settleAnim = 0, settleVel = 0, geo = null, samples = [],
-      committing = false, lastAmb = "";
+      committing = false, settling = false, settleSince = 0,
+      lastAmb = "";
   const W = () => innerWidth;
   const neighbour = (dir) => {
     const vis = visibleChannels(), idx = vis.indexOf(channel);
@@ -8385,7 +8386,13 @@ function renderChannels() {
   };
   const settle = (target, velocity, done) => {
     const gen = ++settleAnim;
-    if (reducedMotion) { settleVel = 0; paint(target); done?.(); return; }
+    /* settling counts as active for the watchdog/sweep: tracking
+       is already false in this window, and a 1500ms tick landing
+       here used to cleanup() mid-settle, silently swallowing a
+       past-threshold channel commit (QAQ watchdog_tick_during_settle). */
+    settling = true; settleSince = performance.now();
+    const finish = () => { settling = false; done?.(); };
+    if (reducedMotion) { settleVel = 0; paint(target); finish(); return; }
     const step = springStepper("snappy", offset, target,
       Math.max(-3000, Math.min(3000, velocity)));
     let last = performance.now(); const t0 = last;
@@ -8397,12 +8404,12 @@ function renderChannels() {
       paint(x);
       if ((Math.abs(x - target) > 0.5 || Math.abs(v) > 8) &&
           now - t0 < 900) requestAnimationFrame(frame);
-      else { settleVel = 0; paint(target); done?.(); }
+      else { settleVel = 0; paint(target); finish(); }
     };
     requestAnimationFrame(frame);
   };
   const cleanup = (keepPreview = false) => {
-    settleAnim++; settleVel = 0;
+    settleAnim++; settleVel = 0; settling = false;
     if (!keepPreview) dropPreview();
     document.body.classList.remove("pager-active");
     feedEl.classList.remove("pager-active");
@@ -8428,7 +8435,7 @@ function renderChannels() {
     const x = e.clientX, edge = x < 28 || x > innerWidth - 28;
     if (!edge && e.target.closest(".topic-row, .rail-actions, button, a, input, textarea, select, #topbar, #sheet, [data-no-swipe]")) return;
     if (GestureArbiter.owner && GestureArbiter.owner !== "ptr") return;
-    settleAnim++; /* grab mid-settle: offset+velocity carry over */
+    settleAnim++; settling = false; /* grab mid-settle: offset+velocity carry over */
     chanId = e.pointerId;
     sx = x; sy = e.clientY; lockX = x; baseOffset = offset;
     samples = [{ x, t: performance.now() }];
@@ -8521,12 +8528,19 @@ function renderChannels() {
     { passive: true });
   window.__cancelChannelPager = () => {
     tracking = false; horizontal = false; committing = false;
+    settling = false;
     window.__pagerHeadItem = null;
     cleanup();
   };
-  const sweep = () => { if (!tracking && !committing) cleanup(); };
+  const sweep = () => {
+    if (!tracking && !committing && !settling) cleanup();
+  };
   setInterval(() => {
-    if (!tracking && !committing && offset !== 0) cleanup();
+    /* watchdog: only a settle stuck past its 900ms cap (plus
+       slack) is dead; a live settle must land untouched. */
+    if (settling && performance.now() - settleSince > 1500) cleanup();
+    else if (!tracking && !committing && !settling && offset !== 0)
+      cleanup();
     else schedulePrewarm();
   }, 1500);
   addEventListener("blur", sweep);
