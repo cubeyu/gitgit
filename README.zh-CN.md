@@ -78,12 +78,24 @@ gitgit 网页版永远免费。如果它对你有帮助，欢迎捐赠——用�
 
 <img src="site/qr-wechat-pay.jpg" alt="微信支付捐赠二维码" width="220">
 
-加入社群：
+加入社群，两个微信群分工不同：
 
-- 微信群「GitGit 先遣队」（群码 2027 年 1 月 4 日前有效，过期后更新）
+- **GitGit 用户群**：面向所有用户的正常用户群，交流使用问题、反馈
+  bug、看更新动态。（群码 2027 年 1 月 3 日前有效，过期后更新）
+- **GitGit 先遣队**：面向愿意参与众筹支持的用户，参与前期开发讨论
+  和所有提前测试。（群码 2027 年 1 月 4 日前有效，过期后更新）
 - 抖音群（群码 2027 年 1 月 1 日前有效，过期后更新）
 
-<img src="site/qr-wechat-group.jpg" alt="微信群二维码" width="220">
+GitGit 用户群：
+
+<img src="site/qr-wechat-user-group.jpg" alt="GitGit 用户群微信二维码" width="220">
+
+GitGit 先遣队：
+
+<img src="site/qr-wechat-group.jpg" alt="GitGit 先遣队微信二维码" width="220">
+
+抖音群：
+
 <img src="site/qr-douyin-group.jpg" alt="抖音群二维码" width="220">
 
 ## 致谢
