@@ -174,6 +174,34 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
     dlJs.includes("qr-expired") && dlJs.includes("群码已过期，待更新"));
 }
 
+// v390 unified motion state: one progress drives pager, loading
+// and ambient blend; blends never commit to ambLast (endpoint
+// drift), cancel restores origin, held preview leaves on load
+// landing not a fixed timer, feed-enter not replayed on commit.
+{
+  check("motion state machine present", app.includes("const MotionState")
+    && app.includes('phase: "idle"')
+    && app.includes("MotionState.blend(progress)"));
+  check("blend never commits ambLast", app.includes("true, false);")
+    && !app.includes("ambLerpApply(ambLast"));
+  check("cancel restores ambient origin", app.includes("MotionState.finish(false)"));
+  check("commit loading holds preview till render",
+    app.includes('MotionState.phase = "loading"')
+    && app.includes("window.__pagerLoading")
+    && !app.includes("mo.disconnect(); drop(); }, 500)"));
+  check("commit does not replay feed-enter (F1)",
+    app.includes('feedEl.classList.remove("feed-enter"); /* F1'));
+  check("drag back to zero restores ambient (F2)",
+    app.includes("if (MotionState.ambTo) MotionState.blend(progress);"));
+  check("strip scroll yields underline to pager (F3)",
+    app.includes('document.body.classList.contains("pager-active")) return;'));
+  check("grab mid-load clears pagerLoading (F4)",
+    app.includes("window.__pagerLoading = false; dropPreview();"));
+  check("scroll/carousel ambient yield to pager",
+    app.includes('MotionState.phase === "idle" && p1 && p2')
+    && app.includes('if (MotionState.phase !== "idle") return;'));
+}
+
 console.log(`guards: ${total - fails}/${total} PASS`);
 process.exit(fails ? 1 : 0);
 

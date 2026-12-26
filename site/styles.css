@@ -8467,3 +8467,4 @@ body:not(.is-android) #apkTopBtn{display:none!important}
 /* v386 QR cache bust. */
 /* v388 download QR layout + split group expiries. */
 /* v389 channel pager. */
+/* v390 unified motion state: pager/loading/ambient one progress. */
