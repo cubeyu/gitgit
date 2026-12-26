@@ -93,13 +93,26 @@ app launches, donations convert to membership by amount.
 
 <img src="site/qr-wechat-pay.jpg" alt="WeChat Pay donation QR code" width="220">
 
-Join the community:
+Join the community — the two WeChat groups serve different purposes:
 
-- WeChat group "GitGit 先遣队" (code valid until Jan 4, 2027;
-  refreshed after expiry)
+- **GitGit 用户群 (user group)**: the regular group for all users —
+  questions, bug reports, and update news. (Code valid until Jan 3,
+  2027; refreshed after expiry.)
+- **GitGit 先遣队 (pioneer team)**: for supporters joining the
+  crowdfunding, early development discussion, and all pre-release
+  testing. (Code valid until Jan 4, 2027; refreshed after expiry.)
 - Douyin group (code valid until Jan 1, 2027; refreshed after expiry)
 
-<img src="site/qr-wechat-group.jpg" alt="WeChat group QR code" width="220">
+GitGit 用户群 (user group):
+
+<img src="site/qr-wechat-user-group.jpg" alt="GitGit user group WeChat QR code" width="220">
+
+GitGit 先遣队 (pioneer team):
+
+<img src="site/qr-wechat-group.jpg" alt="GitGit pioneer team WeChat QR code" width="220">
+
+Douyin group:
+
 <img src="site/qr-douyin-group.jpg" alt="Douyin group QR code" width="220">
 
 ## Acknowledgements
