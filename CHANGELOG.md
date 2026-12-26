@@ -4,6 +4,11 @@
 
 ## 网页版 / Web
 
+### v388 · 2026-12-27
+
+一、修复下载页进群与捐赠二维码在手机上溢出的问题；微信群码与抖音群码的有效期分开计算，过期后自动置灰提示待更新。
+二、Fixed the community and donation QR codes overflowing on phones on the download page; WeChat and Douyin group codes now expire separately and dim with an update-pending note.
+
 ### v386 · 2026-12-27
 
 一、群码与捐赠码地址加版本号，避免浏览器缓存旧码。
