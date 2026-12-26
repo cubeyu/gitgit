@@ -127,6 +127,29 @@ check("no live/fresh source label on cards", !app.includes("live_new: T.srcLiveN
 check("card media lazy enrich present", app.includes("function enrichCardMedia") && app.includes("extractMediaClient(got.md"));
 check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-width:40px;min-height:40px}"));
 
+// v387 pager invariants: Pointer-unified, 1:1, prebuilt neighbours,
+// synchronous paint (no rAF lag), velocity inheritance.
+{
+  const pager = app.slice(app.indexOf("function wireChannelSwipe"),
+    app.indexOf('$("#searchBtn")'));
+  check("pager pointer events", pager.includes('addEventListener("pointerdown"')
+    && pager.includes('addEventListener("pointermove"')
+    && !pager.includes("touchstart") && !pager.includes("touchmove"));
+  check("pager 1:1 no slop debt", pager.includes("baseOffset + (e.clientX - lockX)")
+    && !pager.includes("paintRaf"));
+  check("pager neighbours prebuilt", pager.includes("previewCache")
+    && pager.includes("requestIdleCallback"));
+  check("pager velocity inherited", pager.includes("velocityX(samples)")
+    && pager.includes('springStepper("snappy", offset, target'));
+  check("carousel pointer + spring", app.includes('track.addEventListener("pointermove"')
+    && !app.includes('track.addEventListener("touchmove"'));
+  check("feed touch-action pan-y", css.includes("#feed { touch-action: pan-y; }"));
+  check("pager watchdog spares live settle",
+    pager.includes("settling = true; settleSince = performance.now()")
+    && pager.includes("!tracking && !committing && !settling")
+    && pager.includes("performance.now() - settleSince > 1500"));
+}
+
 // download page QR block: layout rules + per-code expiry (v388).
 // The block shipped with no CSS in v384 and overflowed phones by
 // rendering the 720px image at natural size; these checks keep the

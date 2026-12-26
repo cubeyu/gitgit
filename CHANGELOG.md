@@ -4,6 +4,11 @@
 
 ## 网页版 / Web
 
+### v389 · 2026-12-27
+
+一、左右滑切换频道重做：1:1 跟手、速度继承、标签联动、相邻页预建，防卡死硬切抽搐。
+二、Channel swipe rebuilt: 1:1 follow, velocity inheritance, tab tracking, prebuilt neighbours.
+
 ### v388 · 2026-12-27
 
 一、修复下载页进群与捐赠二维码在手机上溢出的问题；微信群码与抖音群码的有效期分开计算，过期后自动置灰提示待更新。
