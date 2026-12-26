@@ -5,13 +5,25 @@
       "entries": [
         {
           "date": "2026-12-27",
-          "version": "v387",
+          "version": "v389",
           "items": {
             "zh": [
               "左右滑切换频道重做：手指跟到哪页面到哪，松手速度带进回弹，标签下划线同步滑动，相邻频道提前备好不再滑动中途卡顿或硬切。"
             ],
             "en": [
               "Channel swipe rebuilt: the page follows your finger 1:1, release velocity carries into the spring, the tab underline tracks in the same frame, and neighbour channels are prebuilt so swipes no longer stutter or hard-cut."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-27",
+          "version": "v388",
+          "items": {
+            "zh": [
+              "修复下载页进群与捐赠二维码在手机上溢出的问题；微信群码与抖音群码的有效期分开计算，过期后自动置灰提示待更新。"
+            ],
+            "en": [
+              "Fixed the community and donation QR codes overflowing on phones on the download page; WeChat and Douyin group codes now expire separately and dim with an update-pending note."
             ]
           }
         },

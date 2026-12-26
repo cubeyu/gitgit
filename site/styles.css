@@ -8464,4 +8464,6 @@ body:not(.is-android) #apkTopBtn{display:none!important}
   .topbar-shell #authBtn img,.topbar-shell #authBtn .avatar-fallback{
     width:40px;height:40px;min-width:40px;min-height:40px}
 }
-/* v387 QR cache bust. */
+/* v386 QR cache bust. */
+/* v388 download QR layout + split group expiries. */
+/* v389 channel pager. */

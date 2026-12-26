@@ -2773,10 +2773,10 @@ function openGuide() {
    places: first-login guide sheet + settings (same block);
    states: first-login once per uid / seen never again / guest
    first-visit guide / returning users get it once after launch;
-   fallback: group codes expire 2026-12-31 (Asia/Shanghai) — after
-   that they render dimmed with an expired note instead of a dead
-   code presented as live; renewal = replace the two jpg files and
-   QR_GROUP_EXPIRES below, same filenames, no other change;
+   fallback: each group code has its own expiry (Asia/Shanghai) —
+   after it, that code renders dimmed with an expired note instead
+   of a dead code presented as live; renewal = replace that jpg
+   file and its expiry constant below, same filename;
    image failure marks the row (data-err="qr") with a retry note;
    guards: no group numbers anywhere (images cropped to code only),
    radius clips white padding only (img padding >= 8px), long-press
@@ -2786,7 +2786,8 @@ function openGuide() {
    card and code images get a superellipse clip-path generated from
    their real pixel size (ResizeObserver keeps it exact at every
    width); the group hairline is an SVG stroke on the same path. */
-const QR_GROUP_EXPIRES = Date.parse("2027-01-04T00:00:00+08:00");
+const QR_DOUYIN_GROUP_EXPIRES = Date.parse("2027-01-01T00:00:00+08:00");
+const QR_WECHAT_GROUP_EXPIRES = Date.parse("2027-01-04T00:00:00+08:00");
 /* superellipse (exponent 4) rounded-rect path, Apple continuous
    corner: curve extent = 1.57 * radius, fuller than a circular arc
    of the same radius, tangent-continuous into both edges. */
@@ -2841,20 +2842,23 @@ function applyQrSquircle(root) {
   });
 }
 function qrBlock(showTitle = true) {
-  const expired = Date.now() >= QR_GROUP_EXPIRES;
-  /* v287 A22: validity copy derives from the one expiry constant
-     (last valid day = expiry - 1ms), never a hand-written date. */
-  const validLabel = T.qrValid(new Date(QR_GROUP_EXPIRES - 1));
-  const item = (src, title, sub, group = false) => `
-    <figure class="qr-item${group && expired ? " qr-expired" : ""}">
+  /* Validity copy derives from each code's own expiry constant
+     (last valid day = expiry - 1ms), never a hand-written date,
+     and one code's renewal never extends the other. */
+  const item = (src, title, expires) => {
+    const expired = Date.now() >= expires;
+    const sub = expired ? T.qrExpired : T.qrValid(new Date(expires - 1));
+    return `
+    <figure class="qr-item${expired ? " qr-expired" : ""}">
       <img src="${src}" alt="${esc(title)}" loading="lazy" draggable="false" data-err="qr">
-      <figcaption><span class="qr-name">${esc(title)}</span><span class="qr-sub">${esc(group && expired ? T.qrExpired : sub)}</span></figcaption>
+      <figcaption><span class="qr-name">${esc(title)}</span><span class="qr-sub">${esc(sub)}</span></figcaption>
     </figure>`;
+  };
   return `<div class="qr-block">
     ${showTitle ? `<div class="qr-head"><h3 class="qr-title">${esc(T.qrTitle)}</h3><p class="qr-save">${esc(T.qrSave)}</p></div>` : `<p class="qr-save qr-save-top">${esc(T.qrSave)}</p>`}
     <div class="qr-grid">
-      ${item("/qr-douyin-group.jpg", T.qrDouyin, validLabel, true)}
-      ${item("/qr-wechat-group.jpg?v=386", T.qrWechatGroup, validLabel, true)}
+      ${item("/qr-douyin-group.jpg", T.qrDouyin, QR_DOUYIN_GROUP_EXPIRES)}
+      ${item("/qr-wechat-group.jpg?v=388", T.qrWechatGroup, QR_WECHAT_GROUP_EXPIRES)}
       <svg class="qr-outline" aria-hidden="true"><path d=""/></svg>
     </div>
   </div>`;
