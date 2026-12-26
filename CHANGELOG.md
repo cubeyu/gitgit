@@ -4,6 +4,11 @@
 
 ## 网页版 / Web
 
+### v387 · 2026-12-27
+
+一、左右滑切换频道重做：1:1 跟手、速度继承、标签联动、相邻页预建，防卡死硬切抽搐。
+二、Channel swipe rebuilt: 1:1 follow, velocity inheritance, tab tracking, prebuilt neighbours.
+
 ### v386 · 2026-12-27
 
 一、群码与捐赠码地址加版本号，避免浏览器缓存旧码。
