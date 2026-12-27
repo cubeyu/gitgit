@@ -4,6 +4,18 @@
     {
       "entries": [
         {
+          "date": "2026-12-28",
+          "version": "v404",
+          "items": {
+            "zh": [
+              "修复 iOS Safari 自动深浅外观：跟随系统时切换系统外观、从后台回来都会立即生效，手动深/浅色时浏览器顶栏颜色也与页面一致，下载页同步。"
+            ],
+            "en": [
+              "Fixed iOS Safari system appearance following: switching the system look or returning from the background applies at once, manual light/dark keeps the browser bar in sync, download page included."
+            ]
+          }
+        },
+        {
           "date": "2026-12-27",
           "version": "v398",
           "items": {

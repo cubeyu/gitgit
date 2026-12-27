@@ -24,6 +24,11 @@ const changelog = JSON.parse(read("site/changelog.json"));
 const plat = Object.fromEntries(changelog.platforms.map((p) => [p.id, p.entries[0].version]));
 check("changelog web = index v", plat.web === "v" + ver);
 check("changelog four platforms", ["web", "android", "dsh", "ios"].every((k) => k in plat));
+// v404 (#107): iOS appearance follow must not regress to
+// addEventListener-only or OS-scoped chrome colour.
+check("theme old-webkit listener + pageshow", app.includes("schemeMq.addListener") && app.includes('"pageshow"'));
+check("boot syncs theme-color metas", index.includes('querySelectorAll(\'meta[name="theme-color"]\')'));
+check("download theme sync", read("site/download.js").includes("mq.addListener"));
 
 // android version sync: app.js == app-version.json == changelog == /android
 const apk = (app.match(/APK_VERSION = "([\d.]+)"/) || [])[1];
