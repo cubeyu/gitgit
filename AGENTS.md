@@ -36,5 +36,5 @@ DEVELOPMENT.md. No exceptions for speed.
 ## 网站发布检查
 自有站点和新增域名沿用维护者的访问政策。robots.txt 对 ClaudeBot、Claude-SearchBot、Claude-User、Claude-Agent、Claude-Web、anthropic-ai、Claude-Code 明确 Disallow /。边缘或服务端对相应明确标识返回 403，robots.txt 本身可读取。逐个验证生产、自定义域名、公开预览及直连入口，正常用户访问首页和静态文件应为 200，登录和主题不回归。不按地区或 ASN 扩大拦截。记录主机、版本、响应和未测项，异常回滚。此检查不适用于 GitHub 托管的源码。保留既有版权通知、MITNC-1.0 的适用范围与第三方原许可，变更许可须维护者批准。
 
-## 设计体系（2026-12-27 同步）
-设计风格唯一正本是 gitgit 品牌官网现行设计体系：DESIGN.md + site/styles.css 的 :root 令牌 + 官网/下载页实际样式。网页、下载页、安卓、iOS、桌面、后台管理网站全部照此；品牌衬线只品牌展示、正文无衬线、代码数字等宽，深浅色 Primer 语义令牌、Octicons、纯 CSS 表面、连续曲率大圆角、悬浮控件、apple-motion 无硬切。不套其他产品样式、众筹图文模板或对外图文卡片模板，图文模板不等于产品设计体系。改风格先改 DESIGN.md 与令牌，再同步各端。
+## 设计体系（2026-12-27 更正）
+设计风格唯一正本是 gitgit 品牌官网正式域名 https://gitgit.brand.songsong.win/ 的现行样式；预览 https://gitgit-brand.pages.dev/?rev=12&lang=zh-CN#home 只作对照（2026-12-27 实测与正式域名逐字节一致）。此前把主产品站 site/styles.css 的 :root 令牌写成正本是错的，现予覆盖：site/styles.css 是产品实现，不是设计正本。实测令牌见 DESIGN.md 文首表：纸面 #f5f5f5、墨色 #0a0a0a、次要灰 #777872、软灰 rgba(155,156,150,.21)、导航灰 rgba(222,222,217,.88) 加 blur 16px、深色块 #171717、无彩色强调、无阴影；IBM Plex Sans 正文、EB Garamond 品牌衬线、DM Mono 数字；卡片圆角 5–6px、按钮 7px、导航容器 12px，没有大圆角与连续曲率；版心边距桌面 60px、手机 20px；官网没有深色模式，各端深色按同一灰阶反转映射并标注。网页、下载页、安卓、iOS、桌面、后台管理网站全部照此，各端只做平台映射。不套其他产品样式、众筹图文模板或对外图文卡片模板，图文模板不等于产品设计体系。改风格先对品牌官网现行样式与 DESIGN.md 实测表，再同步各端。
