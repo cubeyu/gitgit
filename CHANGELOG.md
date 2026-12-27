@@ -4,6 +4,11 @@
 
 ## 网页版 / Web
 
+### v391 · 2026-12-27
+
+一、修复加载刷新、左右滑切换频道与智能配图自动切换互相冲突：滑动时图片不自动切换，刷新延迟到手势结束，仲裁禁止抢占，背景混色单写者。
+二、Fixed loading refresh, channel swipe and smart-image auto-switching conflicts: carousel freezes mid-swipe, loads defer until the gesture ends, the arbiter never preempts, ambient colour has one writer.
+
 ### v390 · 2026-12-27
 
 一、加载、左右滑与背景混色统一为同一状态机：同一进度驱动页面、下划线、标签与环境色，取消滑动背景准确回到原色，慢加载不再硬切到骨架屏。

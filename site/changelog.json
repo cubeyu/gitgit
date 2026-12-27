@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-27",
+          "version": "v391",
+          "items": {
+            "zh": [
+              "修复加载刷新、左右滑切换频道与智能配图自动切换互相冲突：滑动时图片不再自动切换、刷新不再打断滑动、背景颜色只由当前手势驱动。"
+            ],
+            "en": [
+              "Fixed loading refresh, channel swipe and smart-image auto-switching fighting each other: images no longer auto-switch mid-swipe, refreshes no longer interrupt a swipe, and ambient colour is driven by the live gesture only."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-27",
           "version": "v390",
           "items": {
             "zh": [
