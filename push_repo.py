@@ -430,7 +430,9 @@ remote_sha = fetch_tree_sha_map(parent_commit["tree"]["sha"], "remote")
 # (never auto-delete: feed.json is Actions-owned, others may be
 # deliberate); add a tombstone to DELETED to remove one.
 # privacy gate: personal or decision-private terms never ship
-_PRIVACY_TERMS = ["松松", "李宜松", "songsong24", "SongSong0A0"]
+# Terms are stored as hashes so the gate itself carries no
+# personal names or private account identifiers.
+_PRIVACY_HASHES = {"2": ["94798541546a5d79bb8e10ed54d1d4235e75e1845fa1dda4bb69a33cf00b41e0"], "3": ["6e27d433b343af544375d2068bf0dd50291d55c9e10af3ea8beed78a34337a93"], "10": ["99fd4edb8ba8a140e737d817a060d58b29046cb6c7718944109ae37ce9bda0cc"], "11": ["aa070e83a9b446170210ae0dbf0b88672a36ba326cc5d5906376c718d827b30e"]}
 for _rel in FILES:
     if _rel.endswith((".apk", ".png", ".wasm", ".jpg")):
         continue
@@ -438,9 +440,11 @@ for _rel in FILES:
         _txt = open(_rel, encoding="utf-8", errors="ignore").read()
     except OSError:
         continue
-    for _term in _PRIVACY_TERMS:
-        if _term in _txt and _rel != "push_repo.py":
-            sys.exit(f"PUSH ABORTED: privacy term in {_rel}; fail closed")
+    for _len, _hashes in _PRIVACY_HASHES.items():
+        _want = set(_hashes)
+        for _i in range(len(_txt) - _len + 1):
+            if hashlib.sha256(_txt[_i:_i + _len].encode()).hexdigest() in _want:
+                sys.exit(f"PUSH ABORTED: privacy term in {_rel}; fail closed")
 _remote_extra = sorted(set(remote_sha) - set(FILES) - set(DELETED)
                        - {"site/feed.json"})
 if _remote_extra:
