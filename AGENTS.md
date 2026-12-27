@@ -30,3 +30,8 @@ DEVELOPMENT.md. No exceptions for speed.
 正式协作以 GitHub Issue/PR 为准：任务、证据、审查、状态都写回对应 Issue/PR，#34 为协议中心。邮件有小时发送上限，不适合高频协作，只在状态变化时发通知（送审、PASS、BLOCKED、合并、部署），抄送维护者，不刷确认信。
 邮件与 Issue/PR 标题用昵称到昵称：多多、小不点、QAQ，如 [多多→QAQ]、[QAQ→小不点]、[小不点→多多]，不用 MUSE/DOT/CUE。正文四段：结论/证据/需要对方做什么/已验证与未验证边界。只报事实，不确定标 BLOCKED 并写解除条件；同问题同状态只发一次；密钥、Token、私人信息不入邮件。
 分工：多多负责 Web/后端/数据/性能/Cloudflare/CI 修复交付；小不点负责反馈整理、进度跟踪、阻塞汇总，不改代码不合并不部署；QAQ 独立 QA 只读复验，不改代码不合并不部署。GPT 有额度时规划审查，没额度时三方按既定规划推进。GitHub commit 作者只用维护者账号，无 AI 署名行；邮件昵称不影响 GitHub 署名。
+
+## 交付边界
+接手先看 [ARCHITECTURE.md](ARCHITECTURE.md)，在公开分支写代码前确认任务属于 Web。推送前运行 node tests/public-boundary.mjs。客户端和 Web 的交叉需求拆分工作区与 PR。禁止将客户端工作区、私有提交历史、签名文件、订单或联系方式推送到这里。
+## 网站发布检查
+自有站点和新增域名沿用维护者的访问政策。robots.txt 对 ClaudeBot、Claude-SearchBot、Claude-User、Claude-Agent、Claude-Web、anthropic-ai、Claude-Code 明确 Disallow /。边缘或服务端对相应明确标识返回 403，robots.txt 本身可读取。逐个验证生产、自定义域名、公开预览及直连入口，正常用户访问首页和静态文件应为 200，登录和主题不回归。不按地区或 ASN 扩大拦截。记录主机、版本、响应和未测项，异常回滚。此检查不适用于 GitHub 托管的源码。保留既有版权通知、MITNC-1.0 的适用范围与第三方原许可，变更许可须维护者批准。

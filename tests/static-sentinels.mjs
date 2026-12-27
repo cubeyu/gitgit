@@ -1,3 +1,4 @@
+if (process.env.GITHUB_REPOSITORY === "songoao25/gitgit") await import("./public-boundary.mjs");
 // Static sentinels (source-pattern checks, NOT browser tests) for issue #28 first batch.
 // No browser binary in CI yet: these assert the computed-style inputs
 // (last winning rule per selector) and the JS caps that caused the

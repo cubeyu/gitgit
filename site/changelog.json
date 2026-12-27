@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-27",
+          "version": "v393",
+          "items": {
+            "zh": [
+              "字体体系三端统一：网页、下载官网与安卓共用同一套字族、字号、字重、行高与字距令牌，衬线只用于品牌与展示标题，正文为无衬线，代码为等宽；数值不变，观感不回归。"
+            ],
+            "en": [
+              "One type system across web, download site and Android: shared family, size, weight, leading and tracking tokens; serif only for brand/display, sans for body, mono for code. Values unchanged, no visual regression."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-27",
           "version": "v392",
           "items": {
             "zh": [
