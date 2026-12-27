@@ -402,6 +402,10 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
     ghProxy.includes("x-ratelimit-remaining"));
 }
 
+check("author card row height includes card padding (#104)",
+  css.includes(".author-line.author-card { height: 58px; min-height: 58px; }") &&
+  css.includes(".author-line .meta-author { height: 36px; padding: 0; align-items: center; align-self: center;"));
+
 console.log(`guards: ${total - fails}/${total} PASS`);
 process.exit(fails ? 1 : 0);
 

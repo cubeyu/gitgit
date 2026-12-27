@@ -8589,7 +8589,14 @@ body:not(.is-android) #apkTopBtn{display:none!important}
    share the same optical center; Follow pinned to the right edge so
    it lines up with the action grid below. */
 .author-line { height: 36px; min-height: 36px; align-items: center; }
-.author-line .meta-author { height: 36px; padding: 0; align-items: center; line-height: 1; }
+/* Detail sheet wraps the row in .author-card (padding 10px 14px,
+   1px border): the 36px row is the content box, so the card is
+   36 + 20 + 2 = 58px tall. Without this the fixed 36px height
+   squeezed content to 16px and Follow sat 11px above the avatar.
+   Follow's right inset stays 14px, matching the avatar's left
+   inset inside the same card. */
+.author-line.author-card { height: 58px; min-height: 58px; }
+.author-line .meta-author { height: 36px; padding: 0; align-items: center; align-self: center; line-height: 1; }
 .author-line .avatar-wrap, .author-line .avatar-wrap img,
 .author-line .avatar-fallback { width: 32px; height: 32px; }
 .author-line .author-name { line-height: 1; }
