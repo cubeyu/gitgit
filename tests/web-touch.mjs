@@ -70,6 +70,19 @@ try {
           await page.waitForFunction(()=>window.__motionState.phase==="idle" && document.querySelector("#channels .chip.active")?.dataset.channel==="following");
           await flick(1);
           await page.waitForFunction(()=>window.__motionState.phase==="idle" && document.querySelector("#channels .chip.active")?.dataset.channel==="recommend");
+          /* v398 #94 cancel boundary: sheet-open cancel during the
+             settle lands the decided switch synchronously; a later
+             ordinary tap must not trigger a deferred switch. */
+          await flick(-1);
+          await page.evaluate(()=>window.__cancelChannelPager());
+          assert.equal(await active(),"following","cancel deferred the decided switch");
+          const tapBox=await tabs.boundingBox();
+          await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:tapBox.x+tapBox.width/2,y:tapBox.y+tapBox.height/2,id:1}]});
+          await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+          await page.waitForFunction(()=>window.__motionState.phase==="idle");
+          assert.equal(await active(),"following","tap fired a deferred switch after cancel");
+          await flick(1);
+          await page.waitForFunction(()=>window.__motionState.phase==="idle" && document.querySelector("#channels .chip.active")?.dataset.channel==="recommend");
         }
         await page.evaluate(()=>{toast("OK"); showRefreshNotice(3,"always");});
         const receipt=page.locator("#refreshNotice");

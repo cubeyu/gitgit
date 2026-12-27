@@ -9232,6 +9232,11 @@ function selectFeedChannel(nav, chip, fromSwipe) {
     requestAnimationFrame(frame);
   };
   const cleanup = (keepPreview = false) => {
+    /* v398 #94 invariant: pendingCommit is flushed synchronously by
+       pointerdown/__cancelChannelPager/watchdog/sweep before cleanup;
+       clearing here is the last resort so a decided switch can never
+       fire deferred on a later unrelated touch. */
+    if (!keepPreview) pendingCommit = null;
     settleAnim++; settleVel = 0; settling = false; begun = false;
     /* v390 cancel/settle-back: ambient returns to the frozen
        origin endpoint exactly. Commit (keepPreview) keeps the
@@ -9321,6 +9326,17 @@ function selectFeedChannel(nav, chip, fromSwipe) {
       };
       setTimeout(poll, 200);
   };
+  /* v398 #94 a past-threshold switch is already decided: any path that
+     interrupts the settle animation (new touch, sheet open, watchdog,
+     blur/resize/tab click) lands it synchronously instead of leaving
+     it to fire on the next unrelated touch. */
+  const flushPendingCommit = () => {
+    if (!pendingCommit) return false;
+    const p = pendingCommit; pendingCommit = null;
+    settleAnim++; settling = false; paint(-p.dir * W());
+    finalizeCommit(p.next, p.dir);
+    return true;
+  };
   document.addEventListener("pointerdown", (e) => {
     if (e.pointerType === "mouse" || e.isPrimary === false || tracking) return;
     if (feedMode !== "home") return;
@@ -9349,9 +9365,7 @@ function selectFeedChannel(nav, chip, fromSwipe) {
        moves now) instead of cancelling the animation and letting
        the next drag compute its neighbour from the old channel,
        which swallowed fast consecutive swipes. */
-    if (pendingCommit) { const p = pendingCommit; pendingCommit = null;
-      settleAnim++; settling = false; paint(-p.dir * W());
-      finalizeCommit(p.next, p.dir); }
+    flushPendingCommit();
     settleAnim++; settling = false; /* grab mid-settle: offset+velocity carry over */
     /* v390 loading never steals the gesture: grabbing during a
        commit-load drops the held preview and starts a fresh drag
@@ -9484,21 +9498,29 @@ function selectFeedChannel(nav, chip, fromSwipe) {
   document.addEventListener("pointercancel", (e) => end(true, e),
     { passive: true });
   window.__cancelChannelPager = () => {
-    tracking = false; horizontal = false; committing = false;
+    tracking = false; horizontal = false;
     if (chanId != null) GestureArbiter.release("channel", chanId);
     chanId = null;
+    /* Sheet opening cancels the animation, not the decided switch:
+       land it now and keep its commit generation alive so the
+       committed preview still drops when the new channel renders. */
+    if (flushPendingCommit()) return;
+    committing = false;
     settling = false; commitGen++; window.__pagerLoading = false;
     window.__pagerHeadItem = null;
     cleanup();
   };
   const sweep = () => {
     if (tracking) end(true);
-    else if (!committing && !settling && offset !== 0) cleanup();
+    else if (!flushPendingCommit() && !committing && !settling &&
+        offset !== 0) cleanup();
   };
   setInterval(() => {
     /* watchdog: only a settle stuck past its 900ms cap (plus
        slack) is dead; a live settle must land untouched. */
-    if (settling && performance.now() - settleSince > 1500) cleanup();
+    if (settling && performance.now() - settleSince > 1500) {
+      if (!flushPendingCommit()) cleanup();
+    }
     else if (!tracking && !committing && !settling && offset !== 0)
       cleanup();
     else schedulePrewarm();
