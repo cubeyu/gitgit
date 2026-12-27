@@ -626,6 +626,13 @@ export function githubError(resOrErr, extra = {}) {
   if (status === 401) return json({ error: "unauthorized", status: 401, ...extra }, 401);
   if (rate || status === 429) {
     const headers = retry !== null ? { "Retry-After": String(retry) } : {};
+    /* v394: forward the rate window so the client gate can back off
+       to reset instead of guessing (validated numeric shapes only) */
+    for (const name of ["x-ratelimit-remaining", "x-ratelimit-limit",
+        "x-ratelimit-reset"]) {
+      const v = resOrErr?.headers?.get?.(name) || "";
+      if (/^\d{1,12}$/.test(v)) headers[name] = v;
+    }
     return json({ error: "rate_limited", status: 429, rate_limited: true,
       retry_after: retry, ...extra }, 429, headers);
   }

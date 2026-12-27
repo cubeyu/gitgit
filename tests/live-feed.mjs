@@ -3,6 +3,12 @@
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const live = require("../site/live-feed.js");
+// v394 search spacing runs on the fake clock: sleeping advances it
+// instead of waiting real seconds between pulls.
+const _createLiveFeed = live.createLiveFeed;
+live.createLiveFeed = (o) => _createLiveFeed({
+  sleep: async (ms) => { clock.t += ms; }, ...o,
+});
 
 let pass = 0, fail = 0;
 const check = (name, ok, extra = "") => {

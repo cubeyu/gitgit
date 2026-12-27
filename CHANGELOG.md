@@ -4,6 +4,11 @@
 
 ## 网页版 / Web
 
+### v394 · 2026-12-27
+
+一、刷新架构重构：每频道独立队列与位置，切频道不清空不串位，资讯慢不挡热门；前方少于八张停稳后后台补批，滑动中不发请求不建卡；新项目落在当前卡后至少隔三张或队尾，同作者不连排；静默刷新只换未看部分，下拉旧内容保留到新卡就绪、失败不清屏；GitHub 请求单一串行队列，搜索间隔至少两秒，额度低或限流只用静态池，未登录不发补流搜索；配图区内只切图、区外只切频道，方向锁定不转让。
+二、Refresh architecture rebuilt: per-channel queues and positions, switching never clears or mixes state, slow News never blocks Hot; background top-up below eight cards ahead only once stopped, no requests or DOM mid-swipe; new items land at least three cards past current or at the tail, never same-author adjacent; silent refresh replaces only the unseen tail, pull-to-refresh keeps old cards until the new head is ready and failure never blanks; one serial GitHub queue, search spaced at least two seconds, low quota or rate limiting uses the static pool only, signed-out supplement sends no search; media-area swipes switch images only, outside switches channels only, direction lock never transfers.
+
 ### v393 · 2026-12-27
 
 一、字体体系三端统一：网页、下载官网与安卓共用字族、字号、字重、行高、字距令牌，衬线只用于品牌与展示标题，正文无衬线，代码等宽，数值不变。

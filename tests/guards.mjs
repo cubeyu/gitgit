@@ -40,7 +40,7 @@ check("android download entry visible", app.includes("apk-download") && app.incl
 // Single-process SourceTextModule when deploy passes
 // --experimental-vm-modules; parallel node --check fallback.
 {
-  const files = ["site/app.js", "site/download.js", "site/feed-v1.js", "site/live-feed.js", "site/sw.js", "site/qr.js", "site/core-worker.js"];
+  const files = ["site/app.js", "site/download.js", "site/feed-v1.js", "site/live-feed.js", "site/refresh-core.js", "site/sw.js", "site/qr.js", "site/core-worker.js"];
   const walk = (d) => { for (const e of readdirSync(new URL("../" + d, import.meta.url), { withFileTypes: true })) {
     if (e.isDirectory()) walk(d + "/" + e.name);
     else if (e.name.endsWith(".js")) files.push(d + "/" + e.name); } };
@@ -241,9 +241,11 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
   }
   check("arbiter property: live owner never preempted (4000 seq)", ok);
   check("gesture partition: media vs tabs, tentative channel",
-    app.includes("mediaOrigin = !!(car && car.children.length > 1)")
+    app.includes('mediaOrigin = !inTabs && !!e.target.closest(".media")')
     && app.includes('const inTabs = !!e.target.closest("#channels")')
-    && app.includes("tentative until horizontal lock"));
+    && app.includes("tentative until horizontal lock")
+    && app.includes("direction lock never transfers")
+    && !app.includes("boundary hand-off: single slide"));
   check("first brush atomic, no whole-feed fade, media after",
     app.includes("const frag = document.createDocumentFragment();")
     && app.includes("feedEl.appendChild(frag);")
@@ -260,8 +262,10 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
     && app.includes('id="loginFallbackHint" hidden')
     && !app.includes('${mirror ? "" : `<a class="btn github" id="loginGo"'));
   check("first paint never waits live/auth supplements",
-    app.includes("await raceMs(bootLiveP, 700, null)")
-    && app.includes("await raceMs(ensureAuth(), 300, null)"));
+    app.includes("first screen waits for the first pool batch only")
+    && app.includes("ensureAuth().catch(() => {})")
+    && !app.includes("await raceMs(bootLiveP")
+    && !app.includes("await raceMs(ensureAuth()"));
 }
 
 // v393 type system: one token ladder for web + download site
@@ -292,6 +296,51 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
       .every((t) => val(css, t) && val(css, t) === val(dl, t)));
   check("serif is brand/display only in download h1",
     /h1\{font-family:\s*var\(--font-serif\)/.test(dl));
+}
+
+// v394 refresh architecture (issue #80): per-channel queues,
+// prefetch watermark, safe insertion, refresh grading, one serial
+// GitHub gate. Behaviour proof lives in
+// tests/refresh-architecture.mjs (property sequences); these checks
+// keep the wiring from being dropped silently.
+{
+  const core = read("site/refresh-core.js");
+  const ghProxy = read("site/functions/api/gh.js");
+  check("refresh core loads before app and ships in shell",
+    index.indexOf('<script src="/refresh-core.js?v=' + ver) >= 0 &&
+    index.indexOf('<script src="/refresh-core.js?v=' + ver) <
+      index.indexOf('<script src="/app.js?v=' + ver) &&
+    sw.includes("/refresh-core.js?v=" + ver));
+  check("channel queues independent + restore pointer switch",
+    app.includes("const channelQueues = RC.createChannelQueues()") &&
+    app.includes("function tryRestoreChannel") &&
+    app.includes("channelQueues.switchTo(channel)") &&
+    app.includes("loadByChannel") &&
+    !app.includes("let localQueue"));
+  check("prefetch watermark 8 ahead, batch 10..20, idle only",
+    core.includes("PREFETCH_AHEAD = 8") &&
+    core.includes("PREFETCH_BATCH_MIN = 10") &&
+    core.includes("PREFETCH_BATCH_MAX = 20") &&
+    app.includes("function schedulePrefetch") &&
+    app.includes("feedBusy()"));
+  check("safe insertion gap 3 + three-layer dedupe",
+    core.includes("INSERT_GAP = 3") &&
+    core.includes("RECENT_SEEN_CAP = 800") &&
+    app.includes("function insertSafeDom") &&
+    app.includes("anchorIdx + 1 + RC.INSERT_GAP"));
+  check("refresh grading silent/manual/failure",
+    app.includes("async function silentPoolRefresh") &&
+    core.includes("function silentRefresh") &&
+    core.includes("function failRefresh") &&
+    app.includes("RC.restoreSnapshot(st, st.previous)"));
+  check("serial gate search gap + etag + proxy rate headers",
+    core.includes("SEARCH_GAP_MS = 2000") &&
+    core.includes("createSerialGate") &&
+    app.includes("ghGate.run") &&
+    app.includes("If-None-Match") &&
+    read("site/live-feed.js").includes("searchGate") &&
+    ghProxy.includes("rateHeaderPairs") &&
+    ghProxy.includes("x-ratelimit-remaining"));
 }
 
 console.log(`guards: ${total - fails}/${total} PASS`);

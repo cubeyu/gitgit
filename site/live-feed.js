@@ -195,6 +195,34 @@
     var proxyBase = options.proxyBase != null ? options.proxyBase : "";
     var store = options.storage !== undefined ? options.storage : (typeof localStorage !== "undefined" ? localStorage : null);
     var defaultProxyFirst = !!options.proxyFirst;
+    /* v394 quota gate (issue #80): searches are serial and spaced
+       >=2s (30/min search quota). The app passes its shared serial
+       gate per pull so live supplement, ghSearch and ghDirect share
+       ONE queue; standalone use keeps the same spacing internally.
+       sleep is injectable so tests run on a fake clock. */
+    var sleep = options.sleep || function (ms) {
+      return new Promise(function (r) { setTimeout(r, ms); });
+    };
+    var searchGapMs = Number.isFinite(options.searchGapMs)
+      ? options.searchGapMs : 2000;
+    var searchChain = Promise.resolve();
+    var pullChain = Promise.resolve();
+    var lastSearchStart = -Infinity;
+    function runSearch(task, gateOpts) {
+      if (gateOpts && typeof gateOpts.gate === "function")
+        return gateOpts.gate(task, gateOpts);
+      var job = searchChain.then(async function () {
+        if (gateOpts && gateOpts.signedIn === false) {
+          var e = new Error("signed_out"); e.code = "signed_out"; throw e;
+        }
+        var wait = lastSearchStart + searchGapMs - now();
+        if (wait > 0) await sleep(wait);
+        lastSearchStart = now();
+        return task();
+      });
+      searchChain = job.then(function () {}, function () {});
+      return job;
+    }
     var state = { channels: Object.create(null), seen: [], seenSet: new Set(), buffers: new Map(), cooldownUntil: 0 };
 
     function loadSeen() {
@@ -356,7 +384,7 @@
         clearTimeout(timer); throw err;
       });
     }
-    async function fetchSpec(spec, timeoutMs, proxyFirst) {
+    async function fetchSpec(spec, timeoutMs, proxyFirst, gateOpts) {
       var qs = specQueryString(spec);
       var sources = proxyFirst
         ? [{ source: "proxy", url: proxyBase + PROXY + "?" + qs, headers: { "Accept": "application/json", "x-gitgit-fetch": "1" } },
@@ -368,9 +396,18 @@
         var s = sources[i];
         var to = s.source === "proxy" ? timeoutMs : Math.min(timeoutMs || DEFAULT_TIMEOUT, 2800);
         try {
-          var res = await fetchWithTimeout(s.url, s.headers, to);
-          var data = null;
-          try { data = await res.json(); } catch (e1) { data = null; }
+          /* One gated search attempt: serial + >=2s spacing, and the
+             shared gate may refuse incremental work outright
+             (signed out / core low / backoff) before any request. */
+          var got = await runSearch(async function () {
+            var r0 = await fetchWithTimeout(s.url, s.headers, to);
+            if (gateOpts && typeof gateOpts.noteRate === "function")
+              gateOpts.noteRate("search", r0.headers, r0.status);
+            var d0 = null;
+            try { d0 = await r0.json(); } catch (e1) { d0 = null; }
+            return { res: r0, data: d0 };
+          }, gateOpts);
+          var res = got.res, data = got.data;
           if (res.ok && data && Array.isArray(data.items)) {
             return { ok: true, items: data.items, source: s.source };
           }
@@ -386,6 +423,15 @@
           }
           err = { ok: false, error: "http_" + res.status, status: res.status, source: s.source };
         } catch (e) {
+          if (e && (e.code === "signed_out" || e.code === "core_low" ||
+              e.code === "rate_limited")) {
+            /* Gate refusal is final for this pull: trying the other
+               source would be exactly the retry storm the gate
+               exists to prevent. */
+            return { ok: false, error: e.code, blocked: true,
+              rateLimited: e.code !== "signed_out",
+              retryAfterSec: e.retryAfterSec || 0, source: s.source };
+          }
           err = { ok: false, error: "network", source: s.source };
         }
       }
@@ -395,7 +441,14 @@
     /* Pull one batch of new, unseen projects. Network-first: every explicit
        pull asks GitHub live unless GitHub is in a cooldown; queueFirst lets
        infinite-scroll topping-up reuse already-fetched live leftovers. */
-    async function pull(opts) {
+    /* Pulls themselves are serial too: two channels topping up at
+       once used to race the shared seen set and cursor store. */
+    function pull(opts) {
+      var job = pullChain.then(function () { return pullInner(opts); });
+      pullChain = job.then(function () {}, function () {});
+      return job;
+    }
+    async function pullInner(opts) {
       opts = opts || {};
       var channel = String(opts.channel || "recommend");
       var limit = Math.max(1, Math.min(24, Number(opts.limit) || 12));
@@ -419,7 +472,10 @@
           var spec = queueFirst
             ? buildQuerySpec(channel, st, now())
             : buildQuerySpec(channel, { step: st.rStep, page: st.rPage, anchor: st.rAnchor }, now());
-          var r = await fetchSpec(spec, timeoutMs, proxyFirst);
+          var r = await fetchSpec(spec, timeoutMs, proxyFirst, {
+            gate: opts.searchGate, signedIn: opts.signedIn,
+            noteRate: opts.noteRate,
+          });
           if (r && r.ok) {
             hadLive = true;
             lastSource = r.source;
