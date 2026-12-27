@@ -432,6 +432,23 @@ remote_sha = fetch_tree_sha_map(parent_commit["tree"]["sha"], "remote")
 # privacy gate: personal or decision-private terms never ship
 # Terms are stored as hashes so the gate itself carries no
 # personal names or private account identifiers.
+def _privacy_hit(_txt, _hashes_by_len):
+    # Length keys come from a JSON-shaped dict, so they are strings;
+    # convert safely and fail closed on anything not a positive int.
+    for _len_key, _hashes in _hashes_by_len.items():
+        try:
+            _len = int(_len_key)
+        except (TypeError, ValueError):
+            raise ValueError(f"invalid privacy length key: {_len_key!r}")
+        if _len <= 0:
+            raise ValueError(f"invalid privacy length key: {_len_key!r}")
+        _want = set(_hashes)
+        for _i in range(len(_txt) - _len + 1):
+            if hashlib.sha256(_txt[_i:_i + _len].encode()).hexdigest() in _want:
+                return True
+    return False
+
+
 _PRIVACY_HASHES = {"2": ["94798541546a5d79bb8e10ed54d1d4235e75e1845fa1dda4bb69a33cf00b41e0"], "3": ["6e27d433b343af544375d2068bf0dd50291d55c9e10af3ea8beed78a34337a93"], "10": ["99fd4edb8ba8a140e737d817a060d58b29046cb6c7718944109ae37ce9bda0cc"], "11": ["aa070e83a9b446170210ae0dbf0b88672a36ba326cc5d5906376c718d827b30e"]}
 for _rel in FILES:
     if _rel.endswith((".apk", ".png", ".wasm", ".jpg")):
@@ -440,11 +457,12 @@ for _rel in FILES:
         _txt = open(_rel, encoding="utf-8", errors="ignore").read()
     except OSError:
         continue
-    for _len, _hashes in _PRIVACY_HASHES.items():
-        _want = set(_hashes)
-        for _i in range(len(_txt) - _len + 1):
-            if hashlib.sha256(_txt[_i:_i + _len].encode()).hexdigest() in _want:
-                sys.exit(f"PUSH ABORTED: privacy term in {_rel}; fail closed")
+    try:
+        _hit = _privacy_hit(_txt, _PRIVACY_HASHES)
+    except ValueError:
+        sys.exit("PUSH ABORTED: privacy gate length key invalid; fail closed")
+    if _hit:
+        sys.exit(f"PUSH ABORTED: privacy term in {_rel}; fail closed")
 _remote_extra = sorted(set(remote_sha) - set(FILES) - set(DELETED)
                        - {"site/feed.json"})
 if _remote_extra:
