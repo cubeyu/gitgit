@@ -5521,7 +5521,7 @@ async function loadFeedPool(force = false) {
        feed-mirror would duplicate it; the live main-domain pool takes
        that slot. On the main domain same-origin already is the KV pool
        and the mirror stays the second own line. */
-    const onMirror = location.hostname === "gitgit.pages.dev";
+    const onMirror = globalThis.location?.hostname === "gitgit.pages.dev";
     const secondOwn = onMirror ? "feed-main" : "feed-mirror";
     const order = pref === "global"
       ? ["feed-raw", "feed-site", secondOwn]
@@ -5568,7 +5568,7 @@ async function loadFeedPool(force = false) {
         for (const id of ["feed-main", "feed-raw"]) {
           if (id === feedLine) continue;
           if (id === "feed-main" &&
-              location.hostname === "gitgit.songsong.win") continue;
+              globalThis.location?.hostname === "gitgit.songsong.win") continue;
           try {
             const d = await fetchFeed(feedLines[id]);
             if (Date.parse(d.generated_at) > Date.parse(pool.generated_at)) {
