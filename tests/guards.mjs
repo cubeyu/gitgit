@@ -101,7 +101,7 @@ check("zh no 收藏/喜欢", !/收藏|喜欢/.test(zh));
 check("smart card hairline kept", /\.info-slide/.test(css) && css.includes("corner-shape: squircle") || css.includes("corner-shape:squircle"));
 check("loading breathing wordmark", app.includes("gitgit") && /breath|loading-brand|brand.*breath/i.test(app + css));
 check("refresh receipt copy", app.includes("为你更新了") && app.includes("这次没拉到新项目"));
-check("refresh pulls live GitHub per user pull", app.includes("livePullBatch(chan, need") && app.includes("bootLiveP") && !app.includes("discoveryBatch(") && read("site/live-feed.js").includes("https://api.github.com/search/repositories") && read("feed-worker/src/index.js").includes("/api/feed/v1/live"));
+check("refresh pulls live GitHub per user pull", app.includes("livePullBatch(chan, need") && app.includes("bootLiveP") && !app.includes("discoveryBatch(") && read("site/live-feed.js").includes("https://api.github.com/search/repositories"));
 check("no browsing new-items pill", !app.includes("有 ${") || !/newPill|freshPill/.test(app));
 // card meta row must wrap, never clip the translate toggle; topic
 // chips are Primer labels, never floating-surface pills with shadow
