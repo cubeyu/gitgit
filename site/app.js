@@ -6372,8 +6372,14 @@ async function loadFeed(reset, opts = {}) {
       if (bailIfStale(items, hasMore)) return;
       if (!items.length && reset) {
         feedEl.querySelectorAll(".skeleton").forEach((x) => x.remove());
-        clearFeedCards(); feedEl.innerHTML = emptyState(ICONS.compass, T.newsEmpty);
-        loadOk = true; return true; /* v203 empty is a result */
+        clearFeedCards();
+        /* v400 (#96): a failed/empty fetch with no last-known-good is
+           an error with retry, never a fake "no news" result. */
+        feedEl.innerHTML = emptyState(ICONS.compass, T.newsEmpty, T.retry, "newsRetry");
+        $("#newsRetry")?.addEventListener("click", () => {
+          newsFailAt = 0; newsCacheAt = 0; loadFeed(true);
+        });
+        loadOk = false; return true;
       }
     } else if (chan === "following") {
       const res = await fetchTimeout("/api/following-feed", {}, 9000);
@@ -11187,9 +11193,27 @@ const newsArticleUrl = (it) =>
 const newsArtCache=new Map();
 function fetchNewsArticle(it){const u=newsArticleUrl(it);if(!newsArtCache.has(u)){const p=fetchTimeout(u,{},10000).then(r=>{if(!r.ok)throw new Error("article "+r.status);return r.json();});newsArtCache.set(u,p);p.catch(()=>newsArtCache.delete(u));if(newsArtCache.size>40)newsArtCache.delete(newsArtCache.keys().next().value);}return newsArtCache.get(u);}
 let newsFailAt = 0, newsPromise = null; /* v183 negative cache + single-flight */
+let newsState = { kind: "idle", at: 0 }; /* v400 ok|partial|stale|error */
+/* v400 (#96): last-known-good survives reloads. Only a non-empty
+   success replaces it; empty/partial/error responses keep serving
+   the previous list instead of blanking the channel. */
+function hydrateNewsLkg() {
+  if (newsCache) return;
+  const saved = store.getObject("newsLkg");
+  if (Array.isArray(saved.items) && saved.items.length &&
+      saved.items.every((n) => n && n.kind === "news" &&
+        typeof n.url === "string" && safeHref(n.url) &&
+        typeof n.title === "string" && n.title.trim())) {
+    newsCache = saved.items.slice(0, 48);
+    newsCacheAt = Number.isFinite(saved.at) ? saved.at : 0;
+    newsCachePartial = saved.partial === true;
+    newsState = { kind: "stale", at: newsCacheAt };
+  }
+}
 async function loadNews() {
+  hydrateNewsLkg();
   /* v191 partial list (some sources down) caches 60s, not 15min */
-  if (newsCache && Date.now() - newsCacheAt < (newsCachePartial ? 60000 : 900000))
+  if (newsCache?.length && Date.now() - newsCacheAt < (newsCachePartial ? 60000 : 900000))
     return newsCache;
   /* v183 a failing /api/news must not be re-hit on every feed page:
      serve stale/empty for 60s after a failure. */
@@ -11198,10 +11222,10 @@ async function loadNews() {
   newsPromise = (async () => {
     try {
       const res = await fetchTimeout("/api/news", {}, 10000);
-      if (!res.ok) throw new Error("news failed");
+      if (!res.ok) throw new Error("news failed " + res.status);
       const data = await res.json();
       if (!data || !Array.isArray(data.items)) throw new Error("news invalid");
-      newsCache = data.items
+      const fresh = data.items
         .filter((n) => n && typeof n.url === "string" && safeHref(n.url) &&
           typeof n.title === "string" && n.title.trim() &&
           typeof n.source === "string" && n.source.trim())
@@ -11213,11 +11237,23 @@ async function loadNews() {
           summary: cleanNewsSummary(n.summary), image: n.image, published: n.published,
           stars: 0, forks: 0, topics: [], channels: ["news"],
         }));
+      if (!fresh.length) throw new Error("news empty"); /* keep LKG */
+      if (data.partial === true && newsCache?.length > fresh.length) {
+        /* partial must not shrink a fuller previous list: fresh
+           first, previous fills the tail, deduped by card key */
+        const seen = new Set(fresh.map((n) => n.full_name));
+        newsCache = [...fresh,
+          ...newsCache.filter((n) => !seen.has(n.full_name))].slice(0, 48);
+      } else newsCache = fresh;
       newsCacheAt = Date.now();
       newsCachePartial = data.partial === true; /* v191 */
       newsFailAt = 0;
+      newsState = { kind: newsCachePartial ? "partial" : "ok", at: newsCacheAt };
+      store.set("newsLkg", { at: newsCacheAt, partial: newsCachePartial,
+        items: newsCache });
     } catch {
       newsFailAt = Date.now();
+      newsState = { kind: newsCache?.length ? "stale" : "error", at: newsCacheAt };
       newsCache = newsCache || [];
     }
     return newsCache;

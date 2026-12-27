@@ -402,6 +402,24 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
     ghProxy.includes("x-ratelimit-remaining"));
 }
 
+// v400 news last-known-good (#96): empty/error never blanks the
+// channel, partial never shrinks a fuller list, retry is explicit.
+{
+  const newsFn = read("site/functions/api/news.js");
+  check("news LKG hydrate + only non-empty success replaces",
+    app.includes("function hydrateNewsLkg()") &&
+    app.includes('store.getObject("newsLkg")') &&
+    app.includes('if (!fresh.length) throw new Error("news empty")') &&
+    app.includes('store.set("newsLkg"'));
+  check("news partial merges instead of shrinking",
+    app.includes("newsCache?.length > fresh.length") &&
+    app.includes("partial must not shrink"));
+  check("news failure is error+retry, not fake empty",
+    app.includes('"newsRetry"') && app.includes("newsFailAt = 0; newsCacheAt = 0; loadFeed(true)"));
+  check("news API status fields + all-fail 502",
+    newsFn.includes('status: "error"') && newsFn.includes("sources_ok: sourcesOk") &&
+    newsFn.includes("updated_at: Date.now()") && newsFn.includes("}, 502, {"));
+}
 console.log(`guards: ${total - fails}/${total} PASS`);
 process.exit(fails ? 1 : 0);
 

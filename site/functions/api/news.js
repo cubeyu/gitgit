@@ -673,7 +673,18 @@ async function newsGet({ request, env }, precharged = false) {
      whose items all filtered out as ok — removed; partial is the
      one true signal, and cache tier keys off it alone (6/7 used
      to pin partial at the long tier). */
-  return json({ items: capped, partial }, 200, {
+  /* v400 (#96): distinguish success/partial/error explicitly.
+     Every source failing is an upstream error (502), never a
+     fake-empty 200 the client could mistake for "no news". */
+  if (!capped.length && sourcesOk === 0)
+    return json({ items: [], partial: true, status: "error",
+      sources_ok: 0, sources_total: FEEDS.length,
+      updated_at: Date.now() }, 502, {
+      "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=300" });
+  return json({ items: capped, partial,
+    status: partial ? "partial" : "ok",
+    sources_ok: sourcesOk, sources_total: FEEDS.length,
+    updated_at: Date.now() }, 200, {
     "Cache-Control": capped.length && !partial
       ? "public, max-age=900, s-maxage=1800, stale-while-revalidate=3600"
       : "public, max-age=60, s-maxage=300, stale-while-revalidate=300",

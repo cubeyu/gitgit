@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-27",
+          "version": "v400",
+          "items": {
+            "zh": [
+              "资讯加载失败或来源暂时不可用时，保留上次成功加载的内容，不再空白；没有可用内容时明确提示并可重试。"
+            ],
+            "en": [
+              "When news sources fail, the last successfully loaded stories stay on screen instead of a blank page, with a clear retry when nothing is available."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-27",
           "version": "v396",
           "items": {
             "zh": [
