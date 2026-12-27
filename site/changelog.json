@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-27",
+          "version": "v395",
+          "items": {
+            "zh": [
+              "启动恢复：页面十二秒仍未完成启动时区分离线与超时，给出重试和备用站入口，不再一直停在空白或加载状态。"
+            ],
+            "en": [
+              "Startup recovery: if the page has not finished starting after twelve seconds, it distinguishes offline from timeout and offers retry and an alternate-site entry instead of staying blank or loading."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-27",
           "version": "v394",
           "items": {
             "zh": [
