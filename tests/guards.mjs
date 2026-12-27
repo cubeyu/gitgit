@@ -264,6 +264,36 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
     && app.includes("await raceMs(ensureAuth(), 300, null)"));
 }
 
+// v393 type system: one token ladder for web + download site
+// (+ Android via DSH issue). Raw font declarations are rejected
+// so the three ends cannot drift apart again.
+{
+  const dl = read("site/download.html");
+  const typeFiles = { "styles.css": css, "download.html": dl,
+    "404.html": read("site/404.html"), "widget.html": read("site/widget.html") };
+  const rawFam = [], rawSize = [], rawWeight = [];
+  for (const [name, text] of Object.entries(typeFiles)) {
+    for (const m of text.matchAll(/font-family:\s*([^;}]+)/g))
+      if (!/^(var\(--font-|inherit)/.test(m[1].trim()) && !m[1].includes("--font-ui:"))
+        rawFam.push(name + ":" + m[1].trim().slice(0, 40));
+    for (const m of text.matchAll(/font-size:\s*[\d.]+px/g)) rawSize.push(name);
+    for (const m of text.matchAll(/font-weight:\s*\d{3}\b/g)) rawWeight.push(name);
+  }
+  check("type tokens: no raw font-family", rawFam.length === 0);
+  if (rawFam.length) console.log("  raw: " + rawFam.join(", "));
+  check("type tokens: no raw font-size/weight", rawSize.length === 0 && rawWeight.length === 0);
+  const tokens = ["--font-ui", "--font-serif", "--font-code", "--fs-body",
+    "--fs-title1", "--fs-display", "--fw-semibold", "--lh-body", "--ls-title"];
+  check("type tokens present web+download",
+    tokens.every((t) => css.includes(t + ":") && dl.includes(t + ":")));
+  const val = (text, t) => (text.match(new RegExp(t.replace(/-/g, "\\-") + ":\\s*([^;]+);")) || [])[1]?.trim();
+  check("type token values match web vs download",
+    ["--fs-12", "--fs-15", "--fs-16", "--fs-40", "--fw-600", "--lh-1-5"]
+      .every((t) => val(css, t) && val(css, t) === val(dl, t)));
+  check("serif is brand/display only in download h1",
+    /h1\{font-family:\s*var\(--font-serif\)/.test(dl));
+}
+
 console.log(`guards: ${total - fails}/${total} PASS`);
 process.exit(fails ? 1 : 0);
 
