@@ -265,6 +265,8 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
   check("whole sheet paints together (no swipe misalignment)",
     app.includes("if (tb) tb.style.transform = sheet;")
     && app.includes("if (amb) amb.style.transform = sheet;"));
+  check("grab mid commit-load finishes loading (FAIL-1 no stuck phase)",
+    (app.match(/MotionState\.phase === "loading"\) MotionState\.finish\(true\)/g) || []).length >= 2);
   check("toast and refresh receipt mutually exclusive (no ghost)",
     app.includes("one transient surface")
     && app.includes("receipt replaces every spinner/toast"));

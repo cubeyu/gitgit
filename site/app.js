@@ -8676,7 +8676,15 @@ function renderChannels() {
        from the channel already switched to. News (or any
        channel) still loading swipes exactly the same way. */
     if (committing) { committing = false; commitGen++;
-      window.__pagerLoading = false; dropPreview(); }
+      window.__pagerLoading = false; dropPreview();
+      /* FAIL-1: grabbing mid commit-load orphaned the machine in
+         phase=loading (drop() exits on gen mismatch, a tap or
+         vertical scroll never begins, watchdog needs offset).
+         The channel already committed, so finish as commit:
+         target palette stands, carousel/ambient/deferred loads
+         resume; a following horizontal lock re-begins cleanly. */
+      if (MotionState.owner === "channel" &&
+          MotionState.phase === "loading") MotionState.finish(true); }
     chanId = e.pointerId;
     sx = x; sy = e.clientY; lockX = x; baseOffset = offset;
     samples = [{ x, t: performance.now() }];
@@ -8753,6 +8761,10 @@ function renderChannels() {
     if (horizontal) window.__chanSwipedAt = performance.now();
     if (cancelled || !horizontal) {
       if (begun) settle(0, 0, cleanup); /* tentative touch: silent */
+      /* FAIL-1 belt: a tentative tap/vertical scroll that grabbed
+         a commit-load must not leave phase=loading behind. */
+      else if (MotionState.owner === "channel" &&
+          MotionState.phase === "loading") MotionState.finish(true);
       return;
     }
     const vel = GestureArbiter.velocityX(samples);
