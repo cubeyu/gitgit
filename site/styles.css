@@ -8614,3 +8614,13 @@ body:not(.is-android) #apkTopBtn{display:none!important}
   .slide-fallback .fb-owner { display: none; }
   .slide-fallback .fb-name { -webkit-line-clamp: 1; }
 }
+/* extreme short stage (#102): one 18px name line is the last whole
+   line that fits; below 60px even that plus padding overflows, so
+   the fallback folds away whole instead of slicing glyphs. */
+@container (max-height: 90px) {
+  .slide-fallback { padding: var(--sp-8) var(--sp-16); }
+  .slide-fallback .fb-name { font-size: var(--fs-18); }
+}
+@container (max-height: 60px) {
+  .slide-fallback > * { display: none; }
+}
