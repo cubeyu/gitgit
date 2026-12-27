@@ -292,6 +292,10 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
       .every((t) => val(css, t) && val(css, t) === val(dl, t)));
   check("serif is brand/display only in download h1",
     /h1\{font-family:\s*var\(--font-serif\)/.test(dl));
+  check("body text is sans on download/404/widget",
+    ["download.html", "404.html", "widget.html"].every((n) =>
+      /body\s*\{[^}]*font-family:\s*var\(--font-ui\)/.test(typeFiles[n]) &&
+      !/body\s*\{[^}]*font-family:\s*var\(--font-serif\)/.test(typeFiles[n])));
 }
 
 console.log(`guards: ${total - fails}/${total} PASS`);
