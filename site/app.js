@@ -1497,7 +1497,12 @@ function presentNotice(el, label, msg, duration) {
 }
 function toast(msg) {
   const el = $("#toast");
-  presentNotice(el, el, msg, Math.min(8000, Math.max(2600, String(msg).length * 140)));
+  msg = String(msg);
+  /* v401 #101: short receipts stay a centred capsule; long/actionable
+     copy (legacy grant) gets the compact card, never a full-width
+     pill. Repeat triggers reuse the node via presentNotice dedupe. */
+  el.classList.toggle("toast-short", msg.length <= 24);
+  presentNotice(el, el, msg, Math.min(10000, Math.max(2600, msg.length * 160)));
 }
 /* v114 gesture arbitration (one system) ---------- */
 const GestureArbiter = {
@@ -2278,7 +2283,7 @@ function trCacheSet(key, val) {
   trCacheSaveT = setTimeout(() => store.set("trCache", Object.fromEntries(m)), 800);
 }
 const trCacheKey = (src, target, text) =>
-  `${target}:${src}:${text.length}:${trHash(text)}`; /* v187 src+len in key */
+  `${target}:${src}:${msg.length}:${trHash(text)}`; /* v187 src+len in key */
 const trHash = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h.toString(36); };
 /* v114 translation state machine (one system): */
 const TR_ENGINES = {
@@ -3474,7 +3479,7 @@ function densityClass(it) {
   const text = it.kind === "news"
     ? `${it.title || ""} ${it.summary || ""}`
     : `${it.name || ""} ${shortHook(it)} ${cardSummary(it)} ${(it.topics || []).join(" ")}`;
-  const n = text.length;
+  const n = msg.length;
   return n < 150 ? "density-sparse" : n > 280 ? "density-dense" : "density-normal";
 }
 
@@ -5075,7 +5080,7 @@ async function fetchLocalizedSummary(full, branch) {
       const paras = [];
       for (const raw of md.replace(/```[\s\S]*?```/g, "\n\n").split(/\n\s*\n/)) {
         const text = plainMdText(raw).replace(/\s+/g, " ").trim();
-        if (text.length >= 40 && (text.match(/https?:\/\//g) || []).length <= 2) paras.push(text);
+        if (msg.length >= 40 && (text.match(/https?:\/\//g) || []).length <= 2) paras.push(text);
         if (paras.length >= 3) break;
       }
       if (paras.length) {
@@ -5340,7 +5345,7 @@ async function fetchRepoDetailFresh(full) {
       const paras = [];
       for (const raw of noCode.split(/\n\s*\n/)) {
         const text = plainMdText(raw).replace(/\s+/g, " ").trim();
-        if (text.length >= 40 && (text.match(/https?:\/\//g) || []).length <= 2) paras.push(text);
+        if (msg.length >= 40 && (text.match(/https?:\/\//g) || []).length <= 2) paras.push(text);
         if (paras.length >= 3) break;
       }
       if (paras.length) {
@@ -8138,7 +8143,7 @@ function splitMdBlocks(md) {
     const text = cur.join("\n").trim();
     cur = [];
     if (!text) return;
-    if (text.length <= 1600 || /^\s*(```|~~~)/.test(text)) {
+    if (msg.length <= 1600 || /^\s*(```|~~~)/.test(text)) {
       blocks.push(text); return;
     }
     /* long prose/list block: split by lines, never mid-line */
@@ -8367,9 +8372,9 @@ function readmeDigestSections(md, detail) {
       if (items.length >= (cls[0] === 0 ? 2 : 3)) break;
       if (/^\s*\|/.test(para) || /shields\.io|badge/i.test(para)) continue;
       const text = plainMdText(para).replace(/\s+/g, " ").trim();
-      if (text.length < 14 || summaryJunk(text) || summaryFragment(text)) continue;
-      if (/https?:\/\/\S+$/.test(text) && text.length < 60) continue;
-      const item = text.length > 160
+      if (msg.length < 14 || summaryJunk(text) || summaryFragment(text)) continue;
+      if (/https?:\/\/\S+$/.test(text) && msg.length < 60) continue;
+      const item = msg.length > 160
         ? text.slice(0, 160).replace(/[^。！？.!?]*$/, "").trim() || text.slice(0, 150) + "…"
         : text;
       const key = item.slice(0, 40);
@@ -11649,7 +11654,7 @@ function commentDraftsAll(now = Date.now()) {
   const raw = store.getObject("commentDrafts");
   const out = {};
   for (const [k, v] of Object.entries(raw))
-    if (v && typeof v.text === "string" && v.text.length <= 500 &&
+    if (v && typeof v.text === "string" && v.msg.length <= 500 &&
         Number.isFinite(v.ts) && now - v.ts < 7 * 86400000) out[k] = v;
   const keys = Object.keys(out).sort((a, b) => out[b].ts - out[a].ts);
   for (const k of keys.slice(20)) delete out[k];

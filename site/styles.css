@@ -7911,6 +7911,13 @@ html[data-theme="light"]{--float-edge:inset 0 1px 0 rgba(255,255,255,.65);
   border-radius:var(--r-pill);corner-shape:squircle;box-shadow:var(--float-shadow);
   backdrop-filter:var(--float-blur);-webkit-backdrop-filter:var(--float-blur)}
 #toast,#refreshNotice{font-size:var(--fs-14);font-weight:var(--fw-600);line-height:var(--lh-1-25);overflow-wrap:anywhere;pointer-events:none}
+/* v401 #101 notice system: compact, never a full-width pill across
+   the body. Long copy (legacy-grant migration) wraps left-aligned
+   in a 400px card above the nav; desktop anchors bottom-right so
+   it never covers the centred card or the side rail. */
+#toast{max-width:min(400px,calc(100vw - var(--safe-left) - var(--safe-right) - var(--sp-32)));border-radius:14px;text-align:left;padding:var(--sp-11) var(--sp-14)}
+#toast.toast-short{text-align:center;border-radius:var(--r-pill);padding:var(--sp-9) var(--sp-16)}
+@media (min-width:1024px){#toast{left:auto;right:calc(var(--sp-24) + var(--safe-right));transform:translateY(8px)}#toast.show{transform:none}}
 #toast,#refreshNotice,#loading{background:var(--float-surface);border:1px solid var(--glass-border);
   box-shadow:var(--float-shadow);backdrop-filter:var(--float-blur);
   -webkit-backdrop-filter:var(--float-blur)}

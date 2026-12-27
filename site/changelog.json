@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-27",
+          "version": "v401",
+          "items": {
+            "zh": [
+              "提醒不再横贯正文：长提示收成紧凑卡片，桌面靠右下，短提示仍是小胶囊。旧授权迁移提示给足阅读时间，重复触发不叠加。"
+            ],
+            "en": [
+              "Notices no longer span the body: long messages use a compact card anchored bottom-right on desktop, short receipts stay a small capsule. Legacy-grant guidance gets full reading time and repeats never stack."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-27",
           "version": "v396",
           "items": {
             "zh": [

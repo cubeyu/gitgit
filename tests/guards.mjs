@@ -402,6 +402,11 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
     ghProxy.includes("x-ratelimit-remaining"));
 }
 
+check("v401 notice compact card not full-width pill (#101)",
+  css.includes("#toast{max-width:min(400px,") &&
+  css.includes("#toast.toast-short{text-align:center") &&
+  css.includes("@media (min-width:1024px){#toast{left:auto;right:") &&
+  app.includes('el.classList.toggle("toast-short", msg.length <= 24)'));
 console.log(`guards: ${total - fails}/${total} PASS`);
 process.exit(fails ? 1 : 0);
 
