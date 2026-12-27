@@ -4,6 +4,18 @@
     {
       "entries": [
         {
+          "date": "2026-12-28",
+          "version": "v399",
+          "items": {
+            "zh": [
+              "安卓版 1.0.66 已发布：修复 App 内链接返回时偶尔先回到旧 GitHub 页的问题。"
+            ],
+            "en": [
+              "Android 1.0.66 is out: fixes Back from an in-app link occasionally showing an earlier GitHub page first."
+            ]
+          }
+        },
+        {
           "date": "2026-12-27",
           "version": "v398",
           "items": {
@@ -1084,6 +1096,18 @@
     },
     {
       "entries": [
+        {
+          "date": "2026-12-28",
+          "version": "1.0.66",
+          "items": {
+            "zh": [
+              "修复：先打开过 GitHub 页，再打开 GitCode 项目时，返回会先回旧的 GitHub 页；现在返回直接回到原来的 GitCode 卡片。"
+            ],
+            "en": [
+              "Fix: after an earlier GitHub page, Back from a later GitCode project used to show the old GitHub page first; Back now returns straight to the GitCode card."
+            ]
+          }
+        },
         {
           "date": "2026-12-27",
           "version": "1.0.65",
