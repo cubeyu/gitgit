@@ -9369,8 +9369,17 @@ function selectFeedChannel(nav, chip, fromSwipe) {
     const mediaEl = inTabs ? null : e.target.closest(".media");
     mediaOrigin = !!mediaEl &&
       mediaEl.querySelectorAll(".carousel > .slide").length > 1;
+    /* v398 #98 mid-settle/commit grab belongs to the pager no
+       matter what slid under the finger: a fast reverse swipe
+       starts on the outgoing page's rail buttons (or its media)
+       while the sheet is still moving, and the idle exclusions
+       below returned before flushPendingCommit, swallowing the
+       whole gesture (QAQ: ai next -> 40/80ms prev lost 6/6).
+       Idle taps on rail/buttons/carousel keep their exclusion. */
+    const pagerBusy = !!(pendingCommit || settling || committing);
+    if (pagerBusy) mediaOrigin = false; /* carousel already declines while channel owns motion */
     if (mediaOrigin) return;
-    if (!edge && !inTabs && e.target.closest(".topic-row, .rail-actions, button, a, input, textarea, select, #sheet, [data-no-swipe]")) return;
+    if (!pagerBusy && !edge && !inTabs && e.target.closest(".topic-row, .rail-actions, button, a, input, textarea, select, #sheet, [data-no-swipe]")) return;
     if (GestureArbiter.owner && GestureArbiter.owner !== "ptr") return;
     /* v398 #94 a switch already decided at pointerup is final:
        grabbing mid-settle completes it instantly (logical channel

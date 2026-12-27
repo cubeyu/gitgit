@@ -130,6 +130,22 @@ try {
               "reverse sequence duplicated the feed: "+cards.length+" cards");
             assert.equal(new Set(cards).size,cards.length,"reverse sequence duplicated cards");
             assert.notEqual(cards[0],aiFirst,"feed still headed by the previous channel card");
+            /* v398 #98 reverse fast swipe: ai text-area next, then
+               prev 40/80ms later. The prev pointerdown lands on the
+               outgoing page's rail buttons mid-settle; the idle
+               button exclusion swallowed the whole gesture 6/6.
+               Every trial must land back on ai. */
+            for (const gap of [40,80]) for (let trial=0;trial<3;trial++) {
+              await page.evaluate(()=>document.querySelector('#channels .chip[data-channel="ai"]').click());
+              await page.waitForFunction(()=>window.__motionState.phase==="idle" && document.querySelector("#channels .chip.active")?.dataset.channel==="ai" && document.querySelector("#feed .card[data-full]"));
+              await page.waitForTimeout(400);
+              await mainSwipe(-1);
+              await page.waitForTimeout(gap);
+              await mainSwipe(1);
+              await page.waitForFunction(()=>window.__motionState.phase==="idle",null,{timeout:4000}).catch(()=>{});
+              await page.waitForTimeout(300);
+              assert.equal(await active(),"ai",`reverse swipe ${gap}ms trial ${trial} swallowed`);
+            }
           }
         }
         await page.evaluate(()=>{toast("OK"); showRefreshNotice(3,"always");});
