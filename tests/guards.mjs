@@ -402,7 +402,7 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
     ghProxy.includes("x-ratelimit-remaining"));
 }
 
-check("v399 fallback whole-line budget", css.includes(".slide-fallback > * { flex: none; }") && css.includes("@container (max-height: 210px)") && css.includes(".slide-fallback .fb-lang { display: none; }") && css.includes("@container (max-height: 60px)") && css.includes(".cover-typo .slide-fallback .fb-name,") && !css.includes(".slide-fallback > * { display: none; }"));
+check("v399 fallback whole-line budget", css.includes(".slide-fallback > * { flex: none; }") && css.includes("@container (max-height: 210px)") && css.includes(".slide-fallback .fb-lang { display: none; }") && css.includes("@container (max-height: 60px)") && css.includes(".cover-typo .slide-fallback .fb-name,") && css.includes(".slide-fallback, .cover-typo .slide-fallback { gap: var(--sp-8);") && css.includes(".slide-fallback .fb-name, .cover-typo .slide-fallback .fb-name { font-size: clamp(24px, 6.4cqw, 30px);") && css.includes(".slide-fallback .fb-hook, .cover-typo .slide-fallback .fb-hook { font-size: var(--fs-15);") && css.includes(".slide-fallback, .cover-typo .slide-fallback { gap: var(--sp-6);") && css.includes(".slide-fallback .fb-name, .cover-typo .slide-fallback .fb-name { font-size: clamp(22px, 5.8cqw, 26px);") && css.includes(".slide-fallback .fb-hook, .cover-typo .slide-fallback .fb-hook { font-size: var(--fs-14);") && !css.includes(".slide-fallback > * { display: none; }"));
 console.log(`guards: ${total - fails}/${total} PASS`);
 process.exit(fails ? 1 : 0);
 
