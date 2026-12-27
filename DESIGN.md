@@ -1,6 +1,32 @@
 # gitgit 设计体系
 
-参照 GitHub Primer 深浅色令牌 + Apple HIG + 第一版干净骨架。原则：深色不是浅色反色；一屏一个仓库；界面文字不可选、内容可选；触控区 ≥40px（主操作 ≥44px）；正文对比度 ≥4.5:1。
+## 设计体系唯一正本（2026-12-27 更正）
+
+gitgit 的设计体系、设计风格以 **gitgit 品牌官网正式域名 https://gitgit.brand.songsong.win/ 的现行样式为唯一正本**。预览 https://gitgit-brand.pages.dev/?rev=12&lang=zh-CN#home 只作对照（2026-12-27 实测与正式域名逐字节一致，SHA-256 `248e0611…c3b76`，1,039,244 字节）。
+
+此前把主产品站 `site/styles.css` 的 `:root` 令牌、GitHub Primer 语义色、连续曲率大圆角写成正本，是错的，现予覆盖：`site/styles.css` 是产品实现，不是设计正本；本文件下文的产品令牌表是各端落地映射，与品牌官网实测冲突时以品牌官网为准，并回头修映射。网页、下载页、安卓、iOS、桌面、后台管理网站全部照品牌官网落地，各端只做平台映射，不另起一套风格。
+
+### 品牌官网实测令牌（2026-12-27，正式域名中文版）
+
+| 项 | 实测值 |
+|---|---|
+| 页面底 / 主文字 | `--paper #f5f5f5` / `--ink #0a0a0a` |
+| 次要文字 / 软表面 | `--muted #777872`（另有 `#777`、`#666`、`#858680` 灰阶）/ `--soft rgba(155,156,150,.21)`，hover `.34` |
+| 导航与浮层 | `rgba(222,222,217,.88)` + `backdrop-filter: blur(16px)`（mega 菜单 blur 26px）；选中/hover `rgba(255,255,255,.48)` |
+| 深色块 | `#171717` 底 + `#fff` 字，次级字 `#e2e2df`；白卡 `#fff`，hover `#e7e7e3` |
+| 强调色 | 无彩色强调。强调靠黑白反转与灰阶；`::selection` 为 `#111` 底白字；焦点 `outline: 2px solid #191919; outline-offset: 4px` |
+| 字体 | 无衬线 `"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif`；衬线 `"EB Garamond","Songti SC","Noto Serif CJK SC",Georgia,serif`；等宽 `"DM Mono",ui-monospace,monospace`。官网内嵌 EB Garamond / IBM Plex Sans / DM Mono，中文落系统字体 |
+| 字阶 | body 400 16px/1.25；logo 600 37px/1 衬线字距 -.04em；中文 hero 700 clamp(46px,6.6vw,100px)/1.06 字距 -.045em（390px 实测 31.2px/1.22）；大标题 700 62px/.9 字距 -.035em（手机 42px）；卡片标题 700 18px/1.15；正文段落 16–22px/1.5–1.65；导航与按钮 700 13px；小标签 700 14px `#91918b`、等宽 kicker 13px/1.6 字距 .02em |
+| 版心与网格 | 无固定 max-width，`.wrap{margin-inline:var(--edge)}`；`--edge` 桌面实测 60px（1440px 版心 1320px）、手机 20px；`--space` 桌面 180px、手机 100px；`--gap 10px`；项目网格桌面 12 列、作品/生态/平台 3 列，手机单列 |
+| 圆角 | 基础 `--radius 4px`；卡片与深色块 5–6px；按钮 7px；导航容器 12px、导航项 8px；mega 菜单 15px；移动汉堡 44×44 圆角 11px 底 `#191919`。没有大圆角、没有连续曲率 |
+| 描边与阴影 | 卡片无描边，靠底色差分层；仅分隔线 `#ddd` 1px、圆环与虚线 1px。基本无阴影（仅 mega 菜单 `0 1px 2px #00000004`） |
+| 顶栏与按钮 | 顶栏桌面高 80px 三列 `1fr auto 1fr`（左衬线 logo、居中导航、右按钮），手机高 62px；主导航高 40px padding 4px，项 padding 9px 15px；按钮 min-height 40px、padding 11px 19px、700 13px/1.15、圆角 7px、无描边无阴影 |
+| 深浅模式 | 官网没有深色模式（无 `prefers-color-scheme`，系统深色下仍 `#f5f5f5` 底）。各端深色只能按同一灰阶反转映射（`#171717` 底、`#f5f5f5` 字、软灰表面），并标注是映射、不是官网现成令牌 |
+| 动效 | 页面进入 .55s `cubic-bezier(.2,.65,.2,1)`（opacity + translateY 10px）；导航/按钮 hover .24–.25s；菜单 .24s；媒体轮播 opacity .65s、transform 1.3s；`prefers-reduced-motion` 关过渡与动画直接到位 |
+
+明确不套：不套其他产品的样式，不套众筹图文模板，不套对外图文卡片模板。图文模板只用于对外图文，不等于产品设计体系；后台管理网站同样用本体系，只借鉴成熟后台的安全与管理经验，不借视觉。
+
+下文是产品各端的落地映射与既有规范（一屏一个仓库、触控区 ≥40px、主操作 ≥44px、正文对比度 ≥4.5:1、Octicons 语义、禁止 emoji 当 UI 图标等仍有效）；其中颜色、圆角、字体等数值与上表冲突时，以上表和品牌官网现行样式为准。
 
 ## 颜色令牌
 
@@ -26,7 +52,7 @@
 
 ## 字阶（v393 三端统一令牌）
 
-网页版、下载官网、安卓共用一套令牌（px = sp），正本在 `site/styles.css` 的 `:root`，下载页/404/小工具页内嵌同一份，安卓由 DSH 按下表落地（Issue 跟踪）。新文字只能用令牌，守卫拒绝裸 `font-family/font-size/font-weight/line-height/letter-spacing` 数值。
+网页版、下载官网、安卓共用一套令牌（px = sp），设计正本是品牌官网 https://gitgit.brand.songsong.win/（见文首实测表），`site/styles.css` 的 `:root` 只是网页端实现映射，下载页/404/小工具页内嵌同一份，安卓由 DSH 按下表落地（Issue 跟踪）。新文字只能用令牌，守卫拒绝裸 `font-family/font-size/font-weight/line-height/letter-spacing` 数值。
 
 | 令牌 | 值 | 用途 |
 |---|---|---|

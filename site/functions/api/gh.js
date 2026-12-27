@@ -20,6 +20,37 @@ const ALLOW = [
 const PUBLIC_CACHE = "public, max-age=60, s-maxage=300, stale-while-revalidate=600";
 const PRIVATE_CACHE = "private, no-store";
 
+/* v394 quota transparency (issue #80): the client's serial gate can
+   only honour remaining/limit/reset and ETag conditional requests
+   for headers it can actually read. Forward exactly those four
+   upstream headers (validated shapes only) on success and 304;
+   everything else upstream stays server-side. Boundary: endpoints
+   other than this proxy (live/fresh/following) still return only
+   their JSON contract + retry_after, so the gate learns rate state
+   from direct reads and this proxy, not from those payloads. */
+function rateHeaderPairs(r) {
+  const pairs = [];
+  const etag = r.headers?.get?.("etag") || "";
+  if (/^(W\/)?"[^"\r\n]{1,200}"$/.test(etag)) pairs.push(["ETag", etag]);
+  for (const name of ["x-ratelimit-remaining", "x-ratelimit-limit",
+      "x-ratelimit-reset"]) {
+    const v = r.headers?.get?.(name) || "";
+    if (/^\d{1,12}$/.test(v)) pairs.push([name, v]);
+  }
+  return pairs;
+}
+function conditionalHeaders(request) {
+  const inm = request.headers.get("if-none-match") || "";
+  return /^(W\/)?"[^"\r\n]{1,200}"$/.test(inm)
+    ? { "If-None-Match": inm } : {};
+}
+function notModified(r, cacheControl, varyCookie) {
+  const headers = new Headers({ "Cache-Control": cacheControl });
+  for (const [k, v] of rateHeaderPairs(r)) headers.set(k, v);
+  if (varyCookie) headers.set("Vary", "Cookie");
+  return new Response(null, { status: 304, headers });
+}
+
 function shapeFilter(p, data) {
   if (p.startsWith("/search/") && Array.isArray(data?.items)) {
     const rawCount = data.items.length;
@@ -61,6 +92,7 @@ export async function onRequestGet({ request, env }) {
         [["Cache-Control", "private, no-store"], ["Vary", "Cookie"]]);
   }
   const deadline = makeDeadline(8500);
+  const cond = conditionalHeaders(request);
   /* v257: signed-in goes straight to token (anonymous CF pool is
      ~always rate-limited: anon-first was a pure latency tax and
      starved the fallback); refresh first so expiry self-heals,
@@ -79,7 +111,10 @@ export async function onRequestGet({ request, env }) {
       return json({ error: "refresh_unavailable", retryable: true }, 503,
         [["Cache-Control", PRIVATE_CACHE], ["Vary", "Cookie"]]);
     if (tokenUsable && refreshed.state !== "dead") {
-      const r = await ghFetch(sess.token, p, { timeoutMs: 5000, deadline });
+      const r = await ghFetch(sess.token, p,
+        { timeoutMs: 5000, deadline, headers: cond });
+      if (r.status === 304)
+        return attachGate(notModified(r, PRIVATE_CACHE, true), refreshed);
       if (r.ok) {
         const data = await r.json().catch(() => null);
         if (data !== null) {
@@ -87,7 +122,8 @@ export async function onRequestGet({ request, env }) {
           if (out === null) return attachGate(json({ error: "github" }, 404,
             [["Cache-Control", PRIVATE_CACHE], ["Vary", "Cookie"]]), refreshed);
           return attachGate(json(out, 200,
-            [["Cache-Control", PRIVATE_CACHE], ["Vary", "Cookie"]]), refreshed);
+            [["Cache-Control", PRIVATE_CACHE], ["Vary", "Cookie"],
+             ...rateHeaderPairs(r)]), refreshed);
         }
       } else if (r.status === 404) {
         return attachGate(json({ error: "github" }, 404,
@@ -101,15 +137,18 @@ export async function onRequestGet({ request, env }) {
   /* anonymous: public-cacheable, spends no user quota */
   let lastStatus = 502;
   for (let attempt = 0; attempt < 2; attempt++) {
-    const r = await ghFetch(null, p, { timeoutMs: 5000, deadline });
+    const r = await ghFetch(null, p,
+      { timeoutMs: 5000, deadline, headers: cond });
     lastStatus = r.status;
+    if (r.status === 304) return notModified(r, PRIVATE_CACHE, true);
     if (r.ok) {
       const data = await r.json().catch(() => null);
       if (data === null) continue;
       const out = shapeFilter(p, data);
       if (out === null) return json({ error: "github" }, 404,
         [["Cache-Control", PRIVATE_CACHE], ["Vary", "Cookie"]]);
-      return json(out, 200, [["Cache-Control", PUBLIC_CACHE]]); /* v257 no Vary fragmentation */
+      return json(out, 200, [["Cache-Control", PUBLIC_CACHE],
+        ...rateHeaderPairs(r)]); /* v257 no Vary fragmentation */
     }
     if (r.status === 404)
       return json({ error: "github" }, 404,
@@ -127,7 +166,9 @@ export async function onRequestGet({ request, env }) {
       ? "rate_limited" : "github_unreachable" },
       lastStatus === 403 || lastStatus === 429 ? 429 : 502,
       [["Cache-Control", PRIVATE_CACHE], ["Vary", "Cookie"]]);
-  const r = await ghFetch(sess.token, p, { timeoutMs: 5000, deadline });
+  const r = await ghFetch(sess.token, p,
+    { timeoutMs: 5000, deadline, headers: cond });
+  if (r.status === 304) return notModified(r, PRIVATE_CACHE, true);
   if (!r.ok)
     return json({ error: "github" }, r.status === 404 ? 404 : 502,
       [["Cache-Control", PRIVATE_CACHE], ["Vary", "Cookie"]]);
@@ -139,5 +180,5 @@ export async function onRequestGet({ request, env }) {
   if (out === null) return json({ error: "github" }, 404,
     [["Cache-Control", PRIVATE_CACHE], ["Vary", "Cookie"]]);
   return json(out, 200, [["Cache-Control", PRIVATE_CACHE],
-    ["Vary", "Cookie"]]);
+    ["Vary", "Cookie"], ...rateHeaderPairs(r)]);
 }

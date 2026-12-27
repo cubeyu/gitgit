@@ -5,6 +5,30 @@
       "entries": [
         {
           "date": "2026-12-27",
+          "version": "v395",
+          "items": {
+            "zh": [
+              "启动恢复：页面十二秒仍未完成启动时区分离线与超时，给出重试和备用站入口，不再一直停在空白或加载状态。"
+            ],
+            "en": [
+              "Startup recovery: if the page has not finished starting after twelve seconds, it distinguishes offline from timeout and offers retry and an alternate-site entry instead of staying blank or loading."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-27",
+          "version": "v394",
+          "items": {
+            "zh": [
+              "刷新架构重构：每个频道有自己的队列与位置，来回切换不清空、不串位，资讯加载慢不再挡住热门；前方少于八张时停稳后后台补批，滑动中不发请求不建卡；新项目只落在当前卡之后至少隔三张或队尾，同作者不连排；静默刷新只换没看过的部分，下拉刷新旧内容保留到新卡就绪、失败不清屏；GitHub 请求统一串行排队，搜索间隔至少两秒，额度低或被限流时只用静态池，未登录不发补流搜索；配图区内横滑只切图、区外只切频道，方向锁定不转让。"
+            ],
+            "en": [
+              "Refresh architecture rebuilt: every channel keeps its own queue and position, switching never clears or mixes state, and slow News no longer blocks Hot; below eight cards ahead a background batch tops up only once the feed stops, with no requests or DOM work mid-swipe; new projects land at least three cards past the current one or at the tail, never same-author adjacent; silent refresh only replaces the unseen tail, pull-to-refresh keeps old cards until the new head is ready and failure never blanks the feed; GitHub requests share one serial queue with search spaced at least two seconds, low quota or rate limiting falls back to the static pool, signed-out supplement sends no search, and horizontal swipes switch images inside the media area and channels only outside it, with direction lock never transferring."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-27",
           "version": "v393",
           "items": {
             "zh": [

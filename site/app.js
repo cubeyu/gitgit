@@ -9,6 +9,11 @@ const OWNER_UID = 269614376; /* songoao25 */
    constant; guards lock it to AndroidManifest + app-version.json +
    push FILES + the built APK, so a stale version cannot ship. */
 const APK_VERSION = "1.0.64"; /* v293 v292 review blockers: rail clip/height + settings transform + dots opacity + span font-size cascade; CN routes + clearance sync */
+/* v394 refresh architecture core (refresh-core.js, loaded before
+   app.js): per-channel queues, dedupe/insertion rules, prefetch
+   watermark and the single serial GitHub gate live there so the
+   property tests run the exact shipped invariants. */
+const RC = window.GitGitRefreshCore;
 
 /* v137 manual language: system | zh | en, persisted, applies on reload */
 /* v243 DSH native host can pass its own UI language: ?gglang=zh|en (stored pref still wins) */
@@ -2912,9 +2917,91 @@ let currentLoadPromise = null; /* v370 resolves when the in-flight load finishes
    never append home cards into the author feed or overwrite
    rendered/page/hasMore that the author feed now owns. */
 let feedGen = 0;
-function invalidateFeedLoad() { feedGen++; if (feedReloadQueued) { feedReloadQueued.resolve(); feedReloadQueued = null; } }
+function invalidateFeedLoad() {
+  feedGen++;
+  if (feedReloadQueued) { feedReloadQueued.resolve(); feedReloadQueued = null; }
+  /* v394 queued per-channel reloads die with the home feed; loads
+     already in flight may still stash into their own queue. */
+  for (const q of reloadQueuedByChannel.values()) q.resolve(false);
+  reloadQueuedByChannel.clear();
+}
 const rendered = new Set();
 const itemByFull = new Map();
+/* v394 per-channel queues (issue #80): every channel owns its
+   items/cursor/seen/loading/error/updatedAt/scrollIndex in
+   refresh-core state. Switching channels only moves the pointer;
+   the DOM is rebuilt from the target channel's own handed items at
+   its own scroll index, and a slow channel load neither clears nor
+   blocks another channel. `rendered`/`page`/`hasMore` below are the
+   live mirror of the CURRENT channel only. */
+const channelQueues = RC.createChannelQueues();
+window.__channelQueues = channelQueues; /* QA probe, read-only use */
+const queueState = (chan) => channelQueues.get(chan || channel);
+const feedBusy = () => MotionState.phase === "dragging" ||
+  MotionState.phase === "settling" || !!GestureArbiter.owner ||
+  document.body.classList.contains("feed-scrolling");
+/* Reconcile a channel state with what is actually on screen:
+   handed = pruned history + DOM cards + tail, in order; unhanded
+   queue items keep their order behind them. Supplements that were
+   inserted straight into the DOM join the handed region here. */
+function snapshotChannel(chan) {
+  const st = queueState(chan);
+  if (feedMode !== "home" || (chan && chan !== channel)) return st;
+  const cards = [...feedEl.querySelectorAll(".card[data-full]")];
+  if (!cards.length && !prunedFeedItems.length) return st;
+  const handed = [];
+  const handedNames = new Set();
+  const pushHanded = (it) => {
+    if (it?.full_name && !handedNames.has(it.full_name)) {
+      handedNames.add(it.full_name); handed.push(it);
+    }
+  };
+  prunedFeedItems.forEach(pushHanded);
+  cards.forEach((c) => pushHanded(itemByFull.get(c.dataset.full) ||
+    { full_name: c.dataset.full, owner: c.dataset.full.split("/")[0],
+      topics: [], channels: [st.channel] }));
+  feedTailItems.forEach(pushHanded);
+  const unhanded = st.items.slice(st.cursor)
+    .filter((it) => !handedNames.has(it.full_name));
+  st.items = [...handed, ...unhanded];
+  st.cursor = handed.length;
+  for (const it of handed) {
+    st.seen.add(it.full_name); st.displayed.add(it.full_name);
+  }
+  const settledIdx = cards.findIndex((c) =>
+    c.classList.contains("settled") || c.dataset.full === settledFull);
+  const scrollIndex = prunedFeedItems.length +
+    Math.max(0, settledIdx);
+  RC.setScroll(st, Math.min(scrollIndex, handed.length - 1),
+    cards[Math.max(0, settledIdx)]?.dataset.full || st.anchor);
+  st.page = page; st.hasMore = hasMore;
+  st.updatedAt = Date.now();
+  return st;
+}
+/* Store a finished batch into a channel the user already left, so
+   sliding back restores it instead of refetching (news loading
+   slowly must not restart from zero on return). */
+function stashChannelBatch(chan, items, more) {
+  const st = queueState(chan);
+  const handed = st.items.slice(0, st.cursor);
+  const seenNames = new Set(handed.map((it) => it.full_name));
+  let added = 0;
+  for (const it of items || []) {
+    if (!it?.full_name || seenNames.has(it.full_name)) continue;
+    seenNames.add(it.full_name); handed.push(it); added++;
+    st.seen.add(it.full_name); st.displayed.add(it.full_name);
+    itemByFull.set(it.full_name, it);
+  }
+  if (!added) return st;
+  const unhanded = st.items.slice(st.cursor)
+    .filter((it) => !seenNames.has(it.full_name));
+  st.items = [...handed, ...unhanded];
+  st.cursor = handed.length;
+  if (!st.anchor) RC.setScroll(st, 0, handed[0].full_name);
+  st.hasMore = !!more; st.page = Math.max(1, st.page);
+  st.loading = false; st.error = null; st.updatedAt = Date.now();
+  return st;
+}
 
 
 /* Cover chain: OG first (complete 2:1), then README demo media, then a */
@@ -3575,8 +3662,9 @@ function wireCarousel(card, it) {
   let drag = null;
   track.addEventListener("pointerdown", (e) => {
     if (drag || e.pointerType === "mouse") return;
-    const ex = e.clientX;
-    if (ex < 28 || ex > innerWidth - 28) return;
+    /* v394 gesture partition: the smart-media area belongs to image
+       switching for the whole touch, edges included — a swipe that
+       starts on the media never becomes a channel swipe. */
     pauseUntil = Date.now() + 7000;
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sl: track.scrollLeft, horiz: false, t0: performance.now(), lx: e.clientX, vel: 0, samples: [{x:e.clientX,t:performance.now()}] };
   }, { passive: true });
@@ -3587,14 +3675,12 @@ function wireCarousel(card, it) {
     if (!drag.horiz) {
       if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { drag = null; return; }
       if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(dy) * 1.15) return;
-      /* v308 boundary hand-off: single slide, or dragging past the
-         first/last slide, belongs to the whole-page channel pager
-         (Douyin calibre) — decline instead of rubber-banding in
-         place while the page behind stays frozen */
-      const idxNow = Math.round(track.scrollLeft /
-        Math.max(1, track.clientWidth));
-      if (slides.length < 2 || (dx > 0 && idxNow <= 0) ||
-          (dx < 0 && idxNow >= slides.length - 1)) { drag = null; return; }
+      /* v394 direction lock never transfers: once this touch locks
+         horizontal inside the media area the carousel owns it to
+         release — first/last slide and single-slide cards rubber-
+         band in place instead of handing the same touch to the
+         channel pager (the v308 boundary hand-off is retired).
+         Channel switching lives outside the media area only. */
       /* v391 a failed claim means another gesture owns this
          touch (channel pager): decline, never drag anyway. */
       if (!GestureArbiter.steal("carousel", drag.id)) { drag = null; return; }
@@ -4062,8 +4148,10 @@ function removeFeedCardsWhere(pred) {
     renderDetailRail(itemByFull.get(anchor.dataset.full));
     ambFromCard(anchor);
     const rest = [...feedEl.querySelectorAll(".card[data-full]")];
-    if (feedMode === "home" && hasMore && !loadingFeed &&
-        rest.length - rest.indexOf(anchor) <= 4) loadFeed(false);
+    if (feedMode === "home" && hasMore &&
+        rest.length - rest.indexOf(anchor) <= RC.PREFETCH_AHEAD)
+      schedulePrefetch(channel,
+        rest.length - 1 - rest.indexOf(anchor));
     return;
   }
   /* deleted empty */
@@ -4101,9 +4189,9 @@ function openWindowedFeed(items, startFull) {
   for (const it of list.slice(from, to)) feedEl.appendChild(makeCard(it));
   return feedEl.querySelector(`.card[data-full="${CSS.escape(list[startIdx]?.full_name || "")}"]`);
 }
-function appendFeedTail() {
+function appendFeedTail(count = 12) {
   if (!feedTailItems.length) return;
-  for (const it of feedTailItems.splice(0, 12)) {
+  for (const it of feedTailItems.splice(0, count)) {
     if (notInterested.has(it.full_name) ||
         blockedAuthors.has(String(it.owner || "").toLowerCase())) {
       rendered.delete(it.full_name); continue;
@@ -4277,7 +4365,18 @@ const observer = new IntersectionObserver((entries) => {
       if (nFull && near && itemByFull.get(nFull)?.kind !== "news" && !detailCacheGet(nFull) && feedPool?.byName.has(nFull))
         fetchRepoDetail(nFull).catch(() => {});
     }
-    if (feedMode === "home" && idx >= cards.length - 4 && hasMore && !loadingFeed) loadFeed(false);
+    /* v394 watermark: keep >=8 cards ahead of the settled card.
+       Ahead = DOM cards after this one + tail + unhanded queue.
+       The top-up itself is scheduled for idle/stopped time only —
+       never a request or DOM build inside the swipe. */
+    if (feedMode === "home") {
+      const st = queueState(channel);
+      RC.setScroll(st, prunedFeedItems.length + idx, full);
+      const ahead = (cards.length - 1 - idx) + feedTailItems.length +
+        RC.unhandedCount(st);
+      if (hasMore && RC.prefetchPlan(ahead).needed)
+        schedulePrefetch(channel, ahead);
+    }
     if (idx >= cards.length - 6) appendFeedTail(); /* v184 author/list tail */
     pruneFeedWindow(idx);
   }
@@ -4319,6 +4418,8 @@ const observer = new IntersectionObserver((entries) => {
     scrollEndT = setTimeout(() => {
       document.body.classList.remove("feed-scrolling");
       document.documentElement.classList.remove("amb-instant");
+      /* v394 stopped: deferred loads/prefetch may run now */
+      window.__flushDeferredLoad?.();
     }, 140);
     if (ticking) return;
     ticking = true;
@@ -4663,13 +4764,60 @@ function rankSearchItems(items, q) {
     .sort((a, b) => b.tier - a.tier || b.score - a.score)
     .map((x) => x.it);
 }
-async function ghSearch(path, signal) { /* v260 */
-  const res = await fetchTimeout(`/api/gh?p=${encodeURIComponent(path)}`, signal?{signal}:{}, 9000);
-  if (res.status === 403 || res.status === 429) {
-    const err = new Error("rate_limited"); err.rateLimited = true; throw err;
-  }
-  if (!res.ok) throw new Error(`github ${res.status}`);
-  return res.json();
+/* v394 quota gate (issue #80): ONE serial queue for every GitHub
+   request this page makes — ghSearch, ghDirect and the live-feed
+   supplement (via the gate adapter in livePullBatch) share it, so
+   requests never burst in parallel and search starts stay >=2s
+   apart. Rate state is learned from headers the client can read:
+   direct api.github.com responses, plus the /api/gh proxy which now
+   forwards remaining/limit/reset/etag. Boundary: /api/live-feed,
+   /api/fresh and /api/following-feed return only their JSON contract
+   (+ retry_after on errors), so no remaining/etag is learned from
+   those payloads and none is invented. ETag conditional requests
+   (304 does not spend primary quota) cache per account+path in
+   memory only. Incremental supplement work is refused while signed
+   out, while core remaining is under 10%, or during a 403/429
+   backoff; explicit user actions (search box, profile, detail)
+   still run, serially. */
+const ghGate = RC.createSerialGate();
+window.__ghGate = ghGate; /* QA probe, read-only use */
+const etagCache = new Map(); /* account:path -> {etag, data} */
+const etagKey = (path) => `${auth.user?.id || "anon"}:${path}`;
+const cloneJson = (v) => v == null ? v : JSON.parse(JSON.stringify(v));
+function etagStore(path, res, data) {
+  const etag = res.headers?.get?.("etag");
+  if (!etag || data == null) return;
+  etagCache.delete(etagKey(path));
+  etagCache.set(etagKey(path), { etag, data: cloneJson(data) });
+  while (etagCache.size > 48)
+    etagCache.delete(etagCache.keys().next().value);
+}
+function ghRateError(res) {
+  const err = new Error("rate_limited");
+  err.rateLimited = true;
+  err.code = "rate_limited";
+  err.resetAt = Number(res.headers?.get?.("x-ratelimit-reset")) * 1000 || 0;
+  const ra = Number(res.headers?.get?.("retry-after") || 0);
+  err.retryAfterSec = ra > 0 ? ra
+    : err.resetAt ? Math.max(1, Math.ceil((err.resetAt - Date.now()) / 1000))
+    : 30;
+  return err;
+}
+async function ghSearch(path, signal) { /* v260 + v394 gate/etag */
+  const kind = path.startsWith("/search/") ? "search" : "core";
+  return ghGate.run(async () => {
+    const cached = etagCache.get(etagKey(path));
+    const res = await fetchTimeout(`/api/gh?p=${encodeURIComponent(path)}`,
+      { ...(signal ? { signal } : {}),
+        headers: cached ? { "If-None-Match": cached.etag } : {} }, 9000);
+    ghGate.noteRate(kind, res.headers, res.status);
+    if (res.status === 304 && cached) return cloneJson(cached.data);
+    if (res.status === 403 || res.status === 429) throw ghRateError(res);
+    if (!res.ok) throw new Error(`github ${res.status}`);
+    const data = await res.json();
+    etagStore(path, res, data);
+    return data;
+  }, { kind, signal });
 }
 async function ghDirect(path) {
   const route = netRoutePref();
@@ -4682,6 +4830,10 @@ async function ghDirect(path) {
      bypassed the server sensitive guard entirely (topic feed
      used ghDirect). List paths keep direct-first. */
   if (path.startsWith("/search/")) return ghSearch(path);
+  /* v394: the logical request joins the one serial gate; the v293
+     hedged race below is two lines for that single request, never
+     two queued requests. */
+  return ghGate.run(async () => {
   /* v293 hedged race, learned order: direct api.github.com vs own
      /api/gh relay. Before, a hanging direct line cost the full 6s
      timeout before the relay even started. The relay joins after
@@ -4689,33 +4841,38 @@ async function ghDirect(path) {
      ok/404 wins, 403/429/5xx hands over to the other line at once.
      Third-party mirrors NEVER carry API traffic (token/session
      boundary) — this race is own-lines only. */
+  const cached = etagCache.get(etagKey(path));
+  const cond = cached ? { "If-None-Match": cached.etag } : {};
   const lines = {
     "api-direct": (signal) => fetchTimeout(
       `https://api.github.com${path}`,
-      { headers: { Accept: "application/vnd.github+json" }, signal }, 6000),
+      { headers: { Accept: "application/vnd.github+json", ...cond },
+        signal }, 6000),
     "api-relay": (signal) => fetchTimeout(
-      `/api/gh?p=${encodeURIComponent(path)}`, { signal }, 9000),
+      `/api/gh?p=${encodeURIComponent(path)}`,
+      { headers: cond, signal }, 9000),
   };
   const order = route === "global" ? ["api-direct"]
     : routeRank(["api-direct", "api-relay"]);
   const { value: res } = await hedgeRace(
     order.map((id) => ({ id, run: lines[id] })), {
       hedgeMs: weakNet() ? 1600 : 900, budgetMs: 10000,
-      accept: (r) => r.ok || r.status === 404,
+      accept: (r) => r.ok || r.status === 404 ||
+        (r.status === 304 && !!cached),
       /* both lines answered badly: keep the direct response so
          rate-limit reset headers survive error mapping below */
       fallback: (rej) => ({
         value: (rej.find((x) => x.id === "api-direct") || rej[0]).value,
         id: "fallback" }),
     });
-  if (res.status === 403 || res.status === 429) {
-    const err = new Error("rate_limited");
-    err.rateLimited = true;
-    err.resetAt = Number(res.headers.get("x-ratelimit-reset")) * 1000 || 0;
-    throw err;
-  }
+  ghGate.noteRate("core", res.headers, res.status);
+  if (res.status === 304 && cached) return cloneJson(cached.data);
+  if (res.status === 403 || res.status === 429) throw ghRateError(res);
   if (!res.ok) throw new Error(`github ${res.status}`);
-  return res.json();
+  const data = await res.json();
+  etagStore(path, res, data);
+  return data;
+  }, { kind: "core" });
 }
 function normalizeRepo(r, sourceChannel) {
   /* v168: upstream shape guard — a non-repo JSON body (error page,
@@ -5044,10 +5201,11 @@ const FEED_URLS = [
 let feedPool = null;       // {generated_at, items, byName}
 let v1PendingItems = [];   // v360 Feed v1 arrivals waiting for the unread area
 /* v359 pool self-heal: tab left open across hourly builds must
-   not pin a stale pool; >90min old + visible -> force reload. */
+   not pin a stale pool; >90min old + visible -> silent refresh
+   (v394: unhanded tail only, never a whole-feed reload jump). */
 setInterval(() => { if (feedPool && !document.hidden &&
   Date.now() - Date.parse(feedPool.generated_at) > 90 * 60000)
-  loadFeedPool(true).then(() => { if (feedMode === "home") loadFeed(true, { keep: true }); }).catch(() => {}); }, 10 * 60000);
+  silentPoolRefresh().catch(() => {}); }, 10 * 60000);
 let feedPoolPromise = null, feedPoolForceQueued = false;
 async function loadFeedPool(force = false) {
   if (feedPool && !force) return feedPool;
@@ -5676,24 +5834,38 @@ function localItemsFor(chan) { /* v306 shared by queue + precompute */
       !blockedAuthors.has(it.owner.toLowerCase()) &&
       !(auth.user && auth.starred.has(it.full_name)));
 }
-let localQueue = [];   // ordered remainder for current channel+seed
-let localQueueKey = "";
-function nextLocalBatch(chan, count) {
+/* v394: the ordered remainder lives in the channel's own queue
+   state, not one global list that every channel switch cleared.
+   Ranking calibre is unchanged (orderLocal MMR + seen down-weight
+   in scoreLocalItems); enqueue preserves that order exactly and
+   registers every name, take() rechecks exclusions at hand-out
+   (v186: block/not-interested after queue build must not
+   resurrect queued works) and registers the session-displayed
+   layer. A new seed (manual refresh only) rebuilds this channel;
+   other channels keep their queues untouched. */
+function feedExcluded(it) {
+  return notInterested.has(it.full_name) ||
+    blockedAuthors.has(String(it.owner || "").toLowerCase()) ||
+    !!(auth.user && auth.starred.has(it.full_name));
+}
+function ensureLocalQueue(chan) {
+  const st = queueState(chan);
   const key = `${chan}:${sessionSeed}`;
-  if (localQueueKey !== key) {
-    localQueueKey = key;
-    localQueue = orderLocal(localItemsFor(chan), chan, sessionSeed);
+  if (st.key !== key || !st.items.length) {
+    const ordered = orderLocal(localItemsFor(chan), chan, sessionSeed);
+    st.items = []; st.cursor = 0; st.scrollIndex = 0; st.anchor = "";
+    st.seen = new Set(); st.displayed = new Set(); st.key = key;
+    RC.enqueue(st, ordered, { preserveOrder: true, recentMode: "allow",
+      recentSeen: seen });
+    st.updatedAt = Date.now();
   }
-  const batch = [];
-  while (localQueue.length && batch.length < count) {
-    const it = localQueue.shift();
-    /* v186 recheck exclusions at dequeue: block/not-interested after
-       queue build must not resurrect queued works. */
-    if (!rendered.has(it.full_name) && !notInterested.has(it.full_name) &&
-        !blockedAuthors.has(it.owner.toLowerCase()) &&
-        !(auth.user && auth.starred.has(it.full_name))) batch.push(it);
-  }
-  return batch;
+  return st;
+}
+function nextLocalBatch(chan, count) {
+  const st = ensureLocalQueue(chan);
+  return RC.take(st, count, {
+    exclude: (it) => rendered.has(it.full_name) || feedExcluded(it),
+  });
 }
 
 /* Static-pool feed: download once, rank locally, page from the queue. */
@@ -5710,91 +5882,241 @@ let feedReloadQueued = null; /* v189 {opts,promise,resolve} */
    Pager commit-load (phase "loading") is exempt — it IS the
    load the gesture asked for. */
 let deferredLoad = null;
+let prefetchPending = null; /* v394 {chan, ahead} waiting for stillness */
+/* v394 prefetch watermark scheduler: below 8 cards ahead, top up
+   one 10..20 batch in idle/stopped time. While any swipe owns the
+   screen (channel/carousel/ptr gesture, settle, vertical scroll)
+   no request is sent and no DOM is built; the pending top-up
+   flushes when the feed stops. */
+function schedulePrefetch(chan, ahead) {
+  if (feedMode !== "home" || chan !== channel || !hasMore) return;
+  const plan = RC.prefetchPlan(ahead);
+  if (!plan.needed) return;
+  if (feedBusy() || loadByChannel.has(chan)) {
+    prefetchPending = { chan, ahead };
+    setTimeout(() => window.__flushDeferredLoad?.(), 300);
+    return;
+  }
+  const run = () => {
+    if (feedMode !== "home" || chan !== channel || !hasMore) return;
+    if (feedBusy() || loadByChannel.has(chan)) {
+      prefetchPending = { chan, ahead };
+      setTimeout(() => window.__flushDeferredLoad?.(), 300);
+      return;
+    }
+    loadFeed(false, { prefetchBatch: plan.batch });
+  };
+  if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 600 });
+  else setTimeout(run, 60);
+}
 window.__flushDeferredLoad = () => {
-  if (!deferredLoad || MotionState.phase === "dragging" ||
-      MotionState.phase === "settling" || GestureArbiter.owner) return;
-  const d = deferredLoad; deferredLoad = null;
-  loadFeed(d.reset, d.opts).then(d.resolve, d.resolve);
+  if (MotionState.phase === "dragging" ||
+      MotionState.phase === "settling" || GestureArbiter.owner ||
+      document.body.classList.contains("feed-scrolling")) return;
+  if (deferredLoad) {
+    const d = deferredLoad; deferredLoad = null;
+    /* v394 a load deferred for a channel the user has since left
+       must not reset the channel now on screen */
+    if (d.chan && d.chan !== channel) { d.resolve(false); return; }
+    loadFeed(d.reset, d.opts).then(d.resolve, d.resolve);
+    return;
+  }
+  if (prefetchPending) {
+    const p = prefetchPending; prefetchPending = null;
+    schedulePrefetch(p.chan, p.ahead);
+  }
 };
 /* v391 an in-flight load must not land its DOM commit under a
    live swipe either: wait for the gesture to finish (bounded,
-   so a leaked phase can never hang the feed). */
+   so a leaked phase can never hang the feed). v394 also waits out
+   a carousel/ptr owner: appending cards under an image swipe is
+   the same jank the partition exists to prevent. */
 async function waitMotionIdle() {
   const t0 = Date.now();
   while ((MotionState.phase === "dragging" ||
-      MotionState.phase === "settling") && Date.now() - t0 < 4000)
+      MotionState.phase === "settling" ||
+      (GestureArbiter.owner && GestureArbiter.owner !== "sheet")) &&
+      Date.now() - t0 < 4000)
     await new Promise((r) => setTimeout(r, 50));
+}
+/* v394 per-channel in-flight loads: a slow channel (news) loading
+   in the background never blocks another channel's load or restore.
+   DOM commits still only land on the channel on screen; a batch
+   that finishes after the user left is stashed into its own queue. */
+const loadByChannel = new Map(); /* chan -> {promise, resolve} */
+const reloadQueuedByChannel = new Map(); /* chan -> {opts,promise,resolve} */
+function syncLoadingFlags() {
+  loadingFeed = loadByChannel.size > 0;
+  loadingFeedChan = loadByChannel.has(channel) ? channel
+    : (loadByChannel.keys().next().value || "");
+  currentLoadPromise = loadByChannel.get(channel)?.promise || null;
+}
+/* v394 channel restore: rebuild the DOM window from the channel's
+   own handed items at its own scroll index. No network, no seed
+   change, no clearing of any other channel. Returns false when the
+   channel has nothing handed yet (caller loads it normally). */
+function tryRestoreChannel(chan, opts = {}) {
+  const st = queueState(chan);
+  let handed = st.items.slice(0, st.cursor)
+    .filter((it) => it?.full_name && !feedExcluded(it));
+  if (!handed.length || !st.anchor) return false;
+  const unhanded = st.items.slice(st.cursor)
+    .filter((it) => !handed.some((h) => h.full_name === it.full_name));
+  st.items = [...handed, ...unhanded];
+  st.cursor = handed.length;
+  let anchorIdx = handed.findIndex((it) => it.full_name === st.anchor);
+  if (anchorIdx < 0)
+    anchorIdx = Math.max(0, Math.min(handed.length - 1, st.scrollIndex));
+  RC.setScroll(st, anchorIdx, handed[anchorIdx].full_name);
+  rendered.clear();
+  for (const it of handed) {
+    rendered.add(it.full_name); itemByFull.set(it.full_name, it);
+    st.seen.add(it.full_name); st.displayed.add(it.full_name);
+  }
+  page = st.page || 1; hasMore = st.hasMore;
+  const from = Math.max(0, anchorIdx - 2);
+  const to = Math.min(handed.length, anchorIdx + 13);
+  prunedFeedItems = handed.slice(0, from);
+  feedTailItems = handed.slice(to);
+  clearFeedCards();
+  if (prunedFeedItems.length) { feedSpacer(); syncFeedSpacer(); }
+  const frag = document.createDocumentFragment();
+  for (const it of handed.slice(from, to)) frag.appendChild(makeCard(it));
+  feedEl.appendChild(frag);
+  const cards = [...feedEl.querySelectorAll(".card[data-full]")];
+  const anchorCard = cards[anchorIdx - from] || cards[0];
+  cards.forEach((c) => c.classList.toggle("settled", c === anchorCard));
+  settledFull = handed[anchorIdx].full_name;
+  settledSince = Date.now();
+  feedEl.scrollTop = anchorCard ? anchorCard.offsetTop : 0;
+  syncCardInert();
+  if (anchorCard) ambFromCard(anchorCard);
+  renderDetailRail(handed[anchorIdx]);
+  st.loading = false; st.error = null; st.updatedAt = Date.now();
+  /* Silent arrivals join at a safe distance, never before the
+     restored card; the receipt still reports them on switch. */
+  let inserted = 0;
+  if (["recommend", "today", "new"].includes(chan) && newQueue.size)
+    inserted += insertSafeDom(drainNewQueue(chan, handed), chan);
+  if (v1PendingItems.length) inserted += v1InsertAfterCurrent([], chan);
+  if (inserted && opts.refreshReceipt)
+    showRefreshNotice(inserted, opts.refreshReceipt);
+  const ahead = handed.length - 1 - anchorIdx + RC.unhandedCount(st);
+  if (hasMore && RC.prefetchPlan(ahead).needed)
+    schedulePrefetch(chan, ahead);
+  return true;
 }
 async function loadFeed(reset, opts = {}) {
   if (MotionState.phase === "dragging" ||
       MotionState.phase === "settling") {
-    if (!deferredLoad) {
+    if (!deferredLoad || deferredLoad.chan !== channel) {
+      if (deferredLoad) deferredLoad.resolve(false);
       let resolve; const promise = new Promise((r) => { resolve = r; });
-      deferredLoad = { reset: !!reset, opts: { ...opts }, promise, resolve };
+      deferredLoad = { chan: channel, reset: !!reset,
+        opts: { ...opts }, promise, resolve };
     } else {
       if (reset) deferredLoad.reset = true;
       if (opts.keep) deferredLoad.opts.keep = true;
+      if (opts.restore) deferredLoad.opts.restore = true;
       if (opts.refreshReceipt === "always" ||
           (opts.refreshReceipt && !deferredLoad.opts.refreshReceipt))
         deferredLoad.opts.refreshReceipt = opts.refreshReceipt;
     }
     return deferredLoad.promise;
   }
-  const keepCards = !!(opts.keep && feedEl.querySelector(".card[data-full]"));
-  /* v177: a queued reset stales the in-flight load immediately, so
-     its late return cannot append the old channel's cards first.
-     v189: queue keeps opts (keep!) and the caller promise resolves
-     only when the queued reset actually ran — PTR used to finish
-     instantly and the rerun cleared cards it meant to keep. */
-  if (loadingFeed) {
-    if (!reset) return;
-    /* v370: repeated taps on the active channel must not cancel or postpone
-       the live pull already in flight. Same-channel clicks join the current
-       load (spinner stays up until it lands the fresh batch); a real channel
-       change still invalidates the old load and queues the new channel. */
-    const sameChanRefresh = feedMode === "home" && channel === loadingFeedChan && !!opts.refreshReceipt;
-    if (sameChanRefresh && currentLoadPromise) return currentLoadPromise;
-    feedGen++;
-    if (!feedReloadQueued) {
-      let resolve; const promise = new Promise((r) => { resolve = r; });
-      feedReloadQueued = { opts: { ...opts }, promise, resolve };
-    } else {
-      if (opts.keep) feedReloadQueued.opts.keep = true;
-      /* v302 strongest receipt wins when refreshes coalesce */
-      if (opts.refreshReceipt === "always" ||
-          (opts.refreshReceipt && !feedReloadQueued.opts.refreshReceipt))
-        feedReloadQueued.opts.refreshReceipt = opts.refreshReceipt;
-    }
-    return feedReloadQueued.promise;
-  }
-  loadingFeed = true;
-  loadingFeedChan = channel;
-  let resolveCurrent = null;
-  currentLoadPromise = new Promise((r) => { resolveCurrent = r; });
-  let loadOk = false; /* v203 PTR must know failure, not silence */
-  const gen = reset ? ++feedGen : feedGen;
   const chan = channel;
+  const st = queueState(chan);
+  const keepCards = !!(opts.keep && feedEl.querySelector(".card[data-full]"));
+  /* v394 channel switch is a pointer switch: a channel with handed
+     items restores instantly from its own queue, even while another
+     channel is still loading in the background. */
+  if (reset && opts.restore && feedMode === "home" &&
+      tryRestoreChannel(chan, opts)) {
+    window.__pagerHeadItem = null;
+    return true;
+  }
+  /* v177/v370 per channel: a reset for THIS channel joins or queues
+     behind this channel's in-flight load; other channels' loads run
+     concurrently and never queue this one behind them. */
+  /* v394 tail first: handed-but-unrendered cards (restore window /
+     gitcode tail) render before any new batch is fetched, so order
+     can never scramble around them. */
+  if (!reset && feedTailItems.length && !loadByChannel.has(chan)) {
+    appendFeedTail(opts.prefetchBatch || 12);
+    snapshotChannel(chan);
+    return true;
+  }
+  const inFlight = loadByChannel.get(chan);
+  if (inFlight) {
+    if (!reset) return inFlight.promise;
+    const sameChanRefresh = feedMode === "home" && !!opts.refreshReceipt;
+    if (sameChanRefresh) return inFlight.promise;
+    st.gen++; feedGen++;
+    let queued = reloadQueuedByChannel.get(chan);
+    if (!queued) {
+      let resolve; const promise = new Promise((r) => { resolve = r; });
+      queued = { opts: { ...opts }, promise, resolve };
+      reloadQueuedByChannel.set(chan, queued);
+      feedReloadQueued = queued; /* v189 legacy mirror */
+    } else {
+      if (opts.keep) queued.opts.keep = true;
+      if (opts.restore) queued.opts.restore = true;
+      if (opts.refreshReceipt === "always" ||
+          (opts.refreshReceipt && !queued.opts.refreshReceipt))
+        queued.opts.refreshReceipt = opts.refreshReceipt;
+    }
+    return queued.promise;
+  }
+  /* v394 manual refresh grading: snapshot the queue (anchor and
+     position included) before any rebuild; old cards stay on screen
+     until the new head is ready, and a failure rolls back to this
+     snapshot instead of clearing the feed. */
+  if (reset && st.items.length) {
+    if (opts.refreshReceipt === "always" && chan === channel)
+      snapshotChannel(chan);
+    st.previous = RC.snapshotState(st);
+  }
+  st.loading = true; st.error = null;
+  let resolveCurrent = null;
+  const loadPromise = new Promise((r) => { resolveCurrent = r; });
+  loadByChannel.set(chan, { promise: loadPromise, resolve: resolveCurrent });
+  syncLoadingFlags();
+  let loadOk = false; /* v203 PTR must know failure, not silence */
+  const gen = reset ? ++st.gen : st.gen;
+  if (reset) feedGen++;
   /* v308 pager commit: preview page's first card heads the batch,
      so the page under the finger is the page that lands */
   const pagerHead = reset ? window.__pagerHeadItem : null;
   if (reset) window.__pagerHeadItem = null;
   let queueConsumed = false;
-  const stale = () => gen !== feedGen || feedMode !== "home" || channel !== chan;
-  const bailIfStale = () => {
+  const stale = () => gen !== st.gen || feedMode !== "home" || channel !== chan;
+  const bailIfStale = (stashItems, stashMore) => {
     if (!stale()) return false;
-    /* items already shifted out of the local queue were never
-       rendered; force a rebuild so they are not lost for the session */
-    if (queueConsumed) { localQueue = []; localQueueKey = ""; }
+    /* v394 a batch that lands after the user left is stashed into
+       its own channel queue (merged behind its handed history), so
+       sliding back restores it; queue items already handed out by
+       take() stay registered in that channel, never lost. */
+    if (stashItems?.length) {
+      stashChannelBatch(chan, stashItems, stashMore);
+      loadOk = true;
+    }
     return true;
   };
   const loadingTimer = setTimeout(() => {
-    if (loadingFeed && !reset && MotionState.claimIndicator("loading-pill"))
+    if (loadByChannel.has(chan) && chan === channel && !reset
+        && MotionState.claimIndicator("loading-pill"))
       $("#loading").hidden = false;
   }, 700);
   $("#loadingText").textContent = chan === "news" ? T.loadingNews : chan === "following" ? T.loadingFollowing : chan === "gitcode" ? (LANG === "zh" ? "正在看 GitCode…" : "Loading GitCode…") : T.loading; /* v207 per-channel loading copy */
   if (reset) {
     page = 0; hasMore = true; rendered.clear();
-    localQueue = []; localQueueKey = "";
+    /* Rebuild only this channel's queue; the previous snapshot
+       above is the failure rollback. Pool channels rebuild through
+       ensureLocalQueue on the (possibly fresh) seed. */
+    if (["news", "following", "gitcode"].includes(chan)) {
+      st.items = []; st.cursor = 0; st.scrollIndex = 0; st.anchor = "";
+      st.displayed = new Set();
+    } else st.key = "";
     if (!keepCards) {
       resetFeedWindow(); /* v183 */
       clearFeedCards(); /* v189 */
@@ -5828,7 +6150,7 @@ async function loadFeed(reset, opts = {}) {
          partition (was a row list); cards are source-labelled
          and taps open the original, never GitHub actions */
       const gcItems = await fetchGitcodeFeedItems("AI");
-      if (bailIfStale()) return;
+      if (bailIfStale(gcItems, false)) return;
       feedEl.querySelectorAll(".skeleton").forEach((x) => x.remove());
       clearFeedCards();
       if (!gcItems.length) {
@@ -5837,12 +6159,17 @@ async function loadFeed(reset, opts = {}) {
         for (const it of gcItems) { rendered.add(it.full_name); itemByFull.set(it.full_name, it); }
         for (const it of gcItems.slice(0, 21)) feedEl.appendChild(makeCard(it));
         feedTailItems = gcItems.slice(21);
+        stashChannelBatch(chan, gcItems, false);
+        RC.setScroll(st, 0, gcItems[0].full_name);
       }
-      page = 1; hasMore = false; loadOk = true; return true;
+      page = 1; hasMore = false; st.page = 1; st.hasMore = false;
+      loadOk = true; return true;
     } else if (chan === "news") {
       const all = await loadNews();
-      if (bailIfStale()) return;
-      const remaining = all.filter((it) => !rendered.has(it.full_name) &&
+      /* v394 remaining is computed against this channel's own
+         displayed layer, not whatever channel is on screen now */
+      const remaining = all.filter((it) =>
+        !st.displayed.has(it.full_name) &&
         !notInterested.has(it.full_name)); /* v293 A20 NI news stays gone */
       items = remaining.slice(0, 16);
       if (pagerHead?.kind === "news")
@@ -5850,6 +6177,7 @@ async function loadFeed(reset, opts = {}) {
           ...items.filter((x) => x.full_name !== pagerHead.full_name)];
       page = 1;
       hasMore = remaining.length > items.length; /* v180 was all>page: never false */
+      if (bailIfStale(items, hasMore)) return;
       if (!items.length && reset) {
         feedEl.querySelectorAll(".skeleton").forEach((x) => x.remove());
         clearFeedCards(); feedEl.innerHTML = emptyState(ICONS.compass, T.newsEmpty);
@@ -5858,7 +6186,14 @@ async function loadFeed(reset, opts = {}) {
     } else if (chan === "following") {
       const res = await fetchTimeout("/api/following-feed", {}, 9000);
       const data = await res.json().catch(() => ({}));
-      if (bailIfStale()) return;
+      if (stale()) {
+        const stash = (data.items || []).map(borrowFromPool).filter((it) =>
+          it?.full_name && !st.displayed.has(it.full_name) &&
+          !notInterested.has(it.full_name) &&
+          !blockedAuthors.has(String(it.owner || "").toLowerCase()));
+        bailIfStale(stash, false);
+        return;
+      }
       /* v383: classify before rendering — permission, rate limit,
          upstream, bad data, partial and empty are different states
          with different copy; only a network throw is "check your
@@ -5915,37 +6250,31 @@ async function loadFeed(reset, opts = {}) {
       const bootLiveP = reset && !opts.refreshReceipt
         ? livePullBatch(chan, NEW_DRAIN_MAX, 3200, { proxyFirst: netRoutePref() === "cn" }) : null;
       await loadFeedPool();
-      /* v391 first paint: title/intro cards never wait on auth
-         echo; late auth repaints star controls in place */
-      if (auth.state !== "ready")
-        await raceMs(ensureAuth(), 300, null);
+      /* v394 first screen waits for the first pool batch only:
+         auth echo, live supplement and news mix never hold the
+         first card. Late auth repaints star controls in place;
+         late live arrivals join at a safe distance (or queue
+         silently while the user is elsewhere). Manual refresh is
+         the exception: old cards stay up while supplements race. */
+      if (auth.state !== "ready") ensureAuth().catch(() => {});
       if (bailIfStale()) return;
-      items = nextLocalBatch(chan, 12);
+      const batchCount = reset ? 12
+        : Math.max(10, Math.min(20, opts.prefetchBatch || 12));
+      items = nextLocalBatch(chan, batchCount);
       queueConsumed = true;
       if (pagerHead && pagerHead.kind !== "news") {
         items = [pagerHead,
           ...items.filter((x) => x.full_name !== pagerHead.full_name)];
       }
-      if (bootLiveP && !pagerHead) {
-        /* v391 first brush: complete pool cards (title/intro)
-           paint first; live supplement joins only inside a
-           short budget, late arrivals queue for next refresh
-           instead of holding the whole first card hostage */
-        const bl = await raceMs(bootLiveP, 700, null);
-        if (bailIfStale()) return;
-        if (bl && bl.items && bl.items.length) {
-          v1MergeIntoPool(bl.items);
-          const head = bl.items.slice(0, NEW_DRAIN_MAX);
-          const names = new Set(head.map((x) => x.full_name));
-          items = [...head, ...items.filter((x) => !names.has(x.full_name))];
-        } else {
-          bootLiveP.then((late) => {
-            if (late?.items?.length) {
-              v1MergeIntoPool(late.items);
-              queueNewItems(late.items);
-            }
-          }).catch(() => {});
-        }
+      if (bootLiveP) {
+        bootLiveP.then((late) => {
+          if (!late?.items?.length) return;
+          v1MergeIntoPool(late.items);
+          if (channel === chan && feedMode === "home" &&
+              currentView === "home" && !feedBusy())
+            insertSafeDom(late.items, chan);
+          else queueNewItems(late.items);
+        }).catch(() => {});
       }
       // Signed-in realtime supplement on the user's own GitHub quota:
       // live items interleave 1:3 into the pool batch, source-labeled.
@@ -6059,15 +6388,19 @@ async function loadFeed(reset, opts = {}) {
         liveRawP.then((all) => {
           if (!liveConsumed && all.length) queueNewItems(all);
         });
+        /* v394 only a manual refresh (old cards held) waits on
+           supplements; first paint / channel switch renders the
+           pool batch and late arrivals queue silently. */
         const liveBudget = opts.refreshReceipt === "always" ? 4500
-          : opts.refreshReceipt ? 2500 : 900;
+          : opts.refreshReceipt ? 2500 : 0;
         const liveP = Promise.race([
           liveRawP.then((all) => { if (all.length) liveConsumed = true; return all; }),
           new Promise((r) => setTimeout(() => { liveTimedOut = true; r([]); }, liveBudget)),
         ]);
         let liveAll, loadedNews;
         [liveAll, loadedNews] = await Promise.all([
-          liveP, newsP ? raceMs(newsP, 900, []) : Promise.resolve([])]);
+          liveP, newsP ? raceMs(newsP, opts.refreshReceipt ? 900 : 0, [])
+            : Promise.resolve([])]);
         if (bailIfStale()) return;
         if (opts.refreshReceipt && liveAll.length)
           queueNewItems(liveAll); /* head via drain, no 1:3 mix */
@@ -6110,16 +6443,16 @@ async function loadFeed(reset, opts = {}) {
       }
       /* v367 internet mode: at the end of the local pool, pull the next live
          GitHub page; the stream never dead-ends in a static stock. */
-      if (!reset && items.length < 12) {
-        const dr = await livePullBatch(chan, 12 - items.length, 3600, { queueFirst: true, proxyFirst: netRoutePref() === "cn" });
-        if (bailIfStale()) return;
+      if (!reset && items.length < batchCount) {
+        const dr = await livePullBatch(chan, batchCount - items.length, 3600, { queueFirst: true, proxyFirst: netRoutePref() === "cn" });
+        if (bailIfStale(items, true)) return;
         if (dr && dr.items && dr.items.length) {
           v1MergeIntoPool(dr.items);
           const have = new Set(items.map((x) => x.full_name));
           for (const it of dr.items) {
             if (have.has(it.full_name)) continue;
             have.add(it.full_name); items.push(it);
-            if (items.length >= 12) break;
+            if (items.length >= batchCount) break;
           }
           discHasMore = true;
         } else if (dr && dr.rateLimited) {
@@ -6127,10 +6460,11 @@ async function loadFeed(reset, opts = {}) {
         }
       }
       page += 1;
-      hasMore = localQueue.length > 0 || discHasMore;
+      hasMore = RC.unhandedCount(st) > 0 || discHasMore;
+      st.page = page; st.hasMore = hasMore;
       if (!items.length && reset) throw new Error("pool exhausted");
     }
-    if (bailIfStale()) return;
+    if (bailIfStale(items, hasMore)) return;
     /* v302 refresh drain: silent arrivals head the refreshed
        batch directly (Douyin calibre), counted for the receipt
        shown only after this render lands. */
@@ -6141,7 +6475,7 @@ async function loadFeed(reset, opts = {}) {
       if (freshHead.length) items = [...freshHead, ...items];
     }
     await waitMotionIdle(); /* v391 no DOM commit under a live swipe */
-    if (bailIfStale()) return;
+    if (bailIfStale(items, hasMore)) return;
     /* v391 atomic render: build the whole batch off-DOM, then
        skeleton-out + cards-in in one synchronous commit — no
        frame ever shows a half-built card or a vanished title */
@@ -6161,6 +6495,21 @@ async function loadFeed(reset, opts = {}) {
     if (v1PendingItems.length && currentView === "home" && feedMode === "home")
       v1InsertAfterCurrent([], chan);
     loadOk = items.length > 0; /* v203 */
+    /* v394 sync this channel's queue with the committed DOM order
+       (supplements included) and drop the rollback snapshot: the
+       new head is on screen, the refresh has landed. */
+    snapshotChannel(chan);
+    st.previous = null; st.error = null; st.updatedAt = Date.now();
+    /* Watermark: a short batch that still leaves <8 ahead tops up
+       once more in idle time instead of waiting for the next swipe
+       to discover the shortfall. */
+    if (hasMore && loadOk) {
+      const cardsNow = feedEl.querySelectorAll(".card[data-full]").length;
+      const aheadNow = Math.max(0, cardsNow - 1 - st.scrollIndex) +
+        feedTailItems.length + RC.unhandedCount(st);
+      if (RC.prefetchPlan(aheadNow).needed)
+        schedulePrefetch(chan, aheadNow);
+    }
     /* v302 receipt only after a user refresh has rendered */
     if (reset && loadOk && opts.refreshReceipt && !stale()) {
       if (supplementFailed) {
@@ -6176,11 +6525,24 @@ async function loadFeed(reset, opts = {}) {
     }
   } catch (e) {
     window.__feedLoadError = String((e && e.stack) || e).slice(0, 1200);
+    /* v394 failure grading: the old queue is restored whole —
+       items, cursor, anchor, scroll index — whether the user is
+       still on this channel or already slid away. Never a cleared
+       feed, never a skeleton replacing readable cards. */
+    if (reset && st.previous) {
+      RC.restoreSnapshot(st, st.previous);
+      st.previous = null;
+      page = st.page; hasMore = st.hasMore;
+    }
+    st.error = e;
     if (!stale()) {
       /* v180 keep-cards refresh failed: rendered was cleared but old
          DOM stayed — rebuild rendered from DOM or next page dupes */
-      if (keepCards) feedEl.querySelectorAll(".card[data-full]")
-        .forEach((c) => rendered.add(c.dataset.full));
+      if (keepCards || feedEl.querySelector(".card[data-full]")) {
+        rendered.clear();
+        feedEl.querySelectorAll(".card[data-full]")
+          .forEach((c) => rendered.add(c.dataset.full));
+      }
       feedEl.querySelectorAll(".skeleton").forEach((x) => x.remove());
       /* v383 keep old cards on a failed refresh, but say why;
          with no cards the error card carries the real reason. */
@@ -6189,19 +6551,28 @@ async function loadFeed(reset, opts = {}) {
       else if (e?.userMessage) toast(e.userMessage);
     }
   } finally {
-    loadingFeed = false;
-    loadingFeedChan = "";
+    if (loadOk) st.previous = null;
+    if (loadByChannel.get(chan)?.promise === loadPromise)
+      loadByChannel.delete(chan);
+    st.loading = loadByChannel.has(chan);
+    syncLoadingFlags();
     clearTimeout(loadingTimer);
-    $("#loading").hidden = true;
-    MotionState.releaseIndicator("loading-pill");
-    /* v177: a queued home reset never fires into an author/list feed */
-    if (feedReloadQueued) {
-      const q = feedReloadQueued; feedReloadQueued = null;
-      if (feedMode === "home") loadFeed(true, q.opts).then(q.resolve, q.resolve);
-      else q.resolve(false);
+    if (!loadByChannel.has(channel)) {
+      $("#loading").hidden = true;
+      MotionState.releaseIndicator("loading-pill");
     }
-    currentLoadPromise = null;
+    /* v177: a queued reset never fires into an author/list feed,
+       and v394 it only fires for the channel still on screen */
+    const queued = reloadQueuedByChannel.get(chan);
+    if (queued) {
+      reloadQueuedByChannel.delete(chan);
+      if (feedReloadQueued === queued) feedReloadQueued = null;
+      if (feedMode === "home" && channel === chan)
+        loadFeed(true, queued.opts).then(queued.resolve, queued.resolve);
+      else queued.resolve(false);
+    }
     if (resolveCurrent) resolveCurrent(loadOk);
+    window.__flushDeferredLoad?.();
   }
   return loadOk; /* v203 */
 }
@@ -8388,11 +8759,15 @@ function renderChannels() {
           .catch(() => {}).finally(hideRefreshLoader);
         return;
       }
+      /* v394 pointer switch: snapshot the channel being left into
+         its own queue, keep the seed, restore the target channel
+         at its own position instead of rebuilding it from zero. */
+      if (feedMode === "home") snapshotChannel(channel);
       channel = chip.dataset.channel;
+      channelQueues.switchTo(channel);
       feedMode = "home";
       topicGen++; /* v190 channel switch is navigation: late topic must not hijack */
       bumpAuthIntent(); /* v183 */
-      freshSeed();
       showView("home");
       pushRoute("/");
       nav.querySelectorAll(".chip").forEach((c) => {
@@ -8407,7 +8782,7 @@ function renderChannels() {
       if (!fullyVisible) nav.scrollTo({
         left: Math.max(0, chip.offsetLeft + chip.offsetWidth + 60 - vw),
         behavior: reducedMotion ? "auto" : "smooth" });
-      loadFeed(true, { refreshReceipt: "newOnly" }); /* v302 */
+      loadFeed(true, { restore: true, refreshReceipt: "newOnly" }); /* v302+v394 */
     });
   });
 }
@@ -8445,6 +8820,14 @@ function renderChannels() {
   };
   const headCache = new Map();
   const headItemFor = (next) => {
+    /* v394 a visited channel previews its restored anchor card —
+       the page under the finger is where that channel left off,
+       not a freshly scored head it will never land on. */
+    const st = channelQueues.peek(next);
+    if (st?.anchor && st.cursor > 0) {
+      const anchorItem = st.items.find((it) => it.full_name === st.anchor);
+      if (anchorItem) return anchorItem;
+    }
     if (next === "news") return newsCache?.[0] || null;
     if (["following", "gitcode"].includes(next) || !feedPool) return null;
     const key = next + ":" + sessionSeed;
@@ -8490,15 +8873,17 @@ function renderChannels() {
         + `<span class="load-b-arc"></span></div></section>`;
     }
     el.appendChild(feed);
-    return { el, item, key: next + ":" + sessionSeed };
+    return { el, item, key: previewKey(next) };
   };
+  const previewKey = (next) => next + ":" + sessionSeed + ":" +
+    (channelQueues.peek(next)?.anchor || "");
   const prewarm = () => {
     if (tracking || committing || feedMode !== "home") return;
     for (const dir of [-1, 1]) {
       const next = neighbour(dir);
       if (!next) continue;
       const hit = previewCache.get(next);
-      if (!hit || hit.key !== next + ":" + sessionSeed)
+      if (!hit || hit.key !== previewKey(next))
         previewCache.set(next, buildPreview(next));
     }
     for (const k of [...previewCache.keys()])
@@ -8663,15 +9048,16 @@ function renderChannels() {
     if (feedMode !== "home") return;
     if (sheetOpen || sheetState !== "closed") return;
     const x = e.clientX, edge = x < 28 || x > innerWidth - 28;
-    /* v391 gesture partition (Douyin calibre): the smart-media
-       area belongs to image switching, the tab strip and the
-       rest of the page belong to channel switching. A swipe
-       starting on the tabs switches channel; a swipe starting
-       on a multi-slide carousel switches image and only hands
-       off to the channel at the first/last slide boundary. */
+    /* v394 gesture partition: inside the smart-media area a
+       horizontal swipe only switches images (carousel owns it,
+       rubber-banding at the ends); outside it — tab strip and the
+       rest of the page — a horizontal swipe only switches channel.
+       Direction lock never transfers between the two, so the pager
+       does not even track a media-origin touch. A mid-settle grab
+       (offset already moving) still belongs to the pager. */
     const inTabs = !!e.target.closest("#channels");
-    const car = e.target.closest(".carousel");
-    mediaOrigin = !!(car && car.children.length > 1);
+    mediaOrigin = !inTabs && !!e.target.closest(".media");
+    if (mediaOrigin && Math.abs(offset) <= 2) return;
     if (!edge && !inTabs && e.target.closest(".topic-row, .rail-actions, button, a, input, textarea, select, #sheet, [data-no-swipe]")) return;
     if (GestureArbiter.owner && GestureArbiter.owner !== "ptr") return;
     settleAnim++; settling = false; /* grab mid-settle: offset+velocity carry over */
@@ -9154,6 +9540,10 @@ function startViewExit(el) {
   }, 180)); /* v265 exit fade is 160ms; release the layer promptly */
 }
 function showView(name) {
+  /* v394 leaving the home feed snapshots its channel queue so
+     coming back restores position instead of reloading */
+  if (name !== "home" && currentView === "home" && feedMode === "home")
+    snapshotChannel(channel);
   if (name !== currentView) { topicGen++; bumpAuthIntent(); } /* v179+v183 navigation kills late loads/intents */
   const prevView = currentView;
   const activeBefore = document.activeElement; /* v191 focus landing */
@@ -9875,6 +10265,7 @@ async function toggleFollowOnce(login) {
 }
 
 function openAuthorFeed(login, items, startFull, tab, push = true) {
+  if (feedMode === "home") snapshotChannel(channel); /* v394 restore on back */
   invalidateFeedLoad(); /* v177 in-flight home load must not land here */
   listBack = null;
   if (profileCtx) profileCtx.scrollTop = profileEl.scrollTop; /* v184 */
@@ -9901,13 +10292,14 @@ function discoverChipsHTML() {
 function wireDiscoverChips() {
   discoverEl.querySelectorAll(".discover-chip[data-channel]").forEach((chip) => {
     chip.addEventListener("click", () => {
+      if (feedMode === "home") snapshotChannel(channel);
       channel = chip.dataset.channel;
+      channelQueues.switchTo(channel);
       feedMode = "home";
-      freshSeed();
       showView("home");
       pushRoute("/");
       renderChannels();
-      loadFeed(true, { refreshReceipt: "newOnly" }); /* v302 */
+      loadFeed(true, { restore: true, refreshReceipt: "newOnly" }); /* v302+v394 */
     });
   });
 }
@@ -12249,7 +12641,8 @@ function routeFromLocation(fromPop = false) {
   if (location.pathname === "/notifications") { openNotifications(false); return true; }
   /* v180 Back to / must leave author/list feed state behind */
   if (feedMode !== "home") { feedMode = "home"; listBack = null; authorCtx = null;
-    backPill.hidden = true; renderChannels(); showView("home"); loadFeed(true); }
+    backPill.hidden = true; renderChannels(); showView("home");
+    loadFeed(true, { restore: true }); /* v394 back restores the channel */ }
   else showView("home");
   return false;
 }
@@ -12959,7 +13352,9 @@ setInterval(() => {
     if (!window.__skSince) window.__skSince = Date.now();
     else if (Date.now() - window.__skSince > 10000) {
       window.__skSince = 0; loadingFeed = false; feedReloadQueued = null;
-      channel = "hot"; renderChannels(); loadFeed(true);
+      loadByChannel.clear(); reloadQueuedByChannel.clear();
+      channel = "recommend"; channelQueues.switchTo(channel);
+      renderChannels(); loadFeed(true);
     }
   } else window.__skSince = 0;
 }, 2000);
@@ -13028,8 +13423,12 @@ function v1MergeIntoPool(items) {
 }
 function v1FilterForChannel(items, chan) {
   const out = [];
+  const st = queueState(chan);
   for (const it of items || []) {
-    if (!it?.full_name || rendered.has(it.full_name)) continue;
+    /* v394 dedupe is per channel: another channel's rendered set
+       must not filter this channel's arrivals */
+    if (!it?.full_name || st.displayed.has(it.full_name) ||
+        (chan === channel && rendered.has(it.full_name))) continue;
     if (chan !== "recommend" && !(it.channels || []).includes(chan)) continue;
     if (notInterested.has(it.full_name) ||
         blockedAuthors.has(String(it.owner || "").toLowerCase()) ||
@@ -13044,10 +13443,20 @@ function v1FilterForChannel(items, chan) {
 async function livePullBatch(chan, limit, timeoutMs = 4800, opts = {}) {
   const api = window.GitGitLiveFeed;
   if (!api || typeof api.pull !== "function") return { ok: false, items: [], error: "unavailable" };
+  /* v394 every live search attempt joins the one serial gate as
+     incremental work: signed-out supplement sends zero search
+     requests (static pool + cached fresh line serve instead),
+     core-low and 403/429 backoff refuse before any request. */
+  const pullOpts = { channel: chan, limit, timeoutMs,
+    queueFirst: !!opts.queueFirst, proxyFirst: !!opts.proxyFirst,
+    signedIn: !!auth.user,
+    searchGate: (task) => ghGate.run(task,
+      { kind: "search", incremental: true, signedIn: !!auth.user }),
+    noteRate: (kind, headers, status) =>
+      ghGate.noteRate(kind, headers, status) };
   let r = null;
   try {
-    r = await api.pull({ channel: chan, limit, timeoutMs,
-      queueFirst: !!opts.queueFirst, proxyFirst: !!opts.proxyFirst });
+    r = await api.pull(pullOpts);
   } catch { r = null; }
   if (!r) return { ok: false, items: [], error: "network" };
   let items = v1FilterForChannel(Array.isArray(r.items) ? r.items : [], chan)
@@ -13055,7 +13464,8 @@ async function livePullBatch(chan, limit, timeoutMs = 4800, opts = {}) {
   if (!items.length && r.ok) {
     /* everything in that page was already on screen: take one more live pull */
     try {
-      const r2 = await api.pull({ channel: chan, limit, timeoutMs: Math.min(timeoutMs, 3400), proxyFirst: !!opts.proxyFirst });
+      const r2 = await api.pull({ ...pullOpts,
+        timeoutMs: Math.min(timeoutMs, 3400) });
       if (r2 && r2.ok) {
         items = v1FilterForChannel(r2.items || [], chan)
           .filter((it) => !itemByFull.has(it.full_name));
@@ -13067,6 +13477,57 @@ async function livePullBatch(chan, limit, timeoutMs = 4800, opts = {}) {
   if (items.length) return { ok: true, items, rateLimited: !!r.rateLimited, retryAfterSec: r.retryAfterSec || 0, source: r.source };
   return { ok: false, items: [], rateLimited: !!r.rateLimited, retryAfterSec: r.retryAfterSec || 0, error: r.error || "empty" };
 }
+/* v394 safe insertion (issue #80): silent arrivals never land
+   before the current card or within the next three. They insert
+   into the DOM at the first slot >= anchor+4 that keeps same-author
+   and topic spacing, append at the tail when nothing is queued
+   behind, or enqueue into the channel queue at a safe distance.
+   Three-layer dedupe: session displayed (channel), recent seen
+   800, batch/queue existing. While a swipe owns the screen no DOM
+   is built; callers keep the items pending/queued instead. */
+function insertSafeDom(items, chan) {
+  if (chan !== channel || feedMode !== "home" ||
+      currentView !== "home" || sheetOpen || document.hidden ||
+      feedBusy()) return 0;
+  const st = queueState(chan);
+  const candidates = v1FilterForChannel(items, chan)
+    .filter((it) => !st.seen.has(it.full_name) && !seen.has(it.full_name));
+  if (!candidates.length) return 0;
+  const cards = [...feedEl.querySelectorAll(".card[data-full]")];
+  if (!cards.length)
+    return RC.enqueue(st, candidates, { recentSeen: seen }).length;
+  const anchorIdx = Math.max(0, cards.findIndex((c) =>
+    c.classList.contains("settled") || c.dataset.full === settledFull));
+  let inserted = 0, domInserted = 0;
+  for (const it of candidates.slice(0, NEW_DRAIN_MAX)) {
+    const domItems = cards.map((c) => itemByFull.get(c.dataset.full) ||
+      { full_name: c.dataset.full,
+        owner: c.dataset.full.split("/")[0], topics: [] });
+    const earliest = anchorIdx + 1 + RC.INSERT_GAP;
+    const idx = RC.placeIndex(domItems, it, earliest);
+    if (idx < cards.length ||
+        (!feedTailItems.length && !RC.unhandedCount(st))) {
+      const card = makeCard(it);
+      if (idx < cards.length) cards[idx].insertAdjacentElement("beforebegin", card);
+      else feedEl.appendChild(card);
+      cards.splice(Math.min(idx, cards.length), 0, card);
+      rendered.add(it.full_name);
+      itemByFull.set(it.full_name, it);
+      st.seen.add(it.full_name); st.displayed.add(it.full_name);
+      domInserted++;
+    } else {
+      /* Queued behind the handed region at a safe distance; it
+         renders when the watermark top-up reaches it. */
+      if (!RC.enqueue(st, [it], { recentSeen: seen }).length) continue;
+    }
+    inserted++;
+  }
+  if (domInserted) {
+    syncCardInert(); /* current card/scroll untouched */
+    snapshotChannel(chan);
+  }
+  return inserted;
+}
 function v1InsertAfterCurrent(items, chan) {
   v1MergeIntoPool(items);
   for (const it of items || []) {
@@ -13075,25 +13536,11 @@ function v1InsertAfterCurrent(items, chan) {
   }
   if (currentView !== "home" || feedMode !== "home" || sheetOpen || document.hidden)
     return 0;
-  const candidates = v1FilterForChannel(v1PendingItems, chan);
-  if (!candidates.length) return 0;
-  const cards = [...feedEl.querySelectorAll(".card[data-full]")];
-  if (!cards.length) return 0;
-  const anchor = cards.find((c) => c.classList.contains("settled")) ||
-    cards.find((c) => c.dataset.full === settledFull) || cards[0];
-  if (!anchor) return 0;
-  let ref = anchor, inserted = 0;
-  for (const it of candidates.slice(0, NEW_DRAIN_MAX)) {
-    if (rendered.has(it.full_name) || itemByFull.has(it.full_name)) continue;
-    rendered.add(it.full_name);
-    itemByFull.set(it.full_name, it);
-    const card = makeCard(it);
-    ref.insertAdjacentElement("afterend", card);
-    ref = card;
-    inserted++;
-    v1PendingItems = v1PendingItems.filter((p) => p.full_name !== it.full_name);
-  }
-  if (inserted) syncCardInert(); /* current card/scroll untouched; next swipe reaches the new card */
+  const st = queueState(chan);
+  const inserted = insertSafeDom(v1PendingItems, chan);
+  v1PendingItems = v1PendingItems.filter((p) =>
+    !rendered.has(p.full_name) && !st.seen.has(p.full_name) &&
+    !seen.has(p.full_name));
   return inserted;
 }
 function v1OnNew(items) {
@@ -13114,6 +13561,7 @@ function queueNewItems(items) {
   for (const it of items || []) {
     const name = it?.full_name;
     if (!name || newSeen.has(name) || rendered.has(name) ||
+        seen.has(name) || /* v394 recent-seen layer (800) */
         notInterested.has(name) ||
         blockedAuthors.has((it.owner || "").toLowerCase()) ||
         (auth.user && auth.starred.has(name)) ||
@@ -13147,6 +13595,24 @@ function drainNewQueue(chan, batch) {
     out.push(it);
   }
   return out;
+}
+/* v394 silent refresh grading: a stale pool revalidates in the
+   background and only the unhanded tail of the current channel is
+   re-ranked. Handed cards, cursor, anchor and scroll position are
+   untouched — no flash, no jump, no repeat. Failure keeps the old
+   queue exactly as it was. */
+async function silentPoolRefresh() {
+  const pool = await loadFeedPool(true).catch(() => null);
+  if (!pool || feedMode !== "home" || currentView !== "home") return;
+  const chan = channel;
+  if (["news", "following", "gitcode"].includes(chan)) return;
+  const st = queueState(chan);
+  if (!st.items.length || loadByChannel.has(chan)) return;
+  const ordered = orderLocal(localItemsFor(chan), chan, sessionSeed);
+  RC.silentRefresh(st, ordered, { preserveOrder: true,
+    recentMode: "allow", recentSeen: seen, exclude: feedExcluded });
+  if (RC.unhandedCount(st) > 0) hasMore = true;
+  st.hasMore = hasMore;
 }
 /* v369: desktop clicks on the active channel keep the cards on screen while
    the live GitHub pull runs, so show a spinning ring immediately (same visual
