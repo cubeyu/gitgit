@@ -27,24 +27,73 @@ async function gql(token, query, variables) {
   return { data: data.data };
 }
 
-const LISTS_QUERY = `query {
-  viewer { lists(first: 100) { nodes {
-    id name isPrivate
-    items(first: 100) { nodes { ... on Repository { nameWithOwner } } }
-  } } }
+/* Membership must be read COMPLETELY before any write: the update
+   mutation replaces membership, so a repo sitting past the first
+   100 items of a list (or in a list past the first 100 lists) would
+   be silently kicked out by a union built from page one only.
+   Paginate both connections; if the caps below are ever exceeded,
+   fail closed ({error}) instead of writing a partial union. */
+const MAX_LIST_PAGES = 10;   /* 1000 lists */
+const MAX_ITEM_PAGES = 50;   /* 5000 items per list */
+
+const LISTS_QUERY = `query($after: String) {
+  viewer { lists(first: 100, after: $after) {
+    pageInfo { hasNextPage endCursor }
+    nodes {
+      id name isPrivate
+      items(first: 100) {
+        pageInfo { hasNextPage endCursor }
+        nodes { ... on Repository { nameWithOwner } }
+      }
+    }
+  } }
 }`;
 
-async function readLists(token, full) {
-  const r = await gql(token, LISTS_QUERY, {});
-  if (r.error) return r;
-  const nodes = r.data?.viewer?.lists?.nodes;
-  if (!Array.isArray(nodes)) return { error: "github" };
+const ITEMS_QUERY = `query($id: ID!, $after: String) {
+  node(id: $id) { ... on UserList {
+    items(first: 100, after: $after) {
+      pageInfo { hasNextPage endCursor }
+      nodes { ... on Repository { nameWithOwner } }
+    }
+  } }
+}`;
+
+const hasRepo = (nodes, lower) => (nodes || []).some(
+  (n) => String(n?.nameWithOwner || "").toLowerCase() === lower);
+
+export async function readLists(token, full) {
   const lower = full.toLowerCase();
-  return { lists: nodes.map((l) => ({
-    id: l.id, name: l.name, isPrivate: !!l.isPrivate,
-    selected: (l.items?.nodes || []).some(
-      (n) => String(n?.nameWithOwner || "").toLowerCase() === lower),
-  })) };
+  const lists = [];
+  let after = null;
+  for (let page = 0; ; page++) {
+    if (page >= MAX_LIST_PAGES) return { error: "github" };
+    const r = await gql(token, LISTS_QUERY, { after });
+    if (r.error) return r;
+    const conn = r.data?.viewer?.lists;
+    if (!Array.isArray(conn?.nodes)) return { error: "github" };
+    for (const l of conn.nodes) {
+      let selected = hasRepo(l.items?.nodes, lower);
+      let itemAfter = l.items?.pageInfo?.hasNextPage
+        ? l.items.pageInfo.endCursor : null;
+      for (let p = 0; !selected && itemAfter; p++) {
+        if (p >= MAX_ITEM_PAGES) return { error: "github" };
+        const ir = await gql(token, ITEMS_QUERY,
+          { id: l.id, after: itemAfter });
+        if (ir.error) return ir;
+        const items = ir.data?.node?.items;
+        if (!Array.isArray(items?.nodes)) return { error: "github" };
+        selected = hasRepo(items.nodes, lower);
+        itemAfter = items.pageInfo?.hasNextPage
+          ? items.pageInfo.endCursor : null;
+      }
+      lists.push({ id: l.id, name: l.name,
+        isPrivate: !!l.isPrivate, selected });
+    }
+    if (!conn.pageInfo?.hasNextPage) break;
+    after = conn.pageInfo.endCursor;
+    if (!after) return { error: "github" };
+  }
+  return { lists };
 }
 
 function scopeGate(sess) {
