@@ -56,6 +56,10 @@ gitgit 是独立项目，与 GitHub, Inc. 及 Git 项目无隶属或背书关系
 用户可调项——写在 [ALGORITHM.zh-CN.md](ALGORITHM.zh-CN.md)
 （[English](ALGORITHM.md)）。口味只在本机学习。
 
+> **仓库边界：**本公开仓库只包含网页版。原生客户端、独立后端
+> 服务与支付运营在私有仓库开发；安卓安装包仍从官网下载页分发，
+> 其源码与发布记录不公开。
+
 ## 部署
 
 ```sh
@@ -66,6 +70,22 @@ wrangler pages deploy . --project-name gitgit --branch main
 GitHub 登录需要把 `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` 设为 Pages
 production secret（OAuth App 回调地址：
 `https://gitgit.songsong.win/api/auth/callback`）。
+
+## 定价
+
+网页版免费，基础刷项目不受影响；付费对应的是独立客户端的完整
+GitHub 客户端功能，各平台陆续上架。四个档位权益相同，区别只在
+价格和时长。国内与海外同价，人民币与美元为对应档位。
+
+| 档位 | 价格 | 时间 |
+| --- | --- | --- |
+| 创始众筹（终身） | ¥29 / $4.99 | 上架前，限量 200 份 |
+| 早鸟（终身） | ¥49 / $7.99 | 上架后 90 天内 |
+| 正式价（终身） | ¥88 / $12.99 | 早鸟期结束后 |
+| Pro（月付） | ¥12 / $1.99 每月 | 只设月付，不设季付和年付 |
+
+上架前参与创始众筹走下方捐赠渠道，备注你的联系方式，上架后按
+金额开通。
 
 ## 捐赠与社群
 
