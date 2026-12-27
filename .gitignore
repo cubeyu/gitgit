@@ -14,3 +14,11 @@ scripts/.cf-quota-state.json
 .release-evidence.json
 shot*.mjs
 .topics-checked
+
+# open-source boundary: clients, standalone backend services
+# and payment operations live in the private repository
+android/
+desktop/
+dsh-plugin/
+feed-worker/
+comments/
