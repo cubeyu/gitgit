@@ -4,6 +4,11 @@
 
 ## 网页版 / Web
 
+### v393 · 2026-12-27
+
+一、字体体系三端统一：网页、下载官网与安卓共用字族、字号、字重、行高、字距令牌，衬线只用于品牌与展示标题，正文无衬线，代码等宽，数值不变。
+二、One type system across web, download site and Android: shared family, size, weight, leading and tracking tokens; serif for brand/display only, sans body, mono code, values unchanged.
+
 ### v392 · 2026-12-27
 
 一、登录直连优先：GitHub 主按钮明显、两入口同时可见，不预判只给验证码，失败超时才提示验证码兜底。

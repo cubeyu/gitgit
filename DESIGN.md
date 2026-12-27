@@ -24,24 +24,23 @@
 
 语言色（`--lang`）只用于光晕、语言圆点、封面兜底底色，不做文字色（对比度不可控）。
 
-## 字阶
+## 字阶（v393 三端统一令牌）
 
-系统字体 `-apple-system / SF Pro / PingFang SC`；品牌字衬线 `ui-serif / New York / Songti SC`（gitgit 全小写）。
+网页版、下载官网、安卓共用一套令牌（px = sp），正本在 `site/styles.css` 的 `:root`，下载页/404/小工具页内嵌同一份，安卓由 DSH 按下表落地（Issue 跟踪）。新文字只能用令牌，守卫拒绝裸 `font-family/font-size/font-weight/line-height/letter-spacing` 数值。
 
-| 用途 | 字号/字重 | 行高 |
+| 令牌 | 值 | 用途 |
 |---|---|---|
-| 品牌字 | 24 / 800 衬线 | 1.1 |
-| 仓库标题 | clamp(24, 6.6vw, 31) / 800 | 1.15 |
-| Sheet 标题 | 21 / 750 | 1.35 |
-| 钩子/简介 | 16.5 / 400 | 1.5，最多 3 行 |
-| 作者名 | 15.5 / 600 muted | 1.3 |
-| 正文（sheet） | 15 / 400 muted | 1.65 |
-| 数据行 | 14.5 / 600 muted | 1.3 |
-| 胶囊/按钮 | 14.5 / 600，选中 700 | 1 |
-| 标签 chip | 13.5 / 600 | 1 |
-| 辅助/法律 | 12.5 / 400 muted | 1.6 |
+| `--font-ui` | SF Pro / PingFang SC / Noto Sans CJK | 正文与 UI 标题（无衬线） |
+| `--font-serif`（`--font-brand`） | New York / Georgia / Songti SC | 品牌字与展示标题（衬线），不进正文 |
+| `--font-code` | SF Mono / Menlo | 代码与技术输入 |
+| `--fs-caption/footnote/subhead` | 12 / 13 / 14 | 辅助、脚注、次要 |
+| `--fs-body/body-lg/headline` | 15 / 16 / 17 | 正文、大正文、强调行 |
+| `--fs-title3/title2/title1/display` | 20 / 22 / 28 / 40 | 标题阶梯与展示 |
+| `--fw-regular/medium/semibold/bold/heavy/black` | 400/500/600/700/750/800 | 字重阶梯 |
+| `--lh-tight/title/body/loose` | 1.15 / 1.25 / 1.5 / 1.65 | 行高阶梯 |
+| `--ls-display/title/body` | -0.02em / -0.3px / 0 | 字距阶梯 |
 
-字重只用 400/600/700/800 四档；数字用 tabular 语义（star/fork 计数不跳动）。
+存量精确值保留为数值令牌（`--fs-13-5` 等），令牌化不改数值、零视觉回归；新组件优先语义令牌。数字用 tabular 语义（star/fork 计数不跳动）。安卓映射：`sans-serif` + 字重、`serif` 只品牌、`monospace` 只技术输入，sp 与上表同值，行高用 `setLineSpacing` 补差，字距用 `setLetterSpacing`（em）。
 
 ## 间距 / 圆角 / 布局
 
