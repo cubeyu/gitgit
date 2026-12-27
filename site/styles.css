@@ -8467,4 +8467,7 @@ body:not(.is-android) #apkTopBtn{display:none!important}
 /* v386 QR cache bust. */
 /* v388 download QR layout + split group expiries. */
 /* v389 channel pager. */
-/* v390 unified motion state: pager/loading/ambient one progress. */
+/* v391 unified motion state: pager/loading/carousel one machine, no preemption.
+   First card never content-visibility-skipped: title/intro paint
+   immediately, media fills in after. */
+#feed>.card:first-of-type,#feed>.card.settled{content-visibility:visible}

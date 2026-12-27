@@ -202,6 +202,64 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
     && app.includes('if (MotionState.phase !== "idle") return;'));
 }
 
+// v391 three-way conflict: carousel auto-advance, channel swipe
+// and feed loading share MotionState; arbiter never preempts.
+{
+  check("carousel advance frozen while motion busy",
+    app.includes('MotionState.phase === "idle" && !GestureArbiter.owner'));
+  check("carousel drag declines when claim fails",
+    app.includes('if (!GestureArbiter.steal("carousel", drag.id))'));
+  check("loadFeed deferred during drag/settle, flushed on finish",
+    app.includes("window.__flushDeferredLoad")
+    && app.includes('MotionState.phase === "dragging" ||\n      MotionState.phase === "settling"'));
+  check("in-flight load waits before DOM commit",
+    app.includes("await waitMotionIdle();"));
+  check("ambient follower yields in loading phase too",
+    app.includes("&& !MotionState.busy()) ambApply(colors);"));
+  check("smart media rebuild deferred while busy",
+    app.includes("if (MotionState.busy()) {\n      cardMediaTried.delete"));
+  // property: for any claim/steal sequence, a live owner is
+  // never replaced by another name; only release (or steal
+  // from tentative ptr) frees the arbiter.
+  const src = app.slice(app.indexOf("const GestureArbiter"),
+    app.indexOf("window.__gesture"));
+  const arb = new Function("window", src + "; return GestureArbiter;")({});
+  const names = ["sheet", "carousel", "channel", "ptr", "scrub"];
+  arb.rank.scrub = 6;
+  let seed = 391, ok = true;
+  const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  for (let i = 0; i < 4000 && ok; i++) {
+    const name = names[Math.floor(rnd() * names.length)];
+    const id = 1 + Math.floor(rnd() * 2);
+    const before = arb.owner;
+    const act = rnd();
+    if (act < 0.45) arb.claim(name, id);
+    else if (act < 0.8) arb.steal(name, id);
+    else arb.release(name, id);
+    if (before && arb.owner && arb.owner !== before &&
+        !(before === "ptr" && act >= 0.45 && act < 0.8)) ok = false;
+  }
+  check("arbiter property: live owner never preempted (4000 seq)", ok);
+  check("gesture partition: media vs tabs, tentative channel",
+    app.includes("mediaOrigin = !!(car && car.children.length > 1)")
+    && app.includes('const inTabs = !!e.target.closest("#channels")')
+    && app.includes("tentative until horizontal lock"));
+  check("first brush atomic, no whole-feed fade, media after",
+    app.includes("const frag = document.createDocumentFragment();")
+    && app.includes("feedEl.appendChild(frag);")
+    && !app.includes('feedEl.classList.add("feed-enter")')
+    && css.includes("#feed>.card:first-of-type"));
+  check("login button visible, direct, jump feedback, device path",
+    app.includes('if (!auth.user) { savePending("me"); openLoginSheet(null, "me"); return; }')
+    && app.includes('id="loginGo" href="/api/auth/login"')
+    && app.includes('id="loginDevice"')
+    && app.includes("T.loginJumping") && app.includes("T.loginJumpFail")
+    && app.includes("T.loginDeviceGetting"));
+  check("first paint never waits live/auth supplements",
+    app.includes("await raceMs(bootLiveP, 700, null)")
+    && app.includes("await raceMs(ensureAuth(), 300, null)"));
+}
+
 console.log(`guards: ${total - fails}/${total} PASS`);
 process.exit(fails ? 1 : 0);
 

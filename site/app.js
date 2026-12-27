@@ -29,6 +29,7 @@ const STR = {
     pendingStar: (n) => `登录回来会回到这张卡片，确认后帮你星标 ${n}。`,
     pendingFork: (n) => `登录回来会回到这张卡片，确认后帮你复刻 ${n}。`,
     loginBtn: "用 GitHub 登录", loginLater: "以后再说",
+    loginJumping: "正在打开 GitHub…", loginJumpFail: "没打开 GitHub，检查网络后再点一次，或用验证码登录", loginDeviceGetting: "正在获取验证码…",
     loginInApp: "你现在在应用内浏览器里，跳转授权很容易丢登录状态。推荐复制链接到系统浏览器打开再登录，或者用验证码登录。",
     loginCopyLink: "复制链接", loginCopied: "链接已复制，去浏览器打开",
     loginMirror: "国内打不开？用备用入口", loginCnHint: "国内直连打不开 GitHub 时，用验证码登录：在任意能打开 GitHub 的浏览器输码授权，这边自动登录。",
@@ -113,6 +114,7 @@ const STR = {
     pendingStar: (n) => `When you come back, you'll land on this card to confirm starring ${n}.`,
     pendingFork: (n) => `When you come back, you'll land on this card to confirm forking ${n}.`,
     loginBtn: "Sign in with GitHub", loginLater: "Later",
+    loginJumping: "Opening GitHub…", loginJumpFail: "GitHub didn't open — check your network and tap again, or use a code", loginDeviceGetting: "Getting your code…",
     loginInApp: "You're in an in-app browser, where redirect sign-in often loses its state. Copy the link into your system browser, or use a device code.",
     loginCopyLink: "Copy link", loginCopied: "Link copied — open it in your browser",
     loginMirror: "Can't reach it? Use the mirror", loginCnHint: "If GitHub won't open on your network, use code sign-in: enter the code in any browser that can reach GitHub.",
@@ -1239,11 +1241,12 @@ function renderAuthBtn() {
     btn.innerHTML = `<span class="avatar-fallback">${esc((auth.user.login||"?")[0].toUpperCase())}</span><img src="${esc(mediaSrc(auth.user.avatar))}" alt="" data-err="remove"><span class="auth-name">${esc(auth.user.login)}</span>`;
     btn.setAttribute("aria-label", T.loggedInAs(auth.user.login));
   } else if (auth.state !== "ready") {
-    /* audit P1: unknown must not paint as logged out — neutral
-       pending skeleton, no "登录" text until the verdict lands */
-    btn.innerHTML = `<span class="auth-pending" aria-hidden="true"></span>`;
-    btn.setAttribute("aria-label", T.loginLoading);
-    btn.setAttribute("aria-busy", "true");
+    /* v391 main login button always visible and tappable:
+       unknown state still shows 登录, tapping opens the login
+       sheet immediately instead of a blank pending circle */
+    btn.innerHTML = ICONS.person + `<span class="auth-name">${T.login}</span>`;
+    btn.setAttribute("aria-label", T.login);
+    btn.removeAttribute("aria-busy");
   } else {
     btn.removeAttribute("aria-busy");
     /* v264 logged-out avatar is the person glyph in the same 44px
@@ -1478,15 +1481,20 @@ const GestureArbiter = {
        reset mid-touch) must not leak forever and kill every later
        sheet/channel/ptr gesture. Stale claims expire. */
     if (this.owner && Date.now() - this.claimedAt > 4000) this.release(this.owner);
+    /* v391 no preemption: rank decides who may claim a FREE
+       arbiter (via steal from tentative ptr), never who may
+       seize a live gesture. Carousel (4) used to steal from
+       channel (3) mid-swipe on the same pointer, so image
+       scroll and whole-page translation ran together. */
+    if (this.owner && this.owner !== name) return false;
     if (this.owner && this.pointerId !== id) return false;
-    /* v122 priority enforced in arbiter: lower rank never steals */
-    if (this.owner && this.owner !== name &&
-        (this.rank[name] || 0) < (this.rank[this.owner] || 0)) return false;
     this.owner = name; this.pointerId = id; this.claimedAt = Date.now(); return true;
   },
   release(name, id) {
     if (this.owner === name && (id === undefined || this.pointerId === id)) {
       this.owner = null; this.pointerId = null;
+      /* v391 a load deferred behind this gesture may run now */
+      window.__flushDeferredLoad?.();
     }
   },
   heldBy(name) { return this.owner === name; },
@@ -3374,6 +3382,13 @@ function enrichCardMedia(card, it) {
   cardMediaTried.add(it.full_name);
   fetchReadmeMd(it).then((got) => {
     if (!got?.md || !card.isConnected) return;
+    /* v391 smart-media landing must not rebuild the media DOM
+       under a live swipe: retry once the gesture finishes. */
+    if (MotionState.busy()) {
+      cardMediaTried.delete(it.full_name);
+      setTimeout(() => enrichCardMedia(card, it), 600);
+      return;
+    }
     const list = extractMediaClient(got.md, it.full_name, it.default_branch || "main");
     if (!list.length) return;
     it.media_list = list; it.media = list[0].u;
@@ -3519,7 +3534,13 @@ function wireCarousel(card, it) {
   card._car = {
     canRun: () => card.isConnected && card.classList.contains("settled") &&
       !document.hidden && !held && Date.now() >= pauseUntil &&
-      currentView === "home" && !sheetOpen && !reducedMotion, /* v135+v183 carousel pauses under sheet/other views/focus/hover */
+      currentView === "home" && !sheetOpen && !reducedMotion &&
+      /* v391 smart-image switching yields to the one motion
+         machine: no auto-advance while a channel swipe, its
+         settle, or its commit-load owns the screen, and none
+         while any gesture holds the arbiter. Its scroll event
+         used to write ambient colour against the pager blend. */
+      MotionState.phase === "idle" && !GestureArbiter.owner, /* v135+v183 carousel pauses under sheet/other views/focus/hover */
     dwell: () => {
       const idx = curIdx(), x = slides[idx];
       const vid = track.children[idx]?.querySelector("video");
@@ -3567,7 +3588,10 @@ function wireCarousel(card, it) {
         Math.max(1, track.clientWidth));
       if (slides.length < 2 || (dx > 0 && idxNow <= 0) ||
           (dx < 0 && idxNow >= slides.length - 1)) { drag = null; return; }
-      drag.horiz = true; GestureArbiter.steal("carousel", drag.id); /* v190 claim only on horizontal lock */ drag.x = t.clientX; drag.sl = track.scrollLeft; /* v136 lock compensation: no jump */
+      /* v391 a failed claim means another gesture owns this
+         touch (channel pager): decline, never drag anyway. */
+      if (!GestureArbiter.steal("carousel", drag.id)) { drag = null; return; }
+      drag.horiz = true; drag.x = t.clientX; drag.sl = track.scrollLeft; /* v136 lock compensation: no jump */
       dx = 0; /* v179: dx was pre-reset — lock frame jumped a full dx then back */
       track.classList.add("dragging");
     }
@@ -3748,7 +3772,13 @@ const MotionState = {
     if (end) ambApply(end, true);
     this.phase = "idle"; this.owner = null; this.progress = 0;
     this.ambFrom = null; this.ambTo = null;
+    /* v391 loads deferred during the gesture run now, once. */
+    window.__flushDeferredLoad?.();
   },
+  /* v391 one busy predicate for every subsystem: dragging,
+     settling and commit-loading all freeze carousel advance,
+     ambient followers and feed resets. */
+  busy() { return this.phase !== "idle"; },
 };
 window.__motionState = MotionState; /* QA probe, read-only use */
 function ambApply(colors, instant, commit = true) {
@@ -3897,8 +3927,7 @@ function ambFromCard(card, prefetchOnly) {
       MotionState.ambTo = colors;
       MotionState.blend(MotionState.progress);
     } else if (!prefetchOnly && card.classList.contains("settled")
-        && MotionState.phase !== "dragging"
-        && MotionState.phase !== "settling") ambApply(colors);
+        && !MotionState.busy()) ambApply(colors); /* v391 loading too: pager is sole ambient writer */
   });
 }
 /* carousel follow: palette interpolates with scroll fraction */
@@ -5654,7 +5683,43 @@ function freshSeed() {
   sessionSeed = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 }
 let feedReloadQueued = null; /* v189 {opts,promise,resolve} */
+/* v391 load deferred while a channel gesture owns the screen:
+   a timer refresh / load-more landing mid-swipe used to clear
+   cards and replay feed-enter under the finger. Coalesce to
+   the strongest request; MotionState.finish flushes it once.
+   Pager commit-load (phase "loading") is exempt — it IS the
+   load the gesture asked for. */
+let deferredLoad = null;
+window.__flushDeferredLoad = () => {
+  if (!deferredLoad || MotionState.phase === "dragging" ||
+      MotionState.phase === "settling" || GestureArbiter.owner) return;
+  const d = deferredLoad; deferredLoad = null;
+  loadFeed(d.reset, d.opts).then(d.resolve, d.resolve);
+};
+/* v391 an in-flight load must not land its DOM commit under a
+   live swipe either: wait for the gesture to finish (bounded,
+   so a leaked phase can never hang the feed). */
+async function waitMotionIdle() {
+  const t0 = Date.now();
+  while ((MotionState.phase === "dragging" ||
+      MotionState.phase === "settling") && Date.now() - t0 < 4000)
+    await new Promise((r) => setTimeout(r, 50));
+}
 async function loadFeed(reset, opts = {}) {
+  if (MotionState.phase === "dragging" ||
+      MotionState.phase === "settling") {
+    if (!deferredLoad) {
+      let resolve; const promise = new Promise((r) => { resolve = r; });
+      deferredLoad = { reset: !!reset, opts: { ...opts }, promise, resolve };
+    } else {
+      if (reset) deferredLoad.reset = true;
+      if (opts.keep) deferredLoad.opts.keep = true;
+      if (opts.refreshReceipt === "always" ||
+          (opts.refreshReceipt && !deferredLoad.opts.refreshReceipt))
+        deferredLoad.opts.refreshReceipt = opts.refreshReceipt;
+    }
+    return deferredLoad.promise;
+  }
   const keepCards = !!(opts.keep && feedEl.querySelector(".card[data-full]"));
   /* v177: a queued reset stales the in-flight load immediately, so
      its late return cannot append the old channel's cards first.
@@ -5713,18 +5778,11 @@ async function loadFeed(reset, opts = {}) {
       feedEl.appendChild(skeletonCard($("#loadingText").textContent));
     }
     feedEl.scrollTop = 0;
-    /* v390 a pager commit already animated the page in under the
-       finger; replaying feed-enter underneath the held preview
-       was the landing hard-cut. Tap switches keep the entrance. */
-    if (!window.__pagerLoading) {
-      feedEl.classList.remove("feed-enter"); void feedEl.offsetWidth;
-      feedEl.classList.add("feed-enter");
-    } else {
-      /* F1: body.pager-active suppressed the animation, not the
-         class; removing pager-active replayed feed-enter from 0
-         under the held preview (opacity 0.81 at drop). */
-      feedEl.classList.remove("feed-enter");
-    }
+    /* v391 no whole-feed entrance fade: it started on the
+       skeleton and cards landing inside it faded title/intro
+       with the page (first-brush disappearance). The complete
+       card paints at full opacity; media fills in after. */
+    feedEl.classList.remove("feed-enter"); /* F1, see loadFeed */
   }
   try {
     /* v252 following never waits on auth echo: the server cookie
@@ -5831,8 +5889,10 @@ async function loadFeed(reset, opts = {}) {
       const bootLiveP = reset && !opts.refreshReceipt
         ? livePullBatch(chan, NEW_DRAIN_MAX, 3200, { proxyFirst: netRoutePref() === "cn" }) : null;
       await loadFeedPool();
+      /* v391 first paint: title/intro cards never wait on auth
+         echo; late auth repaints star controls in place */
       if (auth.state !== "ready")
-        await raceMs(ensureAuth(), 1500, null);
+        await raceMs(ensureAuth(), 300, null);
       if (bailIfStale()) return;
       items = nextLocalBatch(chan, 12);
       queueConsumed = true;
@@ -5841,13 +5901,24 @@ async function loadFeed(reset, opts = {}) {
           ...items.filter((x) => x.full_name !== pagerHead.full_name)];
       }
       if (bootLiveP && !pagerHead) {
-        const bl = await bootLiveP;
+        /* v391 first brush: complete pool cards (title/intro)
+           paint first; live supplement joins only inside a
+           short budget, late arrivals queue for next refresh
+           instead of holding the whole first card hostage */
+        const bl = await raceMs(bootLiveP, 700, null);
         if (bailIfStale()) return;
         if (bl && bl.items && bl.items.length) {
           v1MergeIntoPool(bl.items);
           const head = bl.items.slice(0, NEW_DRAIN_MAX);
           const names = new Set(head.map((x) => x.full_name));
           items = [...head, ...items.filter((x) => !names.has(x.full_name))];
+        } else {
+          bootLiveP.then((late) => {
+            if (late?.items?.length) {
+              v1MergeIntoPool(late.items);
+              queueNewItems(late.items);
+            }
+          }).catch(() => {});
         }
       }
       // Signed-in realtime supplement on the user's own GitHub quota:
@@ -6043,13 +6114,20 @@ async function loadFeed(reset, opts = {}) {
       drainedNew = freshHead.length;
       if (freshHead.length) items = [...freshHead, ...items];
     }
-    feedEl.querySelectorAll(".skeleton").forEach((x) => x.remove());
-    if (keepCards) { resetFeedWindow(); clearFeedCards(); } /* v183+v189 */
+    await waitMotionIdle(); /* v391 no DOM commit under a live swipe */
+    if (bailIfStale()) return;
+    /* v391 atomic render: build the whole batch off-DOM, then
+       skeleton-out + cards-in in one synchronous commit — no
+       frame ever shows a half-built card or a vanished title */
+    const frag = document.createDocumentFragment();
     for (const it of items) {
       rendered.add(it.full_name);
       itemByFull.set(it.full_name, it);
-      feedEl.appendChild(makeCard(it));
+      frag.appendChild(makeCard(it));
     }
+    feedEl.querySelectorAll(".skeleton").forEach((x) => x.remove());
+    if (keepCards) { resetFeedWindow(); clearFeedCards(); } /* v183+v189 */
+    feedEl.appendChild(frag);
     /* v260 dead rightRail removed (hidden, never shown) */
     if (!feedEl.querySelector(".card[data-full]")) feedEl.appendChild(skeletonCard($("#loadingText").textContent));
     /* v360: arrivals that landed while the feed was still rendering wait here;
@@ -6305,13 +6383,10 @@ function openLoginSheet(it, type) {
     ${inAppBrowser ? `<p class="sheet-strong">${T.loginInApp}</p>` : ""}
     <p class="sheet-note">${T.loginCnHint}</p>
     <div class="sheet-actions">
-      ${auth.state !== "ready"
-        ? `<button class="btn github" id="loginRetry" aria-busy="true">${T.loginLoading}</button>`
-        : auth.configured
-          ? mirror ? "" : `<a class="btn github" href="/api/auth/login">${renewing ? T.reauthorize : T.loginBtn}</a>`
-          : `<button class="btn github" id="loginRetry">${T.loginRetry}</button>`}
-      ${auth.configured && auth.state === "ready"
-        ? `<button class="btn${mirror ? " github" : ""}" id="loginDevice">${T.loginDevice}</button>` : ""}
+      ${mirror ? "" : `<a class="btn github" id="loginGo" href="/api/auth/login">${renewing ? T.reauthorize : T.loginBtn}</a>`}
+      <button class="btn${mirror ? " github" : ""}" id="loginDevice">${T.loginDevice}</button>
+      ${auth.state === "ready" && !auth.configured
+        ? `<button class="btn" id="loginRetry">${T.loginRetry}</button>` : ""}
       ${inAppBrowser
         ? `<button class="btn" id="loginCopy">${T.loginCopyLink}</button>` : ""}
       ${location.hostname === "gitgit.songsong.win"
@@ -6323,8 +6398,26 @@ function openLoginSheet(it, type) {
   $("#loginCopy")?.addEventListener("click", async () => {
     await copyText("https://gitgit.songsong.win/", T.loginCopied);
   });
+  /* v391 jump feedback: tap must visibly do something; if the
+     browser is still here after 8s, say so plainly and re-arm */
+  $("#loginGo")?.addEventListener("click", (e) => {
+    const a = e.currentTarget;
+    if (a.dataset.jumping) { e.preventDefault(); return; }
+    a.dataset.jumping = "1";
+    a.setAttribute("aria-busy", "true");
+    a.textContent = T.loginJumping;
+    setTimeout(() => {
+      if (!a.isConnected) return;
+      delete a.dataset.jumping;
+      a.removeAttribute("aria-busy");
+      a.textContent = renewing ? T.reauthorize : T.loginBtn;
+      toast(T.loginJumpFail);
+    }, 8000);
+  });
   $("#loginDevice")?.addEventListener("click", async (e) => {
     const btn = e.currentTarget; btn.disabled = true;
+    btn.textContent = T.loginDeviceGetting;
+    const resetBtn = () => { btn.disabled = false; btn.textContent = T.loginDevice; };
     try {
       const r = await fetchTimeout("/api/auth/device", { method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -6332,7 +6425,7 @@ function openLoginSheet(it, type) {
       const d = await r.json().catch(() => ({}));
       if (!r.ok || !d.device_code) {
         toast(d.error === "device_flow_disabled" ? T.loginDeviceOff : T.loginDeviceFail);
-        btn.disabled = false; return;
+        resetBtn(); return;
       }
       /* v287 A18: big mono code + copy + open authorization page.
          Never auto-copy. In the shell the native bridge sends the
@@ -6359,7 +6452,7 @@ function openLoginSheet(it, type) {
         });
       }
       const expireDevice = () => {
-        btn.disabled = false;
+        resetBtn();
         const wait = $("#loginDeviceWait");
         if (wait) wait.textContent = T.loginDeviceExpired;
         box?.classList.add("device-expired");
@@ -6386,11 +6479,11 @@ function openLoginSheet(it, type) {
           }
           if (/expired/.test(String(pd.error || ""))) { expireDevice(); return; }
           toast(pd.error === "device_flow_disabled" ? T.loginDeviceOff : T.loginDeviceFail);
-          btn.disabled = false;
+          resetBtn();
         } catch { setTimeout(poll, interval * 1000); }
       };
       setTimeout(poll, interval * 1000);
-    } catch { toast(T.loginDeviceFail); btn.disabled = false; }
+    } catch { toast(T.loginDeviceFail); resetBtn(); }
   });
   /* v203 login sheet dead-end: unknown/configured=false used to
      leave a permanently disabled button (one auto-retry, then
@@ -6411,7 +6504,9 @@ function openLoginSheet(it, type) {
       if (sheetEl.hidden) return;
       if (!sheetBodyEl.querySelector(`[data-login-sheet="${loginGen}"]`)) return; /* v180 user moved on */
       if (auth.user) { closeSheet(); return; }
-      openLoginSheet(it, type); /* v203 re-render even if still unknown: retry button live */
+      /* v391 never re-render under a live login attempt */
+      if (!$("#loginDeviceBox")?.hidden || $("#loginGo")?.dataset.jumping) return;
+      openLoginSheet(it, type);
     });
   }
 }
@@ -8250,6 +8345,9 @@ function renderChannels() {
   document.fonts?.ready.then(fitChannels);
   nav.querySelectorAll(".chip").forEach((chip) => {
     chip.addEventListener("click", () => {
+      /* v391 tab-strip swipe switches channel; its trailing
+         click must not also tap-switch/refresh */
+      if (performance.now() - (window.__chanSwipedAt || 0) < 350) return;
       if (chip.dataset.channel === channel && feedMode === "home" && currentView === "home") {
         /* v302 Douyin calibre: tap the active channel = refresh.
            Silent arrivals drain to the head, receipt after render. */
@@ -8307,6 +8405,7 @@ function renderChannels() {
       preview = null, previewFor = null, previewItem = null,
       settleAnim = 0, settleVel = 0, geo = null, samples = [],
       committing = false, commitGen = 0, settling = false, settleSince = 0,
+      begun = false, mediaOrigin = false, /* v391 gesture partition */
       lastAmb = "";
   const W = () => innerWidth;
   const neighbour = (dir) => {
@@ -8494,7 +8593,7 @@ function renderChannels() {
     requestAnimationFrame(frame);
   };
   const cleanup = (keepPreview = false) => {
-    settleAnim++; settleVel = 0; settling = false;
+    settleAnim++; settleVel = 0; settling = false; begun = false;
     /* v390 cancel/settle-back: ambient returns to the frozen
        origin endpoint exactly. Commit (keepPreview) keeps the
        machine in loading until the real first card renders. */
@@ -8523,25 +8622,43 @@ function renderChannels() {
     if (feedMode !== "home") return;
     if (sheetOpen || sheetState !== "closed") return;
     const x = e.clientX, edge = x < 28 || x > innerWidth - 28;
-    if (!edge && e.target.closest(".topic-row, .rail-actions, button, a, input, textarea, select, #topbar, #sheet, [data-no-swipe]")) return;
+    /* v391 gesture partition (Douyin calibre): the smart-media
+       area belongs to image switching, the tab strip and the
+       rest of the page belong to channel switching. A swipe
+       starting on the tabs switches channel; a swipe starting
+       on a multi-slide carousel switches image and only hands
+       off to the channel at the first/last slide boundary. */
+    const inTabs = !!e.target.closest("#channels");
+    const car = e.target.closest(".carousel");
+    mediaOrigin = !!(car && car.children.length > 1);
+    if (!edge && !inTabs && e.target.closest(".topic-row, .rail-actions, button, a, input, textarea, select, #sheet, [data-no-swipe]")) return;
     if (GestureArbiter.owner && GestureArbiter.owner !== "ptr") return;
     settleAnim++; settling = false; /* grab mid-settle: offset+velocity carry over */
     /* v390 loading never steals the gesture: grabbing during a
        commit-load drops the held preview and starts a fresh drag
-       from the channel already switched to */
+       from the channel already switched to. News (or any
+       channel) still loading swipes exactly the same way. */
     if (committing) { committing = false; commitGen++;
       window.__pagerLoading = false; dropPreview(); }
-    MotionState.begin("channel");
-    MotionState.progress = Math.max(-1, Math.min(1, offset / W()));
     chanId = e.pointerId;
     sx = x; sy = e.clientY; lockX = x; baseOffset = offset;
     samples = [{ x, t: performance.now() }];
     tracking = true; horizontal = Math.abs(offset) > 2;
-    if (horizontal) GestureArbiter.steal("channel", chanId);
+    begun = false;
     cacheGeo();
-    document.body.classList.add("pager-active");
-    feedEl.classList.add("pager-active");
-    feedEl.style.transition = "none";
+    /* v391 tentative until horizontal lock: beginning the
+       motion machine on every touch froze carousel advance
+       and deferred loads even for image swipes and vertical
+       scrolls. Only a won lock (or a mid-settle grab) begins. */
+    if (horizontal) {
+      if (!GestureArbiter.steal("channel", chanId)) { tracking = false; return; }
+      begun = true;
+      MotionState.begin("channel");
+      MotionState.progress = Math.max(-1, Math.min(1, offset / W()));
+      document.body.classList.add("pager-active");
+      feedEl.classList.add("pager-active");
+      feedEl.style.transition = "none";
+    }
   }, { passive: true });
   document.addEventListener("pointermove", (e) => {
     if (!tracking || e.pointerId !== chanId) return;
@@ -8552,16 +8669,28 @@ function renderChannels() {
         samples.at(-1).t - samples[0].t > 100) samples.shift();
     const mx = e.clientX - sx, my = e.clientY - sy;
     if (!horizontal) {
+      /* v391 partition: carousel claimed this touch first
+         (its handler runs before document) — channel yields
+         silently, no cleanup, no ambient restore, no load flush */
+      if (GestureArbiter.owner && GestureArbiter.owner !== "ptr" &&
+          GestureArbiter.owner !== "channel") { tracking = false; return; }
       const lock = GestureArbiter.lock(mx, my);
       if (lock === "y" && Math.abs(my) > 24 &&
           Math.abs(my) > Math.abs(mx) * 1.5) {
-        tracking = false; cleanup(); return;
+        tracking = false; if (begun) cleanup(); return;
       }
       if (lock === "x" && Math.abs(mx) > 8) {
         if (!GestureArbiter.steal("channel", chanId)) {
-          tracking = false; cleanup(); return;
+          tracking = false; if (begun) cleanup(); return;
         }
         horizontal = true; lockX = e.clientX; baseOffset = offset;
+        if (!begun) {
+          begun = true;
+          MotionState.begin("channel");
+          document.body.classList.add("pager-active");
+          feedEl.classList.add("pager-active");
+          feedEl.style.transition = "none";
+        }
         paint(offset);
       }
       return;
@@ -8583,7 +8712,10 @@ function renderChannels() {
     tracking = false;
     GestureArbiter.release("channel", chanId); chanId = null;
     if (horizontal) window.__chanSwipedAt = performance.now();
-    if (cancelled || !horizontal) { settle(0, 0, cleanup); return; }
+    if (cancelled || !horizontal) {
+      if (begun) settle(0, 0, cleanup); /* tentative touch: silent */
+      return;
+    }
     const vel = GestureArbiter.velocityX(samples);
     const dir = offset < 0 ? 1 : -1;
     const next = neighbour(dir);
@@ -8686,9 +8818,10 @@ $("#searchBtn")?.addEventListener("click", () => openSearch()); /* v264 topbar s
    logged out the first row is sign-in and settings stays reachable
    for theme/language/translation without an account. */
 async function openMeMenu() {
-  const intent = captureAuthIntent(); /* v183 */
-  await ensureAuth();
-  if (!authIntentCurrent(intent)) return;
+  /* v391 tap feedback first: sheet opens now, auth verdict
+     repaints behind it — awaiting ensureAuth here made the
+     main login button look dead on slow networks */
+  if (auth.state !== "ready") loadAuth().catch(() => {});
   openSheet(`
     <h2>${auth.user ? "@" + esc(auth.user.login) : T.navMe}</h2>
     <div class="menu-list">
@@ -8723,7 +8856,11 @@ async function openMeMenu() {
   $("#infoGuide").addEventListener("click", () => openGuide());
   $("#infoAbout").addEventListener("click", () => openAbout());
 }
-$("#authBtn").addEventListener("click", () => openMeMenu()); /* v264 avatar = me menu, settings inside */
+$("#authBtn").addEventListener("click", () => {
+  /* v391 logged-out main button goes straight to login */
+  if (!auth.user) { savePending("me"); openLoginSheet(null, "me"); return; }
+  openMeMenu();
+});
 /* v298 changelog single source site/changelog.json: web/android/
    dsh/ios-reserved detailed in place (settings + DSH embedded
    page share this surface), GitHub CHANGELOG.md mirrors it,
