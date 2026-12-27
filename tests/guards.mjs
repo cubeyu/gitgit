@@ -172,6 +172,18 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
   check("download expiry matches wechat constant",
     !!wechat && dlJs.includes('WECHAT_GROUP_EXPIRES = Date.parse("' + wechat + '")') &&
     dlJs.includes("qr-expired") && dlJs.includes("群码已过期，待更新"));
+  // Final pricing (2026-12-27): one price in China and overseas,
+  // same benefits on every paid tier, Pro monthly only. The same
+  // four tiers must appear on the download page and both READMEs,
+  // and no superseded price may survive on those surfaces.
+  const pricingSurfaces = [dl, read("README.md"), read("README.zh-CN.md")];
+  const tiers = ["¥29", "$4.99", "¥49", "$7.99", "¥88", "$12.99", "¥12", "$1.99"];
+  check("pricing tiers on download + both READMEs",
+    pricingSurfaces.every((s) => tiers.every((t) => s.includes(t))));
+  check("pricing founder limit + early-bird window stated",
+    pricingSurfaces.every((s) => s.includes("200") && s.includes("90")));
+  check("no superseded prices on pricing surfaces",
+    pricingSurfaces.every((s) => !/¥39(?![\d.])|¥59(?![\d.])|¥50(?![\d.])|¥8(?![\d.])|\$5\.99|\$8\.99|39\s*元|59\s*元|50\s*元|8\.8\s*元/.test(s)));
 }
 
 // v390 unified motion state: one progress drives pager, loading
