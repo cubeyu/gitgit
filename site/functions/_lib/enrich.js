@@ -78,40 +78,48 @@ export function extractMediaList(md, fullName, branch) {
      srcKind records the embedding context: an extension-less
      user-attachments URL is a video in <video>, an image in <img>,
      and unknowable as a bare link (must not default to img). */
+  md = String(md || "").replace(/```[\s\S]*?```|<!--[\s\S]*?-->/g, "\n");
   const found = []; // {url, alt, w, h, pos, srcKind}
   let m;
   const mdImg = /!\[([^\]]*)\]\(([^)\s]+(?:\([^)]*\))?[^)\s]*)(?:\s+"[^"]*")?\)/g; /* v181 paren URLs */
   while ((m = mdImg.exec(md)))
     found.push({ url: m[2], alt: m[1] || "", pos: m.index, srcKind: "img" });
   /* v181 reference-style images ![alt][ref] + [ref]: url */
-  const refs = {};
+  const refs = Object.create(null);
   for (const rm of md.matchAll(/^\s*\[([^\]]+)\]:\s*(\S+)/gm)) refs[rm[1].toLowerCase()] = rm[2];
   const refImg = /!\[([^\]]*)\]\[([^\]]+)\]/g;
   while ((m = refImg.exec(md))) {
     const u = refs[m[2].toLowerCase()];
     if (u) found.push({ url: u, alt: m[1] || "", pos: m.index, srcKind: "img" });
   }
-  const htmlImg = /<img[^>]+src=["']([^"']+)["'][^>]*>/gi;
-  while ((m = htmlImg.exec(md))) {
+  const attr = (tag, name) => {
+    const m = new RegExp('\\s' + name + '\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\'|([^\\s>]+))', 'i').exec(tag);
+    return (m?.[1] ?? m?.[2] ?? m?.[3] ?? "").replace(/&amp;/gi, "&");
+  };
+  const pixels = (value) => /^\d+(?:px)?$/i.test(value) ? parseInt(value, 10) : null;
+  // A <picture> source is not a video. Only video descendants inherit video context.
+  let video = false;
+  const tags = /<\/?(?:img|video|source)\b[^>]*>/gi;
+  while ((m = tags.exec(md))) {
     const tag = m[0];
-    const w = tag.match(/width=["']?(\d+)(%?)/i);
-    const h = tag.match(/height=["']?(\d+)(%?)/i);
-    const wPct = w && w[2] === "%", hPct = h && h[2] === "%"; /* v181 width=100% is not 100px */
-    const alt = tag.match(/alt=["']([^"']*)["']/i);
-    if (w && !wPct && parseInt(w[1], 10) < 240) continue;
-    if (h && !hPct && parseInt(h[1], 10) <= 80) continue;
-    found.push({ url: m[1], alt: alt?.[1] || "", w: w && !wPct ? +w[1] : null,
-      h: h && !hPct ? +h[1] : null, pos: m.index, srcKind: "img" });
+    if (/^<\/video/i.test(tag)) { video = false; continue; }
+    const image = /^<img/i.test(tag);
+    if (/^<video/i.test(tag)) video = !/\/>$/.test(tag);
+    if (!image && !video && !/^<video/i.test(tag)) continue;
+    const url = attr(tag, "src");
+    if (!url) continue;
+    const w = pixels(attr(tag, "width")), h = pixels(attr(tag, "height"));
+    if ((w !== null && w < 240) || (h !== null && h <= 80)) continue;
+    found.push({url, alt: attr(tag,"alt"), w, h, pos:m.index, srcKind:image ? "img" : "video"});
   }
-  const htmlVideo = /<(?:video|source)[^>]+src=["']([^"']+)["'][^>]*>/gi;
-  while ((m = htmlVideo.exec(md)))
-    found.push({ url: m[1], alt: "", pos: m.index, srcKind: "video" });
   /* bare links: video extensions, plus extension-less
      user-attachments assets (GitHub's uploaded-video URLs) — the
      latter stay srcKind "link" so they are not misread as images */
   const mdVideo = /\[[^\]]*\]\(([^)\s]+(?:\.(?:mp4|webm|mov)(?:\?[^)\s]*)?|user-attachments\/assets\/[0-9a-f-]{36}))\)/gi;
   while ((m = mdVideo.exec(md)))
     found.push({ url: m[1], alt: "", pos: m.index, srcKind: "link" });
+  for (const line of md.matchAll(/^\s*(https:\/\/github\.com\/user-attachments\/assets\/[0-9a-f-]{36})\s*$/gim))
+    found.push({url:line[1], alt:"", pos:line.index, srcKind:"link"});
   found.sort((a, b) => a.pos - b.pos);
   found.forEach((c, i) => { c.rank = i; });
 
@@ -120,8 +128,8 @@ export function extractMediaList(md, fullName, branch) {
   for (const c of found) {
     const u = resolveMedia(c.url, fullName, branch);
     if (!u || seen.has(u) || BAD_MEDIA.test(u)) continue;
-    const extVideo = /\.(mp4|webm|mov)(\?|$)/i.test(u);
-    const isGif = /\.gif(\?|$)/i.test(u) && c.srcKind !== "video";
+    const extVideo = /\.(mp4|webm|mov)([?#]|$)/i.test(u);
+    const isGif = /\.gif([?#]|$)/i.test(u) && c.srcKind !== "video";
     /* v183 context decides extension-less assets: <video>/bare-link
        user-attachments = video, <img>/md-image = image; a bare
        githubusercontent URL with no extension and no img context

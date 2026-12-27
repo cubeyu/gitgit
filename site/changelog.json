@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-27",
+          "version": "v396",
+          "items": {
+            "zh": [
+              "在多张配图上横滑只切一张，单图、资讯封面和卡片其他区域横滑可切换频道。改进 README 动图和视频识别，网络恢复后自动检查推荐池，刷新提示不再与其他操作提示叠加。"
+            ],
+            "en": [
+              "Swipe on multi-slide media to move one slide, or on a single image, a news cover or elsewhere on the card to change channels. Improved README media detection, feed checks after reconnecting and refresh notifications."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-27",
           "version": "v395",
           "items": {
             "zh": [
