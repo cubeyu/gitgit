@@ -8584,3 +8584,23 @@ body:not(.is-android) #apkTopBtn{display:none!important}
    immediately, media fills in after. */
 #feed>.card:first-of-type,#feed>.card.settled{content-visibility:visible}
 /* v392 login direct-first: primary GitHub button, code fallback on timeout. */
+
+/* v402 author row alignment: one 36px row, avatar/name/chev/Follow
+   share the same optical center; Follow pinned to the right edge so
+   it lines up with the action grid below. */
+.author-line { height: 36px; min-height: 36px; align-items: center; }
+.author-line .meta-author { height: 36px; padding: 0; align-items: center; line-height: 1; }
+.author-line .avatar-wrap, .author-line .avatar-wrap img,
+.author-line .avatar-fallback { width: 32px; height: 32px; }
+.author-line .author-name { line-height: 1; }
+.author-line .chev { line-height: 1; display: inline-flex; align-items: center; height: 32px; }
+.follow-pill { height: 32px; margin-left: auto; display: inline-flex;
+  align-items: center; justify-content: center; line-height: 1; }
+.detail-rail-actions .btn:last-child { grid-column: 1 / -1; }
+.star-list-create { display: flex; gap: var(--sp-8); margin-top: var(--sp-12); }
+.star-list-create input { flex: 1; min-width: 0; height: var(--sp-48);
+  padding: 0 var(--sp-12); border: 1px solid var(--border);
+  border-radius: var(--r-md); background: var(--card-2); color: var(--text); }
+.star-list-create .btn { flex: none; height: var(--sp-48); padding: 0 var(--sp-16); }
+/* v402 Follow optical center: hidden check must take no width */
+.follow-pill:not(.on)::before { width: 0; margin-right: 0; }

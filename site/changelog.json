@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-27",
+          "version": "v402",
+          "items": {
+            "zh": [
+              "详情页作者行对齐：头像、作者名与关注按钮同一中心线，关注靠右与下方按钮对齐。星标列表改为同步 GitHub：点 Star 后选择加入哪个列表，也可新建，不再单独放按钮。"
+            ],
+            "en": [
+              "Detail author row aligned: avatar, name and Follow share one center line, Follow pinned right with the actions below. Star lists now sync with GitHub: star first, then pick a list or create one — no separate button."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-27",
           "version": "v396",
           "items": {
             "zh": [

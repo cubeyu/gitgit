@@ -37,6 +37,11 @@ export const OAUTH_SCOPES = [
   "write:discussion", "read:packages",
 ];
 export const OAUTH_SCOPE = OAUTH_SCOPES.join(" ");
+/* v402: star-list writes need the `user` scope (GraphQL
+   updateUserListsForItem). It is NOT bundled into login; it is
+   requested incrementally only when the user opens the list
+   picker, and a grant carrying it is accepted, never required. */
+export const OPTIONAL_SCOPES = ["user"];
 /* Grant policy: the ACTUAL grant GitHub returns must stay inside
    the requested allowlist. A pre-narrowing authorization can
    still hand back legacy broad scopes (repo, user, admin:*);
@@ -54,7 +59,7 @@ export function parseGrantScopes(value) {
 }
 export function grantPolicy(value) {
   const scopes = parseGrantScopes(value);
-  const excess = scopes.filter((s) => !OAUTH_SCOPES.includes(s));
+  const excess = scopes.filter((s) => !OAUTH_SCOPES.includes(s) && !OPTIONAL_SCOPES.includes(s));
   const core = scopes.includes("public_repo") &&
     scopes.includes("user:follow");
   return { scopes, excess, core, ok: core && excess.length === 0 };

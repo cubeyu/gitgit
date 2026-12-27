@@ -29,7 +29,10 @@ export async function onRequestGet({ request, env }) {
   const params = new URLSearchParams({
     client_id: env.GITHUB_CLIENT_ID,
     redirect_uri: REDIRECT_URI,
-    scope: OAUTH_SCOPE,
+    /* v402 incremental consent: ?lists=1 adds `user` for star-list
+       writes only; plain login keeps the minimal 10 scopes. */
+    scope: new URL(request.url).searchParams.get("lists") === "1"
+      ? `${OAUTH_SCOPE} user` : OAUTH_SCOPE,
     state,
     code_challenge: challenge,
     code_challenge_method: "S256",
