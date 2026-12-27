@@ -1,4 +1,4 @@
-/* v394 refresh architecture; v393 type system tokens (web + download + Android ladder) */
+/* v396 interaction and notices; v394 refresh architecture; v393 type system tokens (web + download + Android ladder) */
 /* gitgit v6 — back to the clean v1 skeleton (centered 2:1 card, info below, */
 :root {
   /* Shared by all views. Components use semantic theme colors and the
@@ -5661,7 +5661,7 @@ html[lang^="en"] .news-actions { grid-template-columns: 1.25fr 1fr 1.25fr; }
      balanced against top (group centred, rail bottom aligned
      with info bottom zone, no dead band under tags). */
 @media (max-width: 1023px) {
-  #channels { padding-bottom: var(--sp-6); touch-action: pan-x; }
+  #channels { padding-bottom: var(--sp-6); touch-action: pan-y; }
   #channels .chip-indicator { border-radius: var(--r-pill); corner-shape: round; }
   .rail-actions { right: calc(var(--sp-16) + var(--safe-right)); gap: var(--sp-16); }
   .rail-author { margin-bottom: var(--sp-12); }
@@ -5926,7 +5926,7 @@ html[lang^="en"] .news-actions .btn .ic { width: var(--sp-16); height: var(--sp-
 @media (max-width:1023px){
   #topbar{background:linear-gradient(180deg,color-mix(in srgb,var(--amb-b) 62%,transparent) 0%,color-mix(in srgb,var(--amb-b) 26%,transparent) 64%,transparent 100%)!important;border-bottom:none!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
   .topbar-shell{background:transparent!important;border-color:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-  #channels{scroll-snap-type:x mandatory;scroll-padding-inline:var(--sp-2)}
+  #channels{scroll-snap-type:none;scroll-padding-inline:var(--sp-2);scroll-behavior:auto}
 }
 @media (max-width:699px){
   .topbar-shell{gap:var(--sp-2);padding-left:calc(var(--sp-10) + var(--safe-left));padding-right:calc(var(--sp-8) + var(--safe-right))}
@@ -7641,7 +7641,7 @@ span.partition-chip:active{transform:none}
    the snappy spring, fade out on smooth. */
 #refreshNotice{position:fixed;left:50%;top:calc(var(--safe-top) + var(--sp-60));z-index:60;display:flex;align-items:center;gap:var(--sp-7);max-width:calc(100vw - var(--sp-32));padding:var(--sp-8) var(--sp-14) var(--sp-8) var(--sp-10);border:0;border-radius:var(--r-pill);background:var(--card-2);color:var(--text);font-size:var(--fs-13-5);font-weight:var(--fw-650);line-height:var(--lh-1-25);font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none;opacity:0;transform:translateX(-50%) translateY(calc(var(--sp-8) * -1)) scale(.96);transition:opacity 240ms var(--ease-smooth),transform 380ms var(--ease-snappy);box-shadow:var(--shadow)}
 #refreshNotice.show{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}
-#refreshNotice[hidden]{display:none}
+#refreshNotice[hidden],#refreshNotice .refresh-notice-ic[hidden],#toast[hidden]{display:none}
 /* v373 #28 unconfirmed sign-in: intent held behind retry/cancel */
 .auth-retry-notice{position:fixed;left:50%;bottom:calc(var(--nav-h) + var(--sp-16) + var(--safe-bottom));z-index:60;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:var(--sp-8);width:max-content;max-width:calc(100vw - var(--sp-32));padding:var(--sp-10) var(--sp-12);border:1px solid var(--glass-border);border-radius:var(--r-md);background:var(--float-surface);color:var(--text);box-shadow:var(--float-shadow);transform:translateX(-50%)}
 .auth-retry-text{flex:1 1 180px;font-size:var(--fs-13-5);font-weight:var(--fw-650);line-height:var(--lh-1-35);text-align:center}
@@ -7910,6 +7910,7 @@ html[data-theme="light"]{--float-edge:inset 0 1px 0 rgba(255,255,255,.65);
   background:var(--float-surface);border:1px solid var(--glass-border);
   border-radius:var(--r-pill);corner-shape:squircle;box-shadow:var(--float-shadow);
   backdrop-filter:var(--float-blur);-webkit-backdrop-filter:var(--float-blur)}
+#toast,#refreshNotice{font-size:var(--fs-14);font-weight:var(--fw-600);line-height:var(--lh-1-25);overflow-wrap:anywhere;pointer-events:none}
 #toast,#refreshNotice,#loading{background:var(--float-surface);border:1px solid var(--glass-border);
   box-shadow:var(--float-shadow);backdrop-filter:var(--float-blur);
   -webkit-backdrop-filter:var(--float-blur)}

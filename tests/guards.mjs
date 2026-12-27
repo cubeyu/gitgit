@@ -100,7 +100,7 @@ check("zh no 收藏/喜欢", !/收藏|喜欢/.test(zh));
 // silent queue + refresh receipt (never browsing pill over topbar)
 check("smart card hairline kept", /\.info-slide/.test(css) && css.includes("corner-shape: squircle") || css.includes("corner-shape:squircle"));
 check("loading breathing wordmark", app.includes("gitgit") && /breath|loading-brand|brand.*breath/i.test(app + css));
-check("refresh receipt copy", app.includes("为你更新了") && app.includes("这次没拉到新项目"));
+check("refresh receipt copy", app.includes("新增 ${count} 个项目") && app.includes("暂时没有新项目"));
 check("refresh pulls live GitHub per user pull", app.includes("livePullBatch(chan, need") && app.includes("bootLiveP") && !app.includes("discoveryBatch(") && read("site/live-feed.js").includes("https://api.github.com/search/repositories"));
 check("no browsing new-items pill", !app.includes("有 ${") || !/newPill|freshPill/.test(app));
 // card meta row must wrap, never clip the translate toggle; topic
@@ -229,7 +229,7 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
   check("ambient follower yields in loading phase too",
     app.includes("&& !MotionState.busy()) ambApply(colors);"));
   check("smart media rebuild deferred while busy",
-    app.includes("if (MotionState.busy()) {\n      cardMediaTried.delete"));
+    app.includes('if (MotionState.busy() || GestureArbiter.owner || card.querySelector(".dragging, .snapping")) {\n      cardMediaTried.delete'));
   // property: for any claim/steal sequence, a live owner is
   // never replaced by another name; only release (or steal
   // from tentative ptr) frees the arbiter.
@@ -286,8 +286,8 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
   check("grab mid commit-load finishes loading (FAIL-1 no stuck phase)",
     (app.match(/MotionState\.phase === "loading"\) MotionState\.finish\(true\)/g) || []).length >= 2);
   check("toast and refresh receipt mutually exclusive (no ghost)",
-    app.includes("one transient surface")
-    && app.includes("receipt replaces every spinner/toast"));
+    app.includes("presentNotice(el, el, msg")
+    && app.includes('presentNotice(el, el.querySelector(".refresh-notice-text")'));
   // frame check at real-device size 390x844: continuous swipe
   // offsets, feed/topbar/ambient share one transform and the
   // preview sits exactly one page width away every frame.

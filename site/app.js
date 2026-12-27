@@ -1465,24 +1465,39 @@ function pageShell({ title, backId, actions = "", body = "", wrap = true }) {
 }
 
 /* toast / sheet ---------- */
-let toastTimer = null, toastHideTimer = null, toastGen = 0;
+// one transient surface controller for general actions and feed receipts.
+// The generation fences both the entrance frame and the two exit timers.
+let refreshNoticeTimer = null, noticeExit = null, noticeEpoch = 0, noticeActive = null;
+function dismissNotice(el = noticeActive) {
+  if (!el || el !== noticeActive) return;
+  noticeEpoch++;
+  clearTimeout(refreshNoticeTimer); clearTimeout(noticeExit);
+  el.classList.remove("show"); el.hidden = true;
+  noticeActive = null;
+}
+function presentNotice(el, label, msg, duration) {
+  if (!el || !label || !msg) return;
+  const same = noticeActive === el && label.textContent === msg;
+  if (noticeActive !== el) dismissNotice();
+  clearTimeout(refreshNoticeTimer); clearTimeout(noticeExit);
+  const epoch = ++noticeEpoch;
+  noticeActive = el;
+  if (!same) label.textContent = msg;
+  el.hidden = false;
+  requestAnimationFrame(() => {
+    if (epoch === noticeEpoch) el.classList.add("show");
+  });
+  refreshNoticeTimer = setTimeout(() => {
+    if (epoch !== noticeEpoch) return;
+    el.classList.remove("show");
+    noticeExit = setTimeout(() => {
+      if (epoch === noticeEpoch) dismissNotice(el);
+    }, reducedMotion ? 0 : 300);
+  }, duration);
+}
 function toast(msg) {
   const el = $("#toast");
-  const gen = ++toastGen;
-  /* v391 one transient surface: refresh receipt and toast share
-     the top strip; showing both stacked two pills (重影). */
-  const notice = $("#refreshNotice");
-  if (notice && !notice.hidden) { notice.classList.remove("show"); notice.hidden = true; }
-  el.classList.remove("show");
-  el.textContent = msg;
-  el.hidden = false;
-  requestAnimationFrame(() => { if (gen === toastGen) el.classList.add("show"); });
-  clearTimeout(toastTimer); clearTimeout(toastHideTimer);
-  toastTimer = setTimeout(() => {
-    if (gen !== toastGen) return;
-    el.classList.remove("show");
-    toastHideTimer = setTimeout(() => { if (gen === toastGen) el.hidden = true; }, 260);
-  }, Math.min(8000, Math.max(2600, String(msg).length * 140))); /* v257 read time */
+  presentNotice(el, el, msg, Math.min(8000, Math.max(2600, String(msg).length * 140)));
 }
 /* v114 gesture arbitration (one system) ---------- */
 const GestureArbiter = {
@@ -3025,23 +3040,25 @@ function mediaQuality(x) {
   if (x.h && x.h <= 80) return -1;
   if (x.w && x.w < 240) return -1;
   if (x.w && x.h && (x.w / x.h > 4 || x.w / x.h < 0.25)) return -1;
-  const k = mediaKindOf(x);
-  let s = x.t === "video" ? 100 : x.t === "gif" ? 90
+  const k = x.k || mediaKindOf(x);
+  let s = x.t === "video" ? 100 : x.t === "gif" ?
+    (k === "demo" || k === "shot" || x.w >= 480 ? 90 : 56)
     : k === "demo" ? 80 : k === "shot" ? 60 : k === "arch" ? 45 : 55;
   if (x.w >= 800) s += 10; else if (x.w >= 480) s += 5;
   return s;
 }
 function mediaListOf(it) {
   const list = (Array.isArray(it.media_list) ? it.media_list : [])
+    .filter(x => x && typeof x.u === "string")
     .map((x, i) => {
       const derived = mediaKindOf(x);
       /* stored demo/arch came from alt-text evidence; stored shot was */
-      const k = derived === "image" && (x.k === "demo" || x.k === "arch") ? x.k : derived;
-      return { x: { ...x, k }, i, q: mediaQuality(x) };
+      const k = derived === "image" && (x.k === "demo" || x.k === "arch" || x.k === "shot") ? x.k : derived;
+      return { x: { ...x, k }, i, q: mediaQuality({ ...x, k }) };
     })
     .filter((r) => r.q >= 0)
     .sort((a, b) => b.q - a.q || a.i - b.i).map((r) => r.x);
-  if (list.length) return list.slice(0, 6);
+  if (list.length) return list.filter((x,i) => list.findIndex(y => y.u === x.u) === i).slice(0, 6);
   if (it.media && mediaQuality({ u: it.media }) >= 0)
     return [{ t: /\.gif(\?|$)/i.test(it.media) ? "gif" : "img", u: it.media,
       k: mediaKindOf({ u: it.media }) }];
@@ -3470,7 +3487,7 @@ function densityClass(it) {
    second chance. No media in README = smart+OG stays. */
 const cardMediaTried = new Set();
 function enrichCardMedia(card, it) {
-  if (!card || !it || it.kind === "news" || isGitcode(it)) return;
+  if (!card?.isConnected || !it || it.kind === "news" || isGitcode(it)) return;
   if (mediaListOf(it).length || cardMediaTried.has(it.full_name)) return;
   if (document.hidden || !navigator.onLine || weakNet()) return;
   cardMediaTried.add(it.full_name);
@@ -3478,12 +3495,12 @@ function enrichCardMedia(card, it) {
     if (!got?.md || !card.isConnected) return;
     /* v391 smart-media landing must not rebuild the media DOM
        under a live swipe: retry once the gesture finishes. */
-    if (MotionState.busy()) {
+    if (MotionState.busy() || GestureArbiter.owner || card.querySelector(".dragging, .snapping")) {
       cardMediaTried.delete(it.full_name);
       setTimeout(() => enrichCardMedia(card, it), 600);
       return;
     }
-    const list = extractMediaClient(got.md, it.full_name, it.default_branch || "main");
+    const list = extractMediaClient(got.md, it.full_name, it.default_branch || "main", got.name);
     if (!list.length) return;
     it.media_list = list; it.media = list[0].u;
     const media = card.querySelector(".media");
@@ -3493,6 +3510,7 @@ function enrichCardMedia(card, it) {
       + (slides.length > 1 ? `<span class="media-badge">${esc(mediaKindLabel(slides[0]))}</span><div class="carousel-dots">${slides.map((_, i) => `<span class="dot${i === 0 ? " on" : ""}"></span>`).join("")}</div>` : "");
     card.classList.remove("cover-typo");
     wireCarousel(card, it);
+    if (card.classList.contains("settled")) resumeSettledVideo();
     ambFromCard(card);
   }).catch(() => {});
 }
@@ -3545,6 +3563,15 @@ function carouselTick() {
     kickCarousel(600);
   }, st.dwell());
 }
+function mediaDestination(start, current, width, count, velocity, cancelled) {
+  const origin = Math.round(start / width);
+  const travel = current - start;
+  // A fling chooses a direction from the origin, never adds an extra
+  // page to a drag that has already crossed the midpoint.
+  const delta = cancelled ? 0 : Math.abs(velocity) > 0.45
+    ? -Math.sign(velocity) : Math.abs(travel) >= width * 0.35 ? Math.sign(travel) : 0;
+  return Math.max(0, Math.min(count - 1, origin + delta));
+}
 function wireCarousel(card, it) {
   const media = card.querySelector(".media");
   const track = card.querySelector(".carousel");
@@ -3555,11 +3582,11 @@ function wireCarousel(card, it) {
   track.querySelectorAll("img.slide-media").forEach((img) => {
     if (!img.complete) return;
     const slide = img.closest(".slide");
-    if (img.naturalWidth) { img.classList.add("loaded"); slide.classList.add("slide-loaded"); }
+    if (img.naturalWidth) mediaLoaded({target:img});
     else slide.classList.add("slide-broken");
   });
   track.querySelectorAll("video.slide-media").forEach((vid) => {
-    if (vid.readyState >= 2) { vid.classList.add("loaded"); vid.closest(".slide").classList.add("slide-loaded"); }
+    if (vid.readyState >= 2) mediaLoaded({target:vid});
   });
   const syncBadge = (idx) => {
     if (!badge) return;
@@ -3570,11 +3597,13 @@ function wireCarousel(card, it) {
   };
   syncBadge(0);
   track.children[0]?.classList.add("slide-on"); /* v250 current covers neighbour edge */
-  track.addEventListener("load", () => {
+  const syncAsset = () => {
     const i = Math.min(slides.length - 1,
       Math.max(0, Math.round(track.scrollLeft / Math.max(1, track.clientWidth))));
     syncBadge(i); stageAspect(media, track.children[i]);
-  }, true);
+  };
+  track.addEventListener("load", syncAsset, true);
+  track.addEventListener("loadeddata", syncAsset, true);
   if (slides.length < 2) return;
   let raf = 0;
   track.addEventListener("scroll", () => {
@@ -3612,7 +3641,7 @@ function wireCarousel(card, it) {
      timer chain (28+ timers waking forever, pruned cards included
      until disconnect). Cards now only register state; ONE global
      timer drives the settled card. */
-  let pauseUntil = 0, held = false; /* v183 focus/hover hold */
+  let pauseUntil = 0, held = false, motionId = 0; /* v183 focus/hover hold */
   card.addEventListener("focusin", () => { held = true; });
   card.addEventListener("focusout", (e) => {
     if (!card.contains(e.relatedTarget)) { held = false; pauseUntil = Date.now() + 1500; }
@@ -3647,13 +3676,20 @@ function wireCarousel(card, it) {
         : x.k === "arch" ? 5200 : 3800; /* v135 dwell reads k, not t */
     },
     advance: () => {
-      const cur = curIdx();
+      const cur = curIdx(), epoch = ++motionId;
       if (cur >= slides.length - 1) { /* v205 wrap crossfades, never hard-cuts; no rewind replay */
         if (reducedMotion) track.scrollTo({ left: 0, behavior: "auto" });
         else { track.style.transition = "opacity 240ms var(--ease-smooth)";
           track.style.opacity = "0";
-          setTimeout(() => { track.scrollTo({ left: 0, behavior: "auto" });
-            track.style.opacity = ""; setTimeout(() => { track.style.transition = ""; }, 260); }, 250); } }
+          setTimeout(() => {
+            if (epoch !== motionId) return;
+            if (card._car?.canRun() && track.isConnected)
+              track.scrollTo({ left: 0, behavior: "instant" });
+            track.style.opacity = "";
+            setTimeout(() => { if (epoch === motionId) track.style.transition = ""; }, 260);
+          }, 250);
+        }
+      }
       else track.scrollTo({ left: (cur + 1) * track.clientWidth, behavior: "smooth" });
     },
   };
@@ -3661,7 +3697,12 @@ function wireCarousel(card, it) {
   /* v127 manual carousel drag (维护者: 图片滑不动): native h-scroll was */
   let drag = null;
   track.addEventListener("pointerdown", (e) => {
-    if (drag || e.pointerType === "mouse") return;
+    if (drag || e.pointerType === "mouse" || e.isPrimary === false ||
+        MotionState.owner === "channel") return;
+    motionId++;
+    track.style.opacity = ""; track.style.transition = "";
+    track.classList.remove("snapping");
+    track.scrollTo({ left: track.scrollLeft, behavior: "instant" });
     /* v394 gesture partition: the smart-media area belongs to image
        switching for the whole touch, edges included — a swipe that
        starts on the media never becomes a channel swipe. */
@@ -3687,6 +3728,7 @@ function wireCarousel(card, it) {
       drag.horiz = true; drag.x = t.clientX; drag.sl = track.scrollLeft; /* v136 lock compensation: no jump */
       dx = 0; /* v179: dx was pre-reset — lock frame jumped a full dx then back */
       track.classList.add("dragging");
+      try { track.setPointerCapture(e.pointerId); } catch {}
     }
     e.preventDefault();
     const now = performance.now();
@@ -3704,22 +3746,29 @@ function wireCarousel(card, it) {
     if (!drag) return;
     if (e && e.pointerId !== drag.id) return;
     /* v179: held still then released must not fling on stale velocity */
-    GestureArbiter.release("carousel", drag.id); const was = drag.horiz, vel = performance.now() - drag.t0 > 80 ? 0 : drag.vel; drag = null;
-    track.classList.remove("dragging");
-    if (!was) return;
+    const { id, horiz, sl, t0: lastMove, vel: speed } = drag;
+    drag = null;
+    GestureArbiter.release("carousel", id);
+    if (!horiz) return;
+    const epoch = ++motionId;
+    const cancelled = e?.type !== "pointerup";
+    const vel = cancelled || performance.now() - lastMove > 80 ? 0 : speed;
     media.dataset.swipedAt = String(Date.now());
-    let idx = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
-    if (Math.abs(vel) > 0.45) idx += vel < 0 ? 1 : -1;
-    idx = Math.max(0, Math.min(slides.length - 1, idx));
+    const width = Math.max(1, track.clientWidth);
+    const idx = mediaDestination(sl, track.scrollLeft, width, slides.length, vel, cancelled);
+    track.classList.add("snapping");
+    track.classList.remove("dragging");
+    if (reducedMotion || !track.isConnected) {
+      track.scrollLeft = idx * width; track.classList.remove("snapping"); return;
+    }
     /* v387 apple-motion snappy, release velocity inherited
        (scrollLeft moves opposite the finger), interruptible. */
     const from = track.scrollLeft, to = idx * track.clientWidth;
     const step = springStepper("snappy", from, to,
       Math.max(-2500, Math.min(2500, -vel * 1000)));
     let last = performance.now(); const t0 = last;
-    track.classList.add("snapping");
     const tick = (now) => {
-      if (drag) { track.classList.remove("snapping"); return; }
+      if (epoch !== motionId || !track.isConnected) return;
       const dt = Math.min(0.032, (now-last)/1000); last = now;
       const {x, v} = step(dt); track.scrollLeft = x;
       if ((Math.abs(x-to)>0.5 || Math.abs(v)>8) && now-t0<900) requestAnimationFrame(tick);
@@ -3729,6 +3778,7 @@ function wireCarousel(card, it) {
   };
   track.addEventListener("pointerup", endDrag, { passive: true });
   track.addEventListener("pointercancel", endDrag, { passive: true });
+  track.addEventListener("lostpointercapture", endDrag, { passive: true });
   track.addEventListener("wheel", () => { pauseUntil = Date.now() + 7000; }, { passive: true });
 }
 function skeletonCard(hint) {
@@ -5051,50 +5101,177 @@ async function applyReadmeLanguage(item, full) {
   return item;
 }
 /* Browser twin of enrich.js extractMediaList (detail direct chain). */
-function extractMediaClient(md, full, branch) {
-  const BAD = /(shields\.io|badge|codecov|travis|circleci|appveyor|sponsor|opencollective|star-history|contrib|avatar|favicon|\.svg([?#]|$)|actions\/workflows|wakatime|hits\.|visitor|profile-counter|readme-typing|skillicons|devicon|deploy-on|open-btn|open-in|button|scarf\.sh|buymeacoffee|ko-fi|patreon|discord\.com\/api\/guilds|pixel|tracking|analytics)/i;
-  const LOGO = /(^|[\/_-])(logo|icon|favicon|avatar|banner|header|cover|og[-_]?image)([\/_.-]|$)/i;
-  const found = []; let m, pos = 0;
-  const mdImg = /!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
-  while ((m = mdImg.exec(md)) && found.length < 40) found.push({ url: m[2], alt: m[1] || "", pos: pos++ });
-  const htmlImg = /<img[^>]+src=["']([^"']+)["'][^>]*>/gi;
-  while ((m = htmlImg.exec(md)) && found.length < 56) {
-    const w = m[0].match(/width=["']?(\d+)(?!%)/i);
-    const h = m[0].match(/height=["']?(\d+)(?!%)/i);
-    if (w && parseInt(w[1], 10) < 240) continue;
-    if (h && parseInt(h[1], 10) <= 80) continue;
-    found.push({ url: m[1], alt: "", w: w ? +w[1] : null, h: h ? +h[1] : null, pos: pos++ });
+// Browser copy of the pool extractor. tests/web-experience.mjs checks parity.
+function extractMediaClient(md, full, branch, readmeFile = "") {
+  const BAD_MEDIA = /(shields\.io|badge|codecov|travis|circleci|appveyor|sponsor|opencollective|star-history|contrib|avatar|favicon|\.svg([?#]|$)|actions\/workflows|wakatime|hits\.|visitor|profile-counter|readme-typing|skillicons|devicon|deploy-on|open-btn|open-in|button|scarf\.sh|buymeacoffee|ko-fi|patreon|discord\.com\/api\/guilds|pixel|tracking|analytics)/i;
+
+  /* v183: encode each path segment separately — a branch like
+     "feature/x" or "fix #1" must stay one logical ref in the raw URL
+     (segment-wise %XX), not break into extra path parts / a fragment. */
+  function encodePathSegments(path) {
+    return String(path || "").split("/").filter(Boolean)
+      .map((s) => encodeURIComponent(s)).join("/");
   }
-  const vid = /<(?:video|source)[^>]+src=["']([^"']+)["'][^>]*>|\[[^\]]*\]\(([^)\s]+\.(?:mp4|webm|mov)(?:\?[^)\s]*)?)\)/gi;
-  while ((m = vid.exec(md)) && found.length < 64) found.push({ url: m[1] || m[2], alt: "", pos: pos++ });
-  const seen = new Set(), scored = [];
-  for (const c of found) {
-    let u = c.url.trim();
-    if (!u || u.startsWith("data:")) continue;
-    if (!/^https?:\/\//i.test(u)) {
-      if (u.startsWith("//")) u = "https:" + u;
-      else u = `https://raw.githubusercontent.com/${full}/${branch}/${u.replace(/^\.\//, "").replace(/^\//, "")}`;
+  function rawRepoUrl(fullName, branch, path) {
+    return `https://raw.githubusercontent.com/${encodePathSegments(fullName)}/` +
+      `${encodePathSegments(branch || "main")}/${encodePathSegments(path)}`;
+  }
+  function resolveMedia(url, fullName, branch) {
+    if (!url) return null;
+    url = url.trim().replace(/^<|>$/g, "").split(/\s+/)[0];
+    if (!url || url.startsWith("data:")) return null;
+    if (/^https?:\/\//i.test(url) || url.startsWith("//")) {
+      /* v192 same host gate as news cleanNewsImg: README media is
+         handed to every visitor's browser; private/credential/
+         odd-port/IP-literal hosts are dropped, not rendered. */
+      let u;
+      try { u = new URL(url.startsWith("//") ? "https:" + url : url); }
+      catch { return null; }
+      const host = u.hostname.toLowerCase().replace(/\.$/, "");
+      if (u.protocol !== "https:" || u.username || u.password ||
+          (u.port && u.port !== "443") || !host.includes(".") ||
+          host === "localhost" || host.endsWith(".localhost") ||
+          host.endsWith(".local") || host.endsWith(".internal") ||
+          host === "metadata.google.internal" ||
+          host === "songsong.win" || host.endsWith(".songsong.win") || /* v200 own domains, same as news gate */
+          /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host) || host.includes(":"))
+        return null;
+      return u.href;
     }
-    if (seen.has(u) || BAD.test(u)) continue;
-    const isVideo = /\.(mp4|webm|mov)(\?|$)/i.test(u);
-    const isGif = /\.gif(\?|$)/i.test(u);
-    const isImg = /\.(png|jpe?g|webp|avif)(\?|$)/i.test(u) || /user-attachments|githubusercontent/i.test(u);
-    if (!isVideo && !isGif && !isImg) continue;
-    const hint = `${c.alt} ${u}`.toLowerCase();
-    const kind = mediaKindOf({ u: hint });
-    const isDemo = kind === "demo", isShot = kind === "shot", isArch = kind === "arch";
-    if (!isVideo && LOGO.test(u)) continue; /* v198 logo incl gif */
-    if (!safeMedia(u)) continue;
-    seen.add(u);
-    let score = isVideo ? 100 : isGif ? 58 : 50; /* v198 align server */
-    if (isDemo) score += 30; if (isShot) score += 22; if (isArch) score += 8;
-    if (c.w >= 800) score += 10;
-    score += Math.max(0, 12 - c.pos);
-    scored.push({ t: isVideo ? "video" : isGif ? "gif" : "img", u,
-      k: kind, _s: score, _p: c.pos });
+    // relative to repo root README
+    const clean = url.replace(/^\.\//, "").replace(/^\//, "");
+    const parts = [];
+    for (const p of clean.split("/")) {
+      if (p === "..") parts.pop();
+      else if (p && p !== ".") parts.push(p);
+    }
+    /* keep query/fragment suffixes on the file part intact-ish: only
+       the repo/branch segments are re-encoded here, file segments keep
+       their original spelling (already-encoded %XX must not double). */
+    return `https://raw.githubusercontent.com/${encodePathSegments(fullName)}/` +
+      `${encodePathSegments(branch || "main")}/${parts.join("/")}`;
   }
-  return scored.sort((a, b) => b._s - a._s || a._p - b._p).slice(0, 8)
-    .map(({ _s, _p, ...r }) => r);
+
+  /* Mine ALL valuable README media, ranked: demo video > demo GIF >
+     big screenshot > architecture diagram > other image. Badges, logos,
+     sponsor walls, avatars and tiny icons are filtered out. Each entry:
+     {t: "video"|"gif"|"img", u: url, k, w?, h?} where k is honest:
+     "demo" only on explicit demo evidence, "shot" only on explicit
+     screenshot evidence, "arch" diagram, otherwise "image" （配图） —
+     never default-label an illustration a screenshot. */
+  function mediaKind(hint) {
+    const h = String(hint || "").toLowerCase();
+    if (/(architecture|diagram|flowchart|pipeline|system[-_ ]?design|架构|流程图|原理图)/.test(h)) return "arch";
+    if (/(^|[\/_.\- ])(demo|preview|showcase|walkthrough)([\/_.\- ]|$)|in action|录屏|演示|效果图|实机/.test(h)) return "demo";
+    if (/(screenshot|screen[-_ ]?shot|screen[-_ ]?capture|screenshots|界面截图|应用截图|软件截图|(^|[\/_.\- ])screenshots?([\/_.\- ]|$)|(^|[\/_.\- ])(ui|dashboard)([\/_.\- ]|$)|界面|截图)/.test(h)) return "shot";
+    return "image";
+  }
+  const LOGO_MEDIA = /(^|[\/_-])(logo|icon|favicon|avatar|banner|header|cover|og[-_]?image|social[-_]?preview)([\/_.-]|$)/i;
+  function extractMediaList(md, fullName, branch, readmeFile) {
+    /* v183: collect in DOCUMENT order (pos = match index), filter
+       first, cap last. The old per-type caps (40 md images, then refs,
+       then html...) let a badge wall at the top exhaust the budget
+       before a demo video further down was even seen, and "earlier"
+       meant per-type order, not where it sits in the README.
+       srcKind records the embedding context: an extension-less
+       user-attachments URL is a video in <video>, an image in <img>,
+       and unknowable as a bare link (must not default to img). */
+    md = String(md || "").replace(/```[\s\S]*?```|<!--[\s\S]*?-->/g, "\n");
+    const found = []; // {url, alt, w, h, pos, srcKind}
+    let m;
+    const mdImg = /!\[([^\]]*)\]\(([^)\s]+(?:\([^)]*\))?[^)\s]*)(?:\s+"[^"]*")?\)/g; /* v181 paren URLs */
+    while ((m = mdImg.exec(md)))
+      found.push({ url: m[2], alt: m[1] || "", pos: m.index, srcKind: "img" });
+    /* v181 reference-style images ![alt][ref] + [ref]: url */
+    const refs = Object.create(null);
+    for (const rm of md.matchAll(/^\s*\[([^\]]+)\]:\s*(\S+)/gm)) refs[rm[1].toLowerCase()] = rm[2];
+    const refImg = /!\[([^\]]*)\]\[([^\]]+)\]/g;
+    while ((m = refImg.exec(md))) {
+      const u = refs[m[2].toLowerCase()];
+      if (u) found.push({ url: u, alt: m[1] || "", pos: m.index, srcKind: "img" });
+    }
+    const attr = (tag, name) => {
+      const m = new RegExp('\\s' + name + '\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\'|([^\\s>]+))', 'i').exec(tag);
+      return (m?.[1] ?? m?.[2] ?? m?.[3] ?? "").replace(/&amp;/gi, "&");
+    };
+    const pixels = (value) => /^\d+(?:px)?$/i.test(value) ? parseInt(value, 10) : null;
+    // A <picture> source is not a video. Only video descendants inherit video context.
+    let video = false;
+    const tags = /<\/?(?:img|video|source)\b[^>]*>/gi;
+    while ((m = tags.exec(md))) {
+      const tag = m[0];
+      if (/^<\/video/i.test(tag)) { video = false; continue; }
+      const image = /^<img/i.test(tag);
+      if (/^<video/i.test(tag)) video = !/\/>$/.test(tag);
+      if (!image && !video && !/^<video/i.test(tag)) continue;
+      const url = attr(tag, "src");
+      if (!url) continue;
+      const w = pixels(attr(tag, "width")), h = pixels(attr(tag, "height"));
+      if ((w !== null && w < 240) || (h !== null && h <= 80)) continue;
+      found.push({url, alt: attr(tag,"alt"), w, h, pos:m.index, srcKind:image ? "img" : "video"});
+    }
+    /* bare links: video extensions, plus extension-less
+       user-attachments assets (GitHub's uploaded-video URLs) — the
+       latter stay srcKind "link" so they are not misread as images */
+    const mdVideo = /\[[^\]]*\]\(([^)\s]+(?:\.(?:mp4|webm|mov)(?:\?[^)\s]*)?|user-attachments\/assets\/[0-9a-f-]{36}))\)/gi;
+    while ((m = mdVideo.exec(md)))
+      found.push({ url: m[1], alt: "", pos: m.index, srcKind: "link" });
+    for (const line of md.matchAll(/^\s*(https:\/\/github\.com\/user-attachments\/assets\/[0-9a-f-]{36})\s*$/gim))
+      found.push({url:line[1], alt:"", pos:line.index, srcKind:"link"});
+    found.sort((a, b) => a.pos - b.pos);
+    found.forEach((c, i) => { c.rank = i; });
+
+    const seen = new Set();
+    const scored = [];
+    for (const c of found) {
+      const relative = !/^(?:[a-z][a-z0-9+.-]*:|\/)/i.test(c.url);
+      const dir = readmeFile.slice(0, readmeFile.lastIndexOf("/") + 1);
+      const u = resolveMedia(relative ? dir + c.url : c.url, fullName, branch);
+      if (!u || seen.has(u) || BAD_MEDIA.test(u)) continue;
+      const extVideo = /\.(mp4|webm|mov)([?#]|$)/i.test(u);
+      const isGif = /\.gif([?#]|$)/i.test(u) && c.srcKind !== "video";
+      /* v183 context decides extension-less assets: <video>/bare-link
+         user-attachments = video, <img>/md-image = image; a bare
+         githubusercontent URL with no extension and no img context
+         is unknown and dropped, never guessed as an image. */
+      const isVideo = extVideo || c.srcKind === "video" ||
+        (c.srcKind === "link" && /user-attachments\/assets\//i.test(u));
+      const isImg = !isVideo && !isGif &&
+        (/\.(png|jpe?g|webp|avif)(\?|$)/i.test(u) ||
+          (c.srcKind === "img" && /user-attachments|githubusercontent/i.test(u)));
+      if (!isVideo && !isGif && !isImg) continue;
+      const hint = `${c.alt} ${u}`.toLowerCase();
+      const kind = mediaKind(hint);
+      const isDemo = kind === "demo", isShot = kind === "shot", isArch = kind === "arch";
+      if (!isVideo && LOGO_MEDIA.test(u)) continue; /* v198 logo is logo even when alt says screenshot */
+      if (c.w && c.h && (c.w / c.h > 4 || c.w / c.h < 0.25)) continue; // banner strip
+      /* v183 gif gate: a small/unknown gif (spinner, reaction, badge
+         animation) must not outrank a real screenshot. Explicit demo/
+         shot gifs and large gifs keep the high tier; the rest need
+         demo/shot evidence or width >= 480 to enter at all when the
+         README also offers stills — handled by demotion below. */
+      if (isGif && c.w && c.w < 240) continue;
+      seen.add(u);
+      let score = isVideo ? 100
+        : isGif ? (isDemo || isShot || (c.w && c.w >= 480) ? 90 : 58)
+        : 50;
+      if (isDemo) score += 30;
+      if (isShot) score += 22;
+      if (isArch) score += 8;
+      if (c.w && c.w >= 800) score += 10;
+      else if (c.w && c.w >= 480) score += 5;
+      score += Math.max(0, 12 - c.rank); // earlier in README = more central
+      scored.push({
+        t: isVideo ? "video" : isGif ? "gif" : "img",
+        u, k: kind,
+        ...(c.w ? { w: c.w } : {}), ...(c.h ? { h: c.h } : {}),
+        _s: score, _p: c.pos,
+      });
+    }
+    scored.sort((a, b) => b._s - a._s || a._p - b._p);
+    return scored.slice(0, 8).map(({ _s, _p, ...rest }) => rest); /* cap after filtering */
+  }
+  return extractMediaList(md, full, branch, readmeFile).filter(x => safeMedia(x.u));
 }
 const detailCache = new Map();
 const detailCacheKey = (full) => `${full}|${LANG}|${readmePreferredLang()}`; /* v155 no cross-language cache */
@@ -5200,27 +5377,32 @@ const FEED_URLS = [
 ];
 let feedPool = null;       // {generated_at, items, byName}
 let v1PendingItems = [];   // v360 Feed v1 arrivals waiting for the unread area
-/* v359 pool self-heal: tab left open across hourly builds must
-   not pin a stale pool; >90min old + visible -> silent refresh
-   (v394: unhanded tail only, never a whole-feed reload jump). */
-setInterval(() => { if (feedPool && !document.hidden &&
-  Date.now() - Date.parse(feedPool.generated_at) > 90 * 60000)
-  silentPoolRefresh().catch(() => {}); }, 10 * 60000);
-let feedPoolPromise = null, feedPoolForceQueued = false;
+// The v1 sync loop handles live deltas. Revalidate the static base separately
+// after a missed build, including a long sleep or a network reconnect.
+let lastPoolCheck = -Infinity;
+function checkPoolAge() {
+  if (!feedPool || document.hidden || navigator.onLine === false ||
+      currentView !== "home" || feedMode !== "home" || sheetOpen ||
+      feedBusy() || loadByChannel.has(channel) || feedPoolPromise) return;
+  const now = Date.now();
+  if (now - lastPoolCheck < 60000 || now - Date.parse(feedPool.generated_at) < 20 * 60000) return;
+  lastPoolCheck = now;
+  silentPoolRefresh().catch(() => {});
+}
+setInterval(checkPoolAge, 5 * 60000);
+document.addEventListener("visibilitychange", checkPoolAge);
+addEventListener("online", checkPoolAge);
+let feedPoolPromise = null, forcedPool = null, fetchingFresh = false;
 async function loadFeedPool(force = false) {
   if (feedPool && !force) return feedPool;
-  /* v198 force during a plain load queues a real refresh after it
-     instead of silently returning the in-flight promise. */
   if (feedPoolPromise) {
-    if (!force) return feedPoolPromise;
-    if (!feedPoolForceQueued) {
-      feedPoolForceQueued = true;
-      feedPoolPromise.catch(() => {}).then(() => {
-        feedPoolForceQueued = false; loadFeedPool(true).catch(() => {});
-      });
-    }
-    return feedPoolPromise;
+    if (!force || fetchingFresh) return feedPoolPromise;
+    // Join one real revalidation behind initial cache hydration.
+    if (!forcedPool) forcedPool = feedPoolPromise.catch(() => null)
+      .then(() => loadFeedPool(true)).finally(() => { forcedPool = null; });
+    return forcedPool;
   }
+  fetchingFresh = force;
   feedPoolPromise = (async () => {
     /* v183 sequential sources: raw first (hourly pool, usually
        freshest); the ~600KB site copy is downloaded ONLY when raw
@@ -5272,6 +5454,9 @@ async function loadFeedPool(force = false) {
       return validateFeed(await res.json());
     };
     const applyPool = (data, feedLine) => {
+      // A slower cache or an old raw upgrade must not roll back the winner.
+      if (feedPool && Date.parse(data.generated_at) < Date.parse(feedPool.generated_at))
+        return feedPool;
       /* auditB P0-1: winning line decides trust — third-party
          mirror pools render downgraded (sanitizePoolItem strips
          install/deploy/homepage); own/GitHub lines keep fields.
@@ -5349,7 +5534,7 @@ async function loadFeedPool(force = false) {
        raw pool between deploys; if >90min old, fetch raw behind the
        already-rendered first screen and swap the pool for the next
        channel/refresh. Never blocks, never throws. */
-    if (Date.now() - Date.parse(data.generated_at) > 90 * 60000) { /* v257 any age upgrades */
+    if (feedLine !== "feed-raw" && Date.now() - Date.parse(data.generated_at) > 20 * 60000) {
       fetchFeed(FEED_URLS[2]).then((raw) => {
         if (Date.parse(raw.generated_at) > Date.parse(pool.generated_at))
           applyPool(raw);
@@ -5358,7 +5543,7 @@ async function loadFeedPool(force = false) {
     return pool;
   })();
   try { return await feedPoolPromise; }
-  finally { feedPoolPromise = null; }
+  finally { feedPoolPromise = null; fetchingFresh = false; }
 }
 function hashNum(str) {
   let h = 2166136261;
@@ -6027,6 +6212,8 @@ async function loadFeed(reset, opts = {}) {
   const chan = channel;
   const st = queueState(chan);
   const keepCards = !!(opts.keep && feedEl.querySelector(".card[data-full]"));
+  const previousNames = reset && opts.refreshReceipt === "always"
+    ? new Set([...feedEl.querySelectorAll(".card[data-full]")].map(c => c.dataset.full)) : null;
   /* v394 channel switch is a pointer switch: a channel with handed
      items restores instantly from its own queue, even while another
      channel is still loading in the background. */
@@ -6291,7 +6478,10 @@ async function loadFeed(reset, opts = {}) {
          The v300 legacy fresh/live chain remains as a fallback when v1 is
          unavailable. */
       let v1Mode = false, v1New = [], v1Failed = false, v1Disc = [], v1DiscFailed = false;
-      if (reset && opts.refreshReceipt && window.GitGitFeedV1) {
+      // Navigation reads the warm queue. Only an explicit pull or re-tap
+      // should wait for the delta followed by live discovery.
+      const manual = reset && opts.refreshReceipt === "always";
+      if (manual && window.GitGitFeedV1) {
         const knownIds = new Set((feedPool?.items || []).map((it) => String(it.id)));
         const vr = await window.GitGitFeedV1.refreshNow({ timeoutMs: 5000, knownIds });
         if (bailIfStale()) return;
@@ -6306,7 +6496,7 @@ async function loadFeed(reset, opts = {}) {
                fill the rest of the batch from the next discovery page. */
             const deltaN = v1FilterForChannel(v1New, chan).slice(0, NEW_DRAIN_MAX).length;
             const need = Math.max(0, NEW_DRAIN_MAX - deltaN);
-            if (need > 0) {
+            if (need > 0 && auth.user) {
               /* v367 internet mode: pull live from GitHub on every refresh;
                  never replay a preloaded corpus as the refresh result. */
               const dr = await livePullBatch(chan, need, 4800, { proxyFirst: netRoutePref() === "cn" });
@@ -6315,15 +6505,13 @@ async function loadFeed(reset, opts = {}) {
                 v1Disc = dr.items;
                 v1MergeIntoPool(v1Disc);
               }
-              if (!dr || !dr.ok || !(dr.items && dr.items.length)) {
+              if (!dr || (!dr.ok && dr.error !== "empty")) {
                 v1DiscFailed = true;
                 if (dr && dr.rateLimited) { liveRateLimited = true; liveRetryAfter = dr.retryAfterSec || 30; }
               }
             }
           }
-        } else {
-          supplementFailed = true; /* fall through to the legacy supplement */
-        }
+        } // Unsupported v1 delegates the result to the legacy request.
       }
       if (v1Mode) {
         const loadedNews = newsP ? await raceMs(newsP, 900, []) : [];
@@ -6371,19 +6559,20 @@ async function loadFeed(reset, opts = {}) {
           }
         }
       } else {
-        let liveConsumed = false, liveTimedOut = false;
+        let liveConsumed = false, liveTimedOut = false, liveFailed = false;
         const liveRawP = (reset &&
           ["recommend", "today", "new"].includes(chan) &&
           (auth.user || opts.refreshReceipt))
           ? (async () => {
               const res = await fetchTimeout(
                 auth.user ? "/api/live-feed" : "/api/fresh", {}, 6000);
-              if (!res.ok) return [];
+              if (!res.ok) throw new Error("live feed unavailable");
               const data = await res.json();
-              const all = (data.items || []).map(borrowFromPool);
+              if (!Array.isArray(data.items)) throw new Error("invalid live feed");
+              const all = data.items.map(borrowFromPool);
               return auth.user ? all
                 : all.filter((it) => !feedPool?.byName.has(it.full_name));
-            })().catch(() => [])
+            })().catch(() => { liveFailed = true; return []; })
           : Promise.resolve([]);
         liveRawP.then((all) => {
           if (!liveConsumed && all.length) queueNewItems(all);
@@ -6391,20 +6580,19 @@ async function loadFeed(reset, opts = {}) {
         /* v394 only a manual refresh (old cards held) waits on
            supplements; first paint / channel switch renders the
            pool batch and late arrivals queue silently. */
-        const liveBudget = opts.refreshReceipt === "always" ? 4500
-          : opts.refreshReceipt ? 2500 : 0;
+        const liveBudget = manual ? 4500 : 0;
         const liveP = Promise.race([
           liveRawP.then((all) => { if (all.length) liveConsumed = true; return all; }),
           new Promise((r) => setTimeout(() => { liveTimedOut = true; r([]); }, liveBudget)),
         ]);
         let liveAll, loadedNews;
         [liveAll, loadedNews] = await Promise.all([
-          liveP, newsP ? raceMs(newsP, opts.refreshReceipt ? 900 : 0, [])
+          liveP, newsP ? raceMs(newsP, manual ? 900 : 0, [])
             : Promise.resolve([])]);
         if (bailIfStale()) return;
         if (opts.refreshReceipt && liveAll.length)
           queueNewItems(liveAll); /* head via drain, no 1:3 mix */
-        else if (opts.refreshReceipt && liveTimedOut) {
+        else if (manual && (liveTimedOut || liveFailed)) {
           supplementFailed = true;
         } else {
           const live = liveAll.filter((it) =>
@@ -6465,6 +6653,13 @@ async function loadFeed(reset, opts = {}) {
       if (!items.length && reset) throw new Error("pool exhausted");
     }
     if (bailIfStale(items, hasMore)) return;
+    if (supplementFailed && keepCards && opts.refreshReceipt === "always" && !liveRateLimited) {
+      // Preserve the currently readable batch on an actual transport failure.
+      // PTR owns its own error receipt. A re-tap needs one here.
+      const failure = new Error("manual refresh unavailable");
+      if (refreshLoaderCount) failure.userMessage = T.refreshFail;
+      throw failure;
+    }
     /* v302 refresh drain: silent arrivals head the refreshed
        batch directly (Douyin calibre), counted for the receipt
        shown only after this render lands. */
@@ -6520,7 +6715,11 @@ async function loadFeed(reset, opts = {}) {
           else toast(T.refreshFail);
         }
       } else {
-        showRefreshNotice(drainedNew + v1HeadCount, opts.refreshReceipt);
+        const newCount = previousNames
+          ? new Set(items.filter(it => it.full_name && !previousNames.has(it.full_name) &&
+              !seen.has(it.full_name) && it.kind !== "news").map(it => it.full_name)).size
+          : drainedNew + v1HeadCount;
+        showRefreshNotice(newCount, opts.refreshReceipt);
       }
     }
   } catch (e) {
@@ -7724,7 +7923,7 @@ function mdInline(t, detail) {
            .replace(/&lt;br\s*\/?&gt;/gi, "<br>");
   /* v154 GitHub autolinks: emoji, mentions, issues, commits, video */
   out = out.replace(/:([a-z0-9_+-]+):/gi, (m, name) => MD_EMOJI[name.toLowerCase()] || m);
-  out = out.replace(/(^|[\s(])((?:https?:\/\/[^\s<]+?\.(?:mp4|webm|mov)(?:\?[^\s<]*)?))/gi,
+  out = out.replace(/(^|[\s(])((?:https?:\/\/[^\s<]+?\.(?:mp4|webm|mov)(?:\?[^\s<]*)?|https:\/\/github\.com\/user-attachments\/assets\/[a-f0-9-]{36}))/gi,
     (m, pre, url) => { const safeSrc = mediaSrc(url.replace(/[.,;:!?]+$/, ""));
       return safeSrc ? `${pre}${seal(`<video class="md-video" src="${esc(safeSrc)}" controls preload="metadata" playsinline></video>`)}` : m; });
   out = out.replace(/(^|[\s(])([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)#(\d+)\b/g,
@@ -7885,7 +8084,7 @@ function renderMarkdown(md, detail, nested = false) {
       const tag=(joined.match(/<video\b[^>]*>/i)||[""])[0];
       const src=mdAttr(tag,"src")||mdAttr((joined.match(/<source\b[^>]*>/i)||[""])[0],"src");
       const poster=mdAttr(tag,"poster");
-      const safe=mediaSrc(readmeResolve(src,detail));
+      const safe=src && safeMedia(readmeResolve(src,detail)) ? mediaSrc(readmeResolve(src,detail)) : "";
       const posterAttr=poster?' poster="'+esc(mediaSrc(readmeResolve(poster,detail)))+'"':""; // README video poster (v39 guard is carousel-only)
       if (safe) html.push(`<video class="md-video" src="${esc(safe)}"${posterAttr} controls preload="metadata" playsinline></video>`);
       continue; }
@@ -8737,7 +8936,10 @@ function renderChannels() {
          in the same gesture, so it stopped following the finger. */
       if (document.body.classList.contains("pager-active")) return;
       if (indRaf) return;
-      indRaf = requestAnimationFrame(() => { indRaf = 0; moveChipIndicator(nav, false); });
+      indRaf = requestAnimationFrame(() => {
+        indRaf = 0;
+        if (!document.body.classList.contains("pager-active")) moveChipIndicator(nav, false);
+      });
     }, { passive: true });
     addEventListener("resize", () => moveChipIndicator(nav, false));
     addEventListener("orientationchange", () =>
@@ -8746,45 +8948,49 @@ function renderChannels() {
   requestAnimationFrame(fitChannels);
   document.fonts?.ready.then(fitChannels);
   nav.querySelectorAll(".chip").forEach((chip) => {
-    chip.addEventListener("click", () => {
-      /* v391 tab-strip swipe switches channel; its trailing
-         click must not also tap-switch/refresh */
-      if (performance.now() - (window.__chanSwipedAt || 0) < 350) return;
-      if (chip.dataset.channel === channel && feedMode === "home" && currentView === "home") {
-        /* v302 Douyin calibre: tap the active channel = refresh.
-           Silent arrivals drain to the head, receipt after render. */
-        freshSeed();
-        showRefreshLoader();
-        Promise.resolve(loadFeed(true, { keep: true, refreshReceipt: "always" }))
-          .catch(() => {}).finally(hideRefreshLoader);
-        return;
-      }
-      /* v394 pointer switch: snapshot the channel being left into
-         its own queue, keep the seed, restore the target channel
-         at its own position instead of rebuilding it from zero. */
-      if (feedMode === "home") snapshotChannel(channel);
-      channel = chip.dataset.channel;
-      channelQueues.switchTo(channel);
-      feedMode = "home";
-      topicGen++; /* v190 channel switch is navigation: late topic must not hijack */
-      bumpAuthIntent(); /* v183 */
-      showView("home");
-      pushRoute("/");
-      nav.querySelectorAll(".chip").forEach((c) => {
-        const on = c.dataset.channel === channel;
-        c.classList.toggle("active", on);
-        c.setAttribute("aria-pressed", String(on)); /* v183 */
-      });
-      moveChipIndicator(nav);
-      chanHint();
-      const sl = nav.scrollLeft, vw = nav.clientWidth;
-      const fullyVisible = chip.offsetLeft >= sl + 6 && chip.offsetLeft + chip.offsetWidth <= sl + vw - 60;
-      if (!fullyVisible) nav.scrollTo({
-        left: Math.max(0, chip.offsetLeft + chip.offsetWidth + 60 - vw),
-        behavior: reducedMotion ? "auto" : "smooth" });
-      loadFeed(true, { restore: true, refreshReceipt: "newOnly" }); /* v302+v394 */
+    chip.addEventListener("click", (e) => {
+      // Suppress only the compatibility click after a real drag.
+      if (e.detail && window.__chanSwipedAt != null &&
+          performance.now() - window.__chanSwipedAt < 350) return;
+      selectFeedChannel(nav, chip, false);
     });
   });
+}
+function selectFeedChannel(nav, chip, fromSwipe) {
+  if (chip.dataset.channel === channel && feedMode === "home" && currentView === "home") {
+    /* v302 Douyin calibre: tap the active channel = refresh.
+       Silent arrivals drain to the head, receipt after render. */
+    freshSeed();
+    showRefreshLoader();
+    Promise.resolve(loadFeed(true, { keep: true, refreshReceipt: "always" }))
+      .catch(() => {}).finally(hideRefreshLoader);
+    return;
+  }
+  /* v394 pointer switch: snapshot the channel being left into
+     its own queue, keep the seed, restore the target channel
+     at its own position instead of rebuilding it from zero. */
+  hideRefreshNotice();
+  if (feedMode === "home") snapshotChannel(channel);
+  channel = chip.dataset.channel;
+  channelQueues.switchTo(channel);
+  feedMode = "home";
+  topicGen++; /* v190 channel switch is navigation: late topic must not hijack */
+  bumpAuthIntent(); /* v183 */
+  showView("home");
+  pushRoute("/");
+  nav.querySelectorAll(".chip").forEach((c) => {
+    const on = c.dataset.channel === channel;
+    c.classList.toggle("active", on);
+    c.setAttribute("aria-pressed", String(on)); /* v183 */
+  });
+  moveChipIndicator(nav, !fromSwipe);
+  chanHint();
+  const sl = nav.scrollLeft, vw = nav.clientWidth;
+  const fullyVisible = chip.offsetLeft >= sl + 6 && chip.offsetLeft + chip.offsetWidth <= sl + vw - 60;
+  if (!fullyVisible && !fromSwipe) nav.scrollTo({
+    left: Math.max(0, chip.offsetLeft + chip.offsetWidth + 60 - vw),
+    behavior: reducedMotion ? "auto" : "smooth" });
+  loadFeed(true, { restore: true, refreshReceipt: "newOnly" }); /* v302+v394 */
 }
 /* v308 whole-page pager (维护者真机: 手势体系有但画面没跟上, 只有
    部分元素在动): the WHOLE page follows the finger as one sheet —
@@ -8830,7 +9036,7 @@ function renderChannels() {
     }
     if (next === "news") return newsCache?.[0] || null;
     if (["following", "gitcode"].includes(next) || !feedPool) return null;
-    const key = next + ":" + sessionSeed;
+    const key = next + ":" + sessionSeed + ":" + feedPool.generated_at;
     if (!headCache.has(key)) {
       if (headCache.size > 24) headCache.clear();
       headCache.set(key,
@@ -8875,10 +9081,10 @@ function renderChannels() {
     el.appendChild(feed);
     return { el, item, key: previewKey(next) };
   };
-  const previewKey = (next) => next + ":" + sessionSeed + ":" +
+  const previewKey = (next) => next + ":" + sessionSeed + ":" + (feedPool?.generated_at || "") + ":" +
     (channelQueues.peek(next)?.anchor || "");
   const prewarm = () => {
-    if (tracking || committing || feedMode !== "home") return;
+    if (tracking || settling || committing || document.hidden || feedMode !== "home") return;
     for (const dir of [-1, 1]) {
       const next = neighbour(dir);
       if (!next) continue;
@@ -8903,7 +9109,7 @@ function renderChannels() {
     if (previewFor === next && preview) return preview;
     dropPreview();
     let hit = previewCache.get(next);
-    if (!hit) { hit = buildPreview(next); previewCache.set(next, hit); }
+    if (!hit || hit.key !== previewKey(next)) { hit = buildPreview(next); previewCache.set(next, hit); }
     preview = hit.el; previewFor = next; previewItem = hit.item;
     document.body.appendChild(preview);
     return preview;
@@ -9044,7 +9250,7 @@ function renderChannels() {
     schedulePrewarm();
   };
   document.addEventListener("pointerdown", (e) => {
-    if (e.pointerType === "mouse" || tracking) return;
+    if (e.pointerType === "mouse" || e.isPrimary === false || tracking) return;
     if (feedMode !== "home") return;
     if (sheetOpen || sheetState !== "closed") return;
     const x = e.clientX, edge = x < 28 || x > innerWidth - 28;
@@ -9057,7 +9263,7 @@ function renderChannels() {
        (offset already moving) still belongs to the pager. */
     const inTabs = !!e.target.closest("#channels");
     mediaOrigin = !inTabs && !!e.target.closest(".media");
-    if (mediaOrigin && Math.abs(offset) <= 2) return;
+    if (mediaOrigin || (settling && Math.abs(offset) <= 2)) return;
     if (!edge && !inTabs && e.target.closest(".topic-row, .rail-actions, button, a, input, textarea, select, #sheet, [data-no-swipe]")) return;
     if (GestureArbiter.owner && GestureArbiter.owner !== "ptr") return;
     settleAnim++; settling = false; /* grab mid-settle: offset+velocity carry over */
@@ -9080,7 +9286,7 @@ function renderChannels() {
     samples = [{ x, t: performance.now() }];
     tracking = true; horizontal = Math.abs(offset) > 2;
     begun = false;
-    cacheGeo();
+    if (horizontal) cacheGeo();
     /* v391 tentative until horizontal lock: beginning the
        motion machine on every touch froze carousel advance
        and deferred loads even for image swipes and vertical
@@ -9099,7 +9305,8 @@ function renderChannels() {
   }, { passive: true });
   document.addEventListener("pointermove", (e) => {
     if (!tracking || e.pointerId !== chanId) return;
-    const evs = e.getCoalescedEvents?.() || [e];
+    const batch = e.getCoalescedEvents?.();
+    const evs = batch?.length ? batch : [e];
     for (const ev of evs)
       samples.push({ x: ev.clientX, t: ev.timeStamp || performance.now() });
     while (samples.length > 2 &&
@@ -9112,8 +9319,7 @@ function renderChannels() {
       if (GestureArbiter.owner && GestureArbiter.owner !== "ptr" &&
           GestureArbiter.owner !== "channel") { tracking = false; return; }
       const lock = GestureArbiter.lock(mx, my);
-      if (lock === "y" && Math.abs(my) > 24 &&
-          Math.abs(my) > Math.abs(mx) * 1.5) {
+      if (lock === "y") {
         tracking = false; if (begun) cleanup(); return;
       }
       if (lock === "x" && Math.abs(mx) > 8) {
@@ -9121,6 +9327,7 @@ function renderChannels() {
           tracking = false; if (begun) cleanup(); return;
         }
         horizontal = true; lockX = e.clientX; baseOffset = offset;
+        cacheGeo();
         if (!begun) {
           begun = true;
           MotionState.begin("channel");
@@ -9161,7 +9368,7 @@ function renderChannels() {
     const dir = offset < 0 ? 1 : -1;
     const next = neighbour(dir);
     const projected = offset + vel * 0.16;
-    const commit = next && (Math.abs(projected) > W() / 4 ||
+    const commit = next && Math.abs(offset) > 2 && (projected * -dir > W() / 4 ||
       (Math.abs(vel) > 350 && Math.sign(vel) === Math.sign(offset) &&
        Math.abs(offset) > 16));
     if (!commit) { settle(0, vel, cleanup); return; }
@@ -9181,8 +9388,14 @@ function renderChannels() {
       window.__pagerHeadItem = item || null;
       if (currentView !== "home") showView("home");
       cleanup(true);
-      document.querySelector(
-        `#channels .chip[data-channel="${next}"]`)?.click();
+      const nav = $("#channels");
+      const chip = nav?.querySelector(`.chip[data-channel="${next}"]`);
+      if (!chip) {
+        committing = false; window.__pagerLoading = false;
+        window.__pagerHeadItem = null;
+        MotionState.finish(false); dropPreview(); return;
+      }
+      selectFeedChannel(nav, chip, true);
       previewCache.delete(next);
       const gen = ++commitGen;
       if (!pv) { committing = false; window.__pagerLoading = false;
@@ -9224,12 +9437,15 @@ function renderChannels() {
     { passive: true });
   window.__cancelChannelPager = () => {
     tracking = false; horizontal = false; committing = false;
+    if (chanId != null) GestureArbiter.release("channel", chanId);
+    chanId = null;
     settling = false; commitGen++; window.__pagerLoading = false;
     window.__pagerHeadItem = null;
     cleanup();
   };
   const sweep = () => {
-    if (!tracking && !committing && !settling) cleanup();
+    if (tracking) end(true);
+    else if (!committing && !settling && offset !== 0) cleanup();
   };
   setInterval(() => {
     /* watchdog: only a settle stuck past its 900ms cap (plus
@@ -12960,7 +13176,7 @@ function renderNotifList() {
 /* #28: boot routes synchronously (cold /settings, pending
    notifications) into showView -> hideRefreshNotice, which reads
    these timers; they must initialize before boot runs, not after. */
-let refreshNoticeTimer = null, refreshNoticeHideTimer = null;
+
 (async function boot() {
   let pending = readPending();
   /* Claim write intents synchronously, before auth/feed waits:
@@ -13602,7 +13818,9 @@ function drainNewQueue(chan, batch) {
    untouched — no flash, no jump, no repeat. Failure keeps the old
    queue exactly as it was. */
 async function silentPoolRefresh() {
+  const requested = channel;
   const pool = await loadFeedPool(true).catch(() => null);
+  if (channel !== requested || feedBusy() || document.hidden || sheetOpen) return;
   if (!pool || feedMode !== "home" || currentView !== "home") return;
   const chan = channel;
   if (["news", "following", "gitcode"].includes(chan)) return;
@@ -13634,12 +13852,7 @@ function hideRefreshLoader() {
   }
 }
 function hideRefreshNotice() {
-  /* v308: a feed receipt belongs to the home feed only. Leaving
-     for History/any secondary page kills it instantly — it must
-     never ride along and overlap that page's header/tabs. */
-  clearTimeout(refreshNoticeTimer); clearTimeout(refreshNoticeHideTimer);
-  const el = $("#refreshNotice");
-  if (el) { el.classList.remove("show"); el.hidden = true; }
+  dismissNotice($("#refreshNotice"));
 }
 function showRefreshNotice(count, mode) {
   /* v302 receipt AFTER refresh renders, never during browsing.
@@ -13656,23 +13869,18 @@ function showRefreshNotice(count, mode) {
      PTR settling ring + receipt pill overlapped as ghost. */
   refreshLoaderCount = 0; hideRefreshLoader();
   MotionState.releaseIndicator("ptr");
-  const t = $("#toast");
-  if (t && !t.hidden) { t.classList.remove("show"); t.hidden = true; }
-  el.querySelector(".refresh-notice-text").textContent = count > 0
-    ? (LANG === "zh" ? `为你更新了 ${count} 个新项目`
-       : `${count} new project${count === 1 ? "" : "s"} for you`)
-    : (LANG === "zh" ? "这次没拉到新项目，再刷一次" : "Nothing new this pull — pull again");
-  el.hidden = false;
-  requestAnimationFrame(() => el.classList.add("show"));
-  clearTimeout(refreshNoticeTimer); clearTimeout(refreshNoticeHideTimer);
-  refreshNoticeTimer = setTimeout(() => {
-    el.classList.remove("show");
-    refreshNoticeHideTimer = setTimeout(() => { el.hidden = true; }, 300);
-  }, 2200);
+  // Automatic receipts never overwrite an action result.
+  if (noticeActive && noticeActive !== el && mode === "newOnly") return;
+  const msg = channel === "news" ? (LANG === "zh" ? "资讯已刷新" : "News refreshed") : count > 0
+    ? (LANG === "zh" ? `新增 ${count} 个项目` : `${count} new project${count === 1 ? "" : "s"}`)
+    : (LANG === "zh" ? "暂时没有新项目" : "No new projects yet");
+  el.querySelector(".refresh-notice-ic").hidden = count <= 0;
+  presentNotice(el, el.querySelector(".refresh-notice-text"), msg, 2400);
 }
 let realtimeBusy = false;
 async function realtimeTick() {
-  if (window.GitGitFeedV1) return; /* v360: Feed v1 sync owns realtime */
+  if (window.GitGitFeedV1 && window.GitGitFeedV1.getState()?.supported !== false) return;
+  if (feedBusy() || sheetOpen || currentView !== "home") return;
   if (realtimeBusy || document.hidden || !navigator.onLine ||
       weakNet() || feedMode !== "home") return;
   realtimeBusy = true;
