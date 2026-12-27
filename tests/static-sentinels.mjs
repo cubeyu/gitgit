@@ -69,5 +69,17 @@ check("spin keyframes", /@keyframes spin/.test(css));
 // 4 Firefox 空转: springs have hard time caps
 check("springAnimate cap", /springAnimate\._t0 < 2500/.test(app));
 check("springSheetTo cap", /springSheetTo\._t0/.test(app) || /2500/.test(app.slice(app.indexOf("springSheetTo"), app.indexOf("springSheetTo") + 2000)));
+// 5 robots policy: every named Anthropic identifier in AGENTS.md is
+// disallowed, and the wildcard group stays allowed for everyone else.
+const robots = readFileSync(new URL("../site/robots.txt", import.meta.url), "utf8");
+const groups = new Map();
+for (const block of robots.split(/\n\s*\n/)) {
+  const agent = block.match(/^User-agent:\s*(\S+)\s*$/m)?.[1];
+  if (agent) groups.set(agent, block);
+}
+for (const agent of ["ClaudeBot", "Claude-SearchBot", "Claude-User", "Claude-Agent", "Claude-Web", "anthropic-ai", "Claude-Code"]) {
+  check(`robots disallows ${agent}`, /^Disallow:\s*\/\s*$/m.test(groups.get(agent) || ""));
+}
+check("robots allows other crawlers", /^Allow:\s*\/\s*$/m.test(groups.get("*") || ""));
 console.log(fail ? `static-sentinels: ${fail} FAIL` : "static-sentinels: all PASS");
 process.exit(fail ? 1 : 0);
