@@ -402,6 +402,7 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
     ghProxy.includes("x-ratelimit-remaining"));
 }
 
+check("v399 fallback whole-line budget", css.includes(".slide-fallback > * { flex: none; }") && css.includes("@container (max-height: 210px)") && css.includes(".slide-fallback .fb-lang { display: none; }"));
 console.log(`guards: ${total - fails}/${total} PASS`);
 process.exit(fails ? 1 : 0);
 
@@ -409,3 +410,4 @@ process.exit(fails ? 1 : 0);
 check("no live/fresh source label on cards", !app.includes("live_new: T.srcLiveNew"));
 check("card media lazy enrich present", app.includes("function enrichCardMedia") && app.includes("extractMediaClient(got.md"));
 check("topbar avatar = search 40px", css.includes(".topbar-shell #authBtn img,.topbar-shell #authBtn .avatar-fallback{\n    width:40px;height:40px"));
+

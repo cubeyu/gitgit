@@ -8584,3 +8584,33 @@ body:not(.is-android) #apkTopBtn{display:none!important}
    immediately, media fills in after. */
 #feed>.card:first-of-type,#feed>.card.settled{content-visibility:visible}
 /* v392 login direct-first: primary GitHub button, code fallback on timeout. */
+
+/* v399 #95 media fallback whole-line height budget: children never
+   flex-shrink (shrink + overflow sliced glyphs in half on short
+   stages); short tiers shrink type, clamp whole lines, then yield
+   whole blocks in priority order lang -> hook -> owner. */
+.slide-fallback > * { flex: none; }
+@container (max-height: 340px) {
+  .slide-fallback { gap: var(--sp-8); padding: var(--sp-16) var(--sp-20); }
+  .slide-fallback .fb-owner, .slide-fallback .fb-lang { font-size: var(--fs-13-5); line-height: var(--lh-1-4); }
+  .slide-fallback .fb-name { font-size: clamp(24px, 6.4cqw, 30px); line-height: var(--lh-1-15); }
+  .slide-fallback .fb-hook { font-size: var(--fs-15); line-height: var(--lh-1-45); -webkit-line-clamp: 2; }
+}
+@container (max-height: 260px) {
+  .slide-fallback { gap: var(--sp-6); padding: var(--sp-12) var(--sp-16); }
+  .slide-fallback .fb-name { font-size: clamp(22px, 5.8cqw, 26px); }
+  .slide-fallback .fb-hook { font-size: var(--fs-14); }
+}
+@container (max-height: 210px) {
+  .slide-fallback .fb-hook { -webkit-line-clamp: 1; }
+}
+@container (max-height: 180px) {
+  .slide-fallback .fb-lang { display: none; }
+}
+@container (max-height: 150px) {
+  .slide-fallback .fb-hook { display: none; }
+}
+@container (max-height: 120px) {
+  .slide-fallback .fb-owner { display: none; }
+  .slide-fallback .fb-name { -webkit-line-clamp: 1; }
+}
