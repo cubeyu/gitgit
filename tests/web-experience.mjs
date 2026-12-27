@@ -96,16 +96,25 @@ const context={
 runInNewContext(part("const GestureArbiter =", "const sheetEl =")+
   part("function selectFeedChannel(", '$("#searchBtn")?.addEventListener'),context);
 const swipe=(zone,cancel=false)=>{
-  const target={closest:q=>q===zone};
+  // zone: "#channels", or a slide count for a .media origin
+  // (2+ multi-slide carousel, 1 single image, 0 news cover).
+  const media=typeof zone==="number"
+    ? {querySelectorAll:()=>Array.from({length:zone})} : null;
+  const target={closest:q=>q==="#channels" ? zone==="#channels"
+    : q===".media" ? media : null};
   for(const [type,x] of [["pointerdown",320],["pointermove",297],["pointermove",80],
       [cancel?"pointercancel":"pointerup",80]])
     handlers[type]({pointerType:"touch",pointerId:1,clientX:x,clientY:200,target,
       timeStamp:350-x,getCoalescedEvents:()=>[],preventDefault(){}});
 };
-swipe(".media"); swipe("#channels",true);
-assert.deepEqual(switches,[]);
+swipe(2); swipe("#channels",true);
+assert.deepEqual(switches,[],"multi-slide media must not switch channel");
 swipe("#channels");
 assert.deepEqual(switches,["ai"]);
+context.channel="recommend"; swipe(1);
+assert.deepEqual(switches,["ai","ai"],"single image must switch channel");
+context.channel="recommend"; swipe(0);
+assert.deepEqual(switches,["ai","ai","ai"],"news cover must switch channel");
 assert.equal(context.window.__gesture.owner,null);
 assert.equal(feed.style.transform,"");
 console.log("Media isolation, cancelled gesture and instant tab commit PASS");

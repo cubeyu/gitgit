@@ -3697,15 +3697,17 @@ function wireCarousel(card, it) {
   /* v127 manual carousel drag (维护者: 图片滑不动): native h-scroll was */
   let drag = null;
   track.addEventListener("pointerdown", (e) => {
+    /* Single-slide media has nothing to switch: never claim the
+       touch, the channel pager owns horizontal swipes there. */
+    if (slides.length <= 1) return;
     if (drag || e.pointerType === "mouse" || e.isPrimary === false ||
         MotionState.owner === "channel") return;
     motionId++;
     track.style.opacity = ""; track.style.transition = "";
     track.classList.remove("snapping");
     track.scrollTo({ left: track.scrollLeft, behavior: "instant" });
-    /* v394 gesture partition: the smart-media area belongs to image
-       switching for the whole touch, edges included — a swipe that
-       starts on the media never becomes a channel swipe. */
+    /* Gesture partition: a multi-slide carousel belongs to image
+       switching for the whole touch, edges included. */
     pauseUntil = Date.now() + 7000;
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sl: track.scrollLeft, horiz: false, t0: performance.now(), lx: e.clientX, vel: 0, samples: [{x:e.clientX,t:performance.now()}] };
   }, { passive: true });
@@ -3716,12 +3718,10 @@ function wireCarousel(card, it) {
     if (!drag.horiz) {
       if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { drag = null; return; }
       if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(dy) * 1.15) return;
-      /* v394 direction lock never transfers: once this touch locks
-         horizontal inside the media area the carousel owns it to
-         release — first/last slide and single-slide cards rubber-
-         band in place instead of handing the same touch to the
-         channel pager (the v308 boundary hand-off is retired).
-         Channel switching lives outside the media area only. */
+      /* Direction lock never transfers: once this touch locks
+         horizontal on a multi-slide carousel it owns it to
+         release, rubber-banding at the first/last slide instead
+         of handing the same touch to the channel pager. */
       /* v391 a failed claim means another gesture owns this
          touch (channel pager): decline, never drag anyway. */
       if (!GestureArbiter.steal("carousel", drag.id)) { drag = null; return; }
@@ -9254,15 +9254,21 @@ function selectFeedChannel(nav, chip, fromSwipe) {
     if (feedMode !== "home") return;
     if (sheetOpen || sheetState !== "closed") return;
     const x = e.clientX, edge = x < 28 || x > innerWidth - 28;
-    /* v394 gesture partition: inside the smart-media area a
-       horizontal swipe only switches images (carousel owns it,
-       rubber-banding at the ends); outside it — tab strip and the
-       rest of the page — a horizontal swipe only switches channel.
-       Direction lock never transfers between the two, so the pager
-       does not even track a media-origin touch. A mid-settle grab
-       (offset already moving) still belongs to the pager. */
+    /* Gesture partition by actual capability: a multi-slide
+       carousel switches images; everywhere else — tab strip,
+       single image, news cover, card text — a horizontal swipe
+       switches channel. Direction lock never transfers, so the
+       pager does not track a multi-slide-origin touch. A
+       mid-settle grab still belongs to the pager. */
     const inTabs = !!e.target.closest("#channels");
-    mediaOrigin = !inTabs && !!e.target.closest(".media");
+    /* Only an actually switchable multi-slide carousel owns the
+       horizontal swipe. A single project image and a news cover
+       (.media.news-media, no carousel track) belong to the channel
+       pager — excluding every .media made those areas a dead zone
+       where no swipe could leave AI/News (maintainer iOS report). */
+    const mediaEl = inTabs ? null : e.target.closest(".media");
+    mediaOrigin = !!mediaEl &&
+      mediaEl.querySelectorAll(".carousel > .slide").length > 1;
     if (mediaOrigin || (settling && Math.abs(offset) <= 2)) return;
     if (!edge && !inTabs && e.target.closest(".topic-row, .rail-actions, button, a, input, textarea, select, #sheet, [data-no-swipe]")) return;
     if (GestureArbiter.owner && GestureArbiter.owner !== "ptr") return;

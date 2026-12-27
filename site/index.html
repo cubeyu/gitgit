@@ -31,7 +31,34 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>html{background:#010409;color-scheme:dark}@media(prefers-color-scheme:light){html{background:#fff;color-scheme:light}}</style>
-<script>(function(){var e=document.documentElement;var t="system";try{t=localStorage.getItem("gitgit:theme")||"system";}catch(x){t="system";}if(t!=="dark"&&t!=="light"&&t!=="system")t="system";var d=t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);e.dataset.theme=d?"dark":"light";e.dataset.themePref=t;e.style.backgroundColor=d?"#010409":"#ffffff";e.style.colorScheme=d?"dark":"light";})();setTimeout(function(){if(window.__gitgitBooted)return;var f=document.getElementById("feed");if(!f)return;f.innerHTML='<section class="card"><div class="card-inner" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px"><h1 style="font-family:Georgia,serif">gitgit</h1><p>加载失败，网络或浏览器太旧。Load failed — check the network or update the browser.</p><button id="bootRetry" style="padding:12px 28px;border-radius:999px;border:0;font-size:16px">重试 / Retry</button></div></section>';var b=document.getElementById("bootRetry");if(b)b.addEventListener("click",function(){location.reload();});},12000);</script>
+<script>(function(){var e=document.documentElement;var t="system";try{t=localStorage.getItem("gitgit:theme")||"system";}catch(x){t="system";}if(t!=="dark"&&t!=="light"&&t!=="system")t="system";var d=t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);e.dataset.theme=d?"dark":"light";e.dataset.themePref=t;e.style.backgroundColor=d?"#010409":"#ffffff";e.style.colorScheme=d?"dark":"light";})();setTimeout(function(){
+  if(window.__gitgitBooted)return;
+  var feed=document.getElementById("feed");
+  if(!feed||feed.hidden||!feed.querySelector(".skeleton"))return;
+  var lang="system";
+  try{lang=localStorage.getItem("gitgit:langPref")||lang;}catch(e){}
+  var zh=/^zh/i.test(lang==="system"?navigator.language:lang);
+  var offline=navigator.onLine===false;
+  var app=!!window.GitgitAndroid;
+  var title=offline?(zh?"设备当前离线":"You appear to be offline"):(zh?"启动时间比预期长":"Startup is taking longer than usual");
+  var help=offline?(zh?"连上 Wi-Fi 或打开移动数据，再点重试。":"Connect to Wi-Fi or mobile data, then retry."):
+    (zh?"先点重试。仍打不开时，请切换 Wi-Fi 和移动数据，或试试备用站。":"Retry, then switch networks or try the alternate site.");
+  var note=zh?"仍有问题？请反馈手机型号、打开方式和下方代码。":"Still stuck? Send your phone model, how you opened gitgit and the code below.";
+  var box=document.createElement("section");
+  box.id="bootHelp";
+  box.setAttribute("role","alert");
+  box.style.cssText="position:fixed;inset:0;z-index:99999;overflow:auto;background:"+(document.documentElement.dataset.theme==="dark"?"#010409;color:#f0f6fc":"#fff;color:#1f2328")+";text-align:center;padding:12vh 24px 32px;box-sizing:border-box";
+  var button="display:block;margin:12px auto;padding:12px 20px;border:1px solid currentColor;border-radius:24px;background:transparent;color:inherit;font:inherit;max-width:260px;text-decoration:none;box-sizing:border-box";
+  box.innerHTML='<div style="max-width:380px;margin:auto;line-height:1.6;font-size:16px"><strong style="font:700 32px Georgia">gitgit</strong><h2 style="font-size:20px;margin:20px 0 8px">'+title+'</h2><p style="margin:0 0 24px">'+help+'</p><button style="'+button+';width:100%" id="bootRetry">'+(zh?"重试":"Retry")+'</button><a id="bootAlternate" style="'+button+'" href="'+(location.hostname==="gitgit.pages.dev"?"https://gitgit.songsong.win/":"https://gitgit.pages.dev/")+'">'+(zh?"打开备用站":"Try alternate site")+'</a><p style="font-size:14px;margin-top:24px">'+note+'</p><code>BOOT-12-'+(offline?"OFFLINE":"TIMEOUT")+(app?"-APP":"-WEB")+'</code></div>';
+  document.body.appendChild(box);
+  document.getElementById("bootRetry").onclick=function(){location.reload();};
+  var poll=setInterval(function(){
+    if(window.__gitgitBooted||!feed.querySelector(".skeleton")){
+      clearInterval(poll);
+      if(box.parentNode)box.parentNode.removeChild(box);
+    }
+  },400);
+},12000);</script>
 <!-- v252 CN direct: no preconnect to GitHub hosts (slow/blocked
      handshakes steal connections from first paint); DNS only. -->
 <link rel="dns-prefetch" href="https://gitgit.pages.dev">

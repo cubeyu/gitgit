@@ -252,11 +252,13 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
         !(before === "ptr" && act >= 0.45 && act < 0.8)) ok = false;
   }
   check("arbiter property: live owner never preempted (4000 seq)", ok);
-  check("gesture partition: media vs tabs, tentative channel",
-    app.includes('mediaOrigin = !inTabs && !!e.target.closest(".media")')
+  check("gesture partition: multi-slide media vs tabs, tentative channel",
+    app.includes('mediaEl.querySelectorAll(".carousel > .slide").length > 1')
+    && app.includes("if (slides.length <= 1) return;")
+    && !app.includes('mediaOrigin = !inTabs && !!e.target.closest(".media")')
     && app.includes('const inTabs = !!e.target.closest("#channels")')
     && app.includes("tentative until horizontal lock")
-    && app.includes("direction lock never transfers")
+    && app.includes("Direction lock never transfers")
     && !app.includes("boundary hand-off: single slide"));
   check("first brush atomic, no whole-feed fade, media after",
     app.includes("const frag = document.createDocumentFragment();")
