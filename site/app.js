@@ -3745,6 +3745,11 @@ function wireCarousel(card, it) {
   const endDrag = (e) => {
     if (!drag) return;
     if (e && e.pointerId !== drag.id) return;
+    /* Real touch implicitly captures the pointer to the slide child;
+       setPointerCapture(track) then fires lostpointercapture on that
+       child and it bubbles here. That is the capture arriving, not
+       the gesture ending: only the track losing capture cancels. */
+    if (e?.type === "lostpointercapture" && e.target !== track) return;
     /* v179: held still then released must not fling on stale velocity */
     const { id, horiz, sl, t0: lastMove, vel: speed } = drag;
     drag = null;

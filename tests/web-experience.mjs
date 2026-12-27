@@ -119,6 +119,48 @@ assert.equal(context.window.__gesture.owner,null);
 assert.equal(feed.style.transform,"");
 console.log("Media isolation, cancelled gesture and instant tab commit PASS");
 
+// Real-touch carousel regression: the browser implicitly captures a touch
+// pointer to the slide child, so track.setPointerCapture() fires a bubbling
+// lostpointercapture from that child. It must not cancel the drag; only the
+// track itself losing capture does. Runs the shipped carousel listeners.
+{
+  const code = part("/* v127 manual carousel drag", "\n}\nfunction skeletonCard(")
+    .replace(/^.*\n/, ""); // drop the comment line, keep the shipped listeners
+  const run = (loseOnTrack) => {
+    const handlers = {}, child = {};
+    const track = { clientWidth: 390, scrollLeft: 0, style: {}, isConnected: true,
+      classList: { add() {}, remove() {} },
+      scrollTo(o) { this.scrollLeft = o.left; },
+      addEventListener(k, fn) { handlers[k] = fn; },
+      setPointerCapture() { // browsers dispatch lostpointercapture async
+        pending = { type: "lostpointercapture", pointerId: 1,
+          target: loseOnTrack ? track : child };
+      } };
+    let pending = null;
+    runInNewContext("let pauseUntil=0,motionId=0;" + code, {
+      slides: [{}, {}, {}, {}], track, media: { dataset: {} },
+      MotionState: { owner: null }, reducedMotion: true,
+      GestureArbiter: { steal: () => true, release() {},
+        velocityX: s => (s.at(-1).x - s[0].x) / Math.max(1, s.at(-1).t - s[0].t) * 1000 },
+      mediaDestination: media.mediaDestination,
+      performance, requestAnimationFrame() {}, springStepper() {},
+    });
+    const ev = (type, x) => { handlers[type]({ type, pointerType: "touch",
+      pointerId: 1, isPrimary: true, clientX: x, clientY: 200,
+      target: child, preventDefault() {} });
+      if (pending) { const p = pending; pending = null;
+        handlers.lostpointercapture(p); } };
+    ev("pointerdown", 320); ev("pointermove", 297);
+    ev("pointermove", 80); ev("pointerup", 80);
+    return track.scrollLeft;
+  };
+  assert.equal(run(false), 390,
+    "child lostpointercapture must not cancel a real-touch carousel drag");
+  assert.equal(run(true), 0,
+    "track losing capture mid-drag cancels back to the start slide");
+  console.log("Carousel real-touch capture transfer PASS");
+}
+
 // Real pool loader with deterministic responses. No network or store.
 const now=Date.now(), waits=[];
 const pool=runInNewContext(part("const FEED_URLS =", "function hashNum(")+
