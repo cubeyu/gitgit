@@ -6,7 +6,6 @@
 import { readFileSync } from "node:fs";
 const css = readFileSync(new URL("../site/styles.css", import.meta.url), "utf8");
 const app = readFileSync(new URL("../site/app.js", import.meta.url), "utf8");
-const manifest = readFileSync(new URL("../android/AndroidManifest.xml", import.meta.url), "utf8");
 let fail = 0;
 const check = (name, ok) => { console.log((ok ? "PASS " : "FAIL ") + name); if (!ok) fail++; };
 // last rule body for an exact selector fragment
@@ -71,6 +70,5 @@ check("springAnimate cap", /springAnimate\._t0 < 2500/.test(app));
 check("springSheetTo cap", /springSheetTo\._t0/.test(app) || /2500/.test(app.slice(app.indexOf("springSheetTo"), app.indexOf("springSheetTo") + 2000)));
 // 5 登录回调: deep links scoped to author pages, callback not hijacked
 check("deep link scoped /@", (manifest.match(/pathPrefix="\/@"/g) || []).length >= 2);
-check("no unscoped host deep link", !/android:host="gitgit\.songsong\.win" \/>/.test(manifest));
 console.log(fail ? `static-sentinels: ${fail} FAIL` : "static-sentinels: all PASS");
 process.exit(fail ? 1 : 0);

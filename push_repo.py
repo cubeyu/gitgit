@@ -119,14 +119,14 @@ FILES = [
     "site/sw.js", "site/qr.js", "site/qr-douyin-group.jpg", "site/qr-wechat-group.jpg", "site/qr-wechat-pay.jpg",
     "site/qr-wechat-friend.jpg", "site/icon-192.png", "site/icon-512.png", "site/logo.png",
     "site/og.png", "site/icon-180.png", "site/icon-maskable-512.png", "site/favicon.ico",
-    "site/apple-touch-icon.png", "site/apple-touch-icon-precomposed.png", "ICON.md", "scripts/make-icons.py",
-    "assets/logo-master.jpg", ".github/dependabot.yml", "scripts/check-feed-pool.mjs", "comments/schema.sql",
+    "site/apple-touch-icon.png", "site/apple-touch-icon-precomposed.png", "ICON.md", 
+    ".github/dependabot.yml", "scripts/check-feed-pool.mjs", 
     "site/functions/_lib/enrich.js", "site/functions/_lib/session.js", "site/functions/api/star.js", "site/functions/api/fork.js",
     "site/functions/api/follow.js", "site/_redirects", "site/functions/api/gh.js", "site/functions/api/translate.js",
     "site/functions/api/media.js", "site/functions/api/gitcode.js", "site/functions/api/following-feed.js", "site/functions/api/live-feed.js",
     "site/functions/api/fresh.js", "site/functions/api/profile.js", "scripts/build-feed.mjs", "scripts/cf-quota-monitor.py",
     "scripts/deploy-serial.py", "scripts/deploy-lag-check.py", ".github/workflows/feed.yml", ".github/workflows/feed-patrol.yml",
-    "scripts/publish-feed-kv.mjs", "feed-worker/wrangler.toml", "feed-worker/src/index.js", "feed-worker/schema.sql",
+    "scripts/publish-feed-kv.mjs", 
     "site/functions/api/auth/login.js", "site/functions/api/auth/callback.js", "site/functions/api/auth/me.js", "site/functions/api/auth/logout.js",
     "site/functions/api/auth/device.js", "DESIGN.md", "COMPONENTS.md", "SYSTEM.md",
     "site/.well-known/assetlinks.json", 
@@ -145,34 +145,34 @@ FILES = [
     
     "tests/github-v288.mjs", 
     
-    "tests/github-v290.mjs", "tests/routes-v293.mjs", 
+    "tests/github-v290.mjs", 
     
     "site/download/gitgit-1.0.61.apk", "site/download/gitgit-1.0.62.apk",
     "tests/tree-v293.mjs", 
     "scripts/perf-scroll.mjs",
-    "site/widget.html", "site/widget.js", "android/src/win/songsong/gitgit/FeedWidgetProvider.java",
-    "android/res/layout/widget_feed.xml", "android/res/xml/widget_feed_info.xml", "android/res/drawable/widget_bg.xml", "android/res/drawable/widget_btn_bg.xml",
-    "android/res/values/strings.xml", 
+    "site/widget.html", "site/widget.js", 
+    
+    
     "site/moose-burst-v301.png", "scripts/make-moose-sprite.py",
     "site/changelog.json", "site/feed-v1.js", "site/live-feed.js", "site/download.html", "site/download.js", "CHANGELOG.md", "DEVELOPMENT.md", "scripts/anim-frame-audit.mjs",
     "scripts/frame-budget.mjs", "site/core-worker.js", "site/core.wasm", "core/src/lib.rs",
     "core/Cargo.toml", "core/README.md", "scripts/bench-rust-core.mjs", 
     
     
-    "android/src/win/songsong/gitgit/UpdateManager.java", "android/res/values-night/styles.xml",
-    "android/res/values-night/colors.xml", 
-    "ANDROID.md", "STABILITY.md", "scripts/release-evidence.py", "scripts/rollback.py",
-    "android/AndroidManifest.xml", "android/build.sh", "android/release_apk.py", "android/res/values/styles.xml",
-    "android/res/drawable/splash.xml", "android/res/mipmap-xxxhdpi/ic_launcher.png", "android/res/mipmap-xxxhdpi/ic_launcher_foreground.png", "android/res/mipmap-xxxhdpi/ic_launcher_monochrome.png",
-    "android/res/drawable/ic_launcher_background.xml", "android/res/drawable-nodpi/splash_icon.png", "scripts/check-adaptive-icon.py", "android/res/mipmap-anydpi-v26/ic_launcher.xml",
-    "android/res/mipmap-anydpi-v33/ic_launcher.xml", "android/res/values/colors.xml", "android/src/win/songsong/gitgit/MainActivity.java", "android/src/win/songsong/gitgit/SettingsActivity.java",
+    
+    
+    "STABILITY.md", "scripts/release-evidence.py", "scripts/rollback.py",
+    
+    
+    
+    
     "tests/guards.mjs", "MOTION.md", "site/_headers", ".github/workflows/guards.yml",
     "site/wrangler.toml", "site/functions/_lib/stats.js", "site/functions/api/stats.js", "site/functions/api/notifications.js",
     "site/functions/api/comments.js", "site/functions/api/news.js", "site/functions/_lib/moderation.js", "site/functions/_lib/search-guard.js",
     "site/functions/_lib/sensitive.js", "site/404.html", "push_repo.py",
     "scripts/make-v310-preview.py",
     
-    "desktop/README.md", "desktop/src-tauri/Cargo.toml", "desktop/src-tauri/tauri.conf.json", "desktop/src-tauri/src/main.rs", "AGENTS.md", "CONTRIBUTING.md", "dsh-plugin/LICENSE", "dsh-plugin/README.md", "dsh-plugin/README.zh-CN.md", "dsh-plugin/client.js", "dsh-plugin/cordis.patch.yml", "dsh-plugin/docs/ACCEPTANCE.md", "dsh-plugin/docs/DETAIL.md", "dsh-plugin/docs/DETAIL.zh.md", "dsh-plugin/docs/preview.png", "dsh-plugin/docs/screenshots/01-wide-1280x820.png", "dsh-plugin/docs/screenshots/02-medium-1024x768.png", "dsh-plugin/docs/screenshots/03-narrow-760x800-topbar.png", "dsh-plugin/docs/screenshots/04-narrow-760x800-sidebar-drawer.png", "dsh-plugin/docs/screenshots/05-narrow-760x800-gitgit-fullscreen.png", "dsh-plugin/docs/screenshots/06-plugin-config.png", "dsh-plugin/docs/screenshots/07-plugin-detail.png", "dsh-plugin/docs/screenshots/08-plugin-config-760x800.png", "dsh-plugin/docs/screenshots/09-sidebar-page.png", "dsh-plugin/icon.svg", "dsh-plugin/index.js", "dsh-plugin/locale/de.json", "dsh-plugin/locale/en.json", "dsh-plugin/locale/es.json", "dsh-plugin/locale/fr.json", "dsh-plugin/locale/ja.json", "dsh-plugin/locale/pt.json", "dsh-plugin/locale/ru.json", "dsh-plugin/locale/zh.json", "dsh-plugin/package.json", "tests/server-behavior.mjs", "tests/feed-v1.mjs", "tests/feed-v1-client.mjs", "tests/live-feed.mjs", "tests/dsh-plugin.mjs", "scripts/feed-logic.mjs", "tests/feed-logic.mjs", "scripts/avatar-geometry.mjs", "scripts/topbar-geometry.mjs", "tests/static-sentinels.mjs",
+    "AGENTS.md", "CONTRIBUTING.md", "tests/server-behavior.mjs", "tests/feed-v1-client.mjs", "tests/live-feed.mjs", "scripts/feed-logic.mjs", "tests/feed-logic.mjs", "scripts/avatar-geometry.mjs", "scripts/topbar-geometry.mjs", "tests/static-sentinels.mjs",
 ]
 # v183 FILES dedupe at definition (a duplicate path in one tree
 # payload is at best noise, at worst a rejected tree)
@@ -302,6 +302,10 @@ DELETED = list(dict.fromkeys([
     # them); liquid glass was abandoned by 维护者, never resurrect.
     "shot-v80.mjs", "site/components.js", "site/glass.js",
     "site/liquid-glass.js",
+    # open-source boundary: clients, standalone backend services
+    # and payment operations moved to the private repository;
+    # tombstones stop a local push from resurrecting them here
+    ".github/workflows/publish-dsh-plugin.yml", "ANDROID.md", "android/AndroidManifest.xml", "android/build.sh", "android/release_apk.py", "android/res/drawable-nodpi/splash_icon.png", "android/res/drawable/ic_launcher_background.xml", "android/res/drawable/splash.xml", "android/res/drawable/widget_bg.xml", "android/res/drawable/widget_btn_bg.xml", "android/res/layout/widget_feed.xml", "android/res/mipmap-anydpi-v26/ic_launcher.xml", "android/res/mipmap-anydpi-v33/ic_launcher.xml", "android/res/mipmap-xxxhdpi/ic_launcher.png", "android/res/mipmap-xxxhdpi/ic_launcher_foreground.png", "android/res/mipmap-xxxhdpi/ic_launcher_monochrome.png", "android/res/values-night/colors.xml", "android/res/values-night/styles.xml", "android/res/values/colors.xml", "android/res/values/strings.xml", "android/res/values/styles.xml", "android/res/xml/widget_feed_info.xml", "android/src/win/songsong/gitgit/FeedWidgetProvider.java", "android/src/win/songsong/gitgit/MainActivity.java", "android/src/win/songsong/gitgit/SettingsActivity.java", "android/src/win/songsong/gitgit/UpdateManager.java", "assets/logo-master.jpg", "comments/schema.sql", "desktop/README.md", "desktop/src-tauri/Cargo.toml", "desktop/src-tauri/src/main.rs", "desktop/src-tauri/tauri.conf.json", "dsh-plugin/LICENSE", "dsh-plugin/README.md", "dsh-plugin/README.zh-CN.md", "dsh-plugin/client.js", "dsh-plugin/cordis.patch.yml", "dsh-plugin/docs/ACCEPTANCE.md", "dsh-plugin/docs/DETAIL.md", "dsh-plugin/docs/DETAIL.zh.md", "dsh-plugin/docs/UPDATE-KIT.md", "dsh-plugin/docs/preview.png", "dsh-plugin/docs/screenshots/01-wide-1280x820.png", "dsh-plugin/docs/screenshots/02-medium-1024x768.png", "dsh-plugin/docs/screenshots/03-narrow-760x800-topbar.png", "dsh-plugin/docs/screenshots/04-narrow-760x800-sidebar-drawer.png", "dsh-plugin/docs/screenshots/05-narrow-760x800-gitgit-fullscreen.png", "dsh-plugin/docs/screenshots/06-plugin-config.png", "dsh-plugin/docs/screenshots/07-plugin-detail.png", "dsh-plugin/docs/screenshots/08-plugin-config-760x800.png", "dsh-plugin/docs/screenshots/09-sidebar-page.png", "dsh-plugin/docs/screenshots/10-native-sidebar-open.png", "dsh-plugin/docs/screenshots/11-plugin-settings.png", "dsh-plugin/docs/screenshots/12-plugin-page-full.png", "dsh-plugin/icon.svg", "dsh-plugin/index.js", "dsh-plugin/lib/self-update.js", "dsh-plugin/lib/update-kit.js", "dsh-plugin/lib/version.js", "dsh-plugin/locale/de.json", "dsh-plugin/locale/en.json", "dsh-plugin/locale/es.json", "dsh-plugin/locale/fr.json", "dsh-plugin/locale/ja.json", "dsh-plugin/locale/pt.json", "dsh-plugin/locale/ru.json", "dsh-plugin/locale/zh.json", "dsh-plugin/package.json", "feed-worker/schema.sql", "feed-worker/src/index.js", "feed-worker/wrangler.toml", "scripts/check-adaptive-icon.py", "scripts/make-icons.py", "tests/dsh-plugin-self-update.mjs", "tests/dsh-plugin.mjs", "tests/feed-v1.mjs", "tests/routes-v293.mjs",
 ]))
 _overlap = set(FILES) & set(DELETED)
 if _overlap:

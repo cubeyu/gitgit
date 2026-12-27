@@ -46,6 +46,12 @@ README, so you get it at a glance before deciding to star, fork, or move on.
   safe-area aware
 - **Bilingual** — Chinese / English by browser language
 
+> **Repository boundary:** this public repository contains the web
+> edition only. Native clients, standalone backend services and
+> payment operations are developed in a private repository. The
+> Android package is still distributed from the official download
+> page; its source and release records are private.
+
 gitgit is an independent project, not affiliated with or endorsed by
 GitHub, Inc. or the Git project.
 
