@@ -35,3 +35,6 @@ DEVELOPMENT.md. No exceptions for speed.
 接手先看 [ARCHITECTURE.md](ARCHITECTURE.md)，在公开分支写代码前确认任务属于 Web。推送前运行 node tests/public-boundary.mjs。客户端和 Web 的交叉需求拆分工作区与 PR。禁止将客户端工作区、私有提交历史、签名文件、订单或联系方式推送到这里。
 ## 网站发布检查
 自有站点和新增域名沿用维护者的访问政策。robots.txt 对 ClaudeBot、Claude-SearchBot、Claude-User、Claude-Agent、Claude-Web、anthropic-ai、Claude-Code 明确 Disallow /。边缘或服务端对相应明确标识返回 403，robots.txt 本身可读取。逐个验证生产、自定义域名、公开预览及直连入口，正常用户访问首页和静态文件应为 200，登录和主题不回归。不按地区或 ASN 扩大拦截。记录主机、版本、响应和未测项，异常回滚。此检查不适用于 GitHub 托管的源码。保留既有版权通知、MITNC-1.0 的适用范围与第三方原许可，变更许可须维护者批准。
+
+## 设计体系（2026-12-27 同步）
+设计风格唯一正本是 gitgit 品牌官网现行设计体系：DESIGN.md + site/styles.css 的 :root 令牌 + 官网/下载页实际样式。网页、下载页、安卓、iOS、桌面、后台管理网站全部照此；品牌衬线只品牌展示、正文无衬线、代码数字等宽，深浅色 Primer 语义令牌、Octicons、纯 CSS 表面、连续曲率大圆角、悬浮控件、apple-motion 无硬切。不套其他产品样式、众筹图文模板或对外图文卡片模板，图文模板不等于产品设计体系。改风格先改 DESIGN.md 与令牌，再同步各端。
