@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-27",
+          "version": "v397",
+          "items": {
+            "zh": [
+              "新图标：全站换上正式的 git 字标，浅色与深色外观自动适配，添加到主屏幕与分享图同步更新。"
+            ],
+            "en": [
+              "New icon: the official git mark across the site, adapting to light and dark appearance, with home-screen and sharing images updated too."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-27",
           "version": "v396",
           "items": {
             "zh": [
