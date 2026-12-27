@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-27",
+          "version": "v392",
+          "items": {
+            "zh": [
+              "登录改直连优先：用 GitHub 登录是明显主按钮、两个入口同时可见，不再预判网络只推验证码；直连跳转失败或超时后才提示验证码兜底。"
+            ],
+            "en": [
+              "Sign-in is direct-first: the GitHub button is the clear primary action and both entries stay visible; the code fallback is only suggested after the direct jump fails or times out."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-27",
           "version": "v391",
           "items": {
             "zh": [

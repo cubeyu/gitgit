@@ -4,6 +4,11 @@
 
 ## 网页版 / Web
 
+### v392 · 2026-12-27
+
+一、登录直连优先：GitHub 主按钮明显、两入口同时可见，不预判只给验证码，失败超时才提示验证码兜底。
+二、Direct-first sign-in: prominent GitHub primary button, both entries visible, code fallback only after direct failure or timeout.
+
 ### v391 · 2026-12-27
 
 一、修复加载刷新、左右滑切换频道与智能配图自动切换互相冲突：滑动时图片不自动切换，刷新延迟到手势结束，仲裁禁止抢占，背景混色单写者。
