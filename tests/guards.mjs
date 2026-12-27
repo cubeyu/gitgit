@@ -255,6 +255,10 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
     && app.includes('id="loginDevice"')
     && app.includes("T.loginJumping") && app.includes("T.loginJumpFail")
     && app.includes("T.loginDeviceGetting"));
+  check("login direct-first, code fallback only on timeout, both visible",
+    app.includes('class="btn github primary" id="loginGo"')
+    && app.includes('id="loginFallbackHint" hidden')
+    && !app.includes('${mirror ? "" : `<a class="btn github" id="loginGo"'));
   check("first paint never waits live/auth supplements",
     app.includes("await raceMs(bootLiveP, 700, null)")
     && app.includes("await raceMs(ensureAuth(), 300, null)"));

@@ -6381,10 +6381,10 @@ function openLoginSheet(it, type) {
     ${pendingLine}
     <p>${T.loginBody}</p>
     ${inAppBrowser ? `<p class="sheet-strong">${T.loginInApp}</p>` : ""}
-    <p class="sheet-note">${T.loginCnHint}</p>
+    <p class="sheet-note" id="loginFallbackHint" hidden>${T.loginCnHint}</p>
     <div class="sheet-actions">
-      ${mirror ? "" : `<a class="btn github" id="loginGo" href="/api/auth/login">${renewing ? T.reauthorize : T.loginBtn}</a>`}
-      <button class="btn${mirror ? " github" : ""}" id="loginDevice">${T.loginDevice}</button>
+      <a class="btn github primary" id="loginGo" href="/api/auth/login">${renewing ? T.reauthorize : T.loginBtn}</a>
+      <button class="btn" id="loginDevice">${T.loginDevice}</button>
       ${auth.state === "ready" && !auth.configured
         ? `<button class="btn" id="loginRetry">${T.loginRetry}</button>` : ""}
       ${inAppBrowser
@@ -6411,6 +6411,10 @@ function openLoginSheet(it, type) {
       delete a.dataset.jumping;
       a.removeAttribute("aria-busy");
       a.textContent = renewing ? T.reauthorize : T.loginBtn;
+      /* v392 direct-first: code sign-in is fallback, surfaced
+         only after the direct jump actually fails/times out */
+      const hint = $("#loginFallbackHint"); if (hint) hint.hidden = false;
+      $("#loginDevice")?.classList.add("github");
       toast(T.loginJumpFail);
     }, 8000);
   });

@@ -8471,3 +8471,4 @@ body:not(.is-android) #apkTopBtn{display:none!important}
    First card never content-visibility-skipped: title/intro paint
    immediately, media fills in after. */
 #feed>.card:first-of-type,#feed>.card.settled{content-visibility:visible}
+/* v392 login direct-first: primary GitHub button, code fallback on timeout. */
