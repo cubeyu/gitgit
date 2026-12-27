@@ -52,6 +52,24 @@ try {
           await page.waitForFunction(()=>window.__motionState.phase==="idle");
           await swipe(await tabs.boundingBox(),1);
           await page.waitForFunction(()=>window.__motionState.phase==="idle" && document.querySelector("#channels .chip.active")?.dataset.channel==="recommend");
+          /* v398 #94 fast flick: one move, immediate release (no rAF
+             between), then an immediate reverse flick while the first
+             switch is still settling — neither may be swallowed. */
+          const flick=async(direction)=>{
+            const box=await tabs.boundingBox(); const y=box.y+box.height/2;
+            const x0=box.x+box.width*(direction<0?0.85:0.15);
+            const x1=box.x+box.width*(direction<0?0.2:0.8);
+            await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:x0,y,id:1}]});
+            await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:x1,y,id:1}]});
+            await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+          };
+          await flick(-1);
+          await flick(1);
+          await page.waitForFunction(()=>window.__motionState.phase==="idle" && document.querySelector("#channels .chip.active")?.dataset.channel==="recommend");
+          await flick(-1);
+          await page.waitForFunction(()=>window.__motionState.phase==="idle" && document.querySelector("#channels .chip.active")?.dataset.channel==="following");
+          await flick(1);
+          await page.waitForFunction(()=>window.__motionState.phase==="idle" && document.querySelector("#channels .chip.active")?.dataset.channel==="recommend");
         }
         await page.evaluate(()=>{toast("OK"); showRefreshNotice(3,"always");});
         const receipt=page.locator("#refreshNotice");

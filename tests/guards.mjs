@@ -135,8 +135,13 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
   check("pager pointer events", pager.includes('addEventListener("pointerdown"')
     && pager.includes('addEventListener("pointermove"')
     && !pager.includes("touchstart") && !pager.includes("touchmove"));
-  check("pager 1:1 no slop debt", pager.includes("baseOffset + (e.clientX - lockX)")
-    && !pager.includes("paintRaf"));
+  check("pager 1:1 from touch start (#94)", pager.includes("baseOffset + (clientX - lockX)")
+    && pager.includes("lockX = sx") && !pager.includes("paintRaf"));
+  check("pager fast flick cannot be swallowed (#94)",
+    pager.includes("pendingCommit = { next, dir }")
+    && pager.includes("finalizeCommit(p.next, p.dir)")
+    && pager.includes("applyDrag(e.clientX)")
+    && pager.includes("buildPreview(next, true)"));
   check("pager neighbours prebuilt", pager.includes("previewCache")
     && pager.includes("requestIdleCallback"));
   check("pager velocity inherited", pager.includes("velocityX(samples)")
