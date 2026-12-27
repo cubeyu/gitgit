@@ -402,6 +402,10 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
     ghProxy.includes("x-ratelimit-remaining"));
 }
 
+check("mirror reads live main pool, stale snapshot cannot win (#55)",
+  app.includes('"https://gitgit.songsong.win/feed.json"') &&
+  app.includes('"feed-main": FEED_URLS[3]') &&
+  app.includes('age > 90 * 60000'));
 console.log(`guards: ${total - fails}/${total} PASS`);
 process.exit(fails ? 1 : 0);
 

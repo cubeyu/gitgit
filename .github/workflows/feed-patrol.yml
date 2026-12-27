@@ -97,6 +97,41 @@ jobs:
           except Exception as e:
               print("production fetch failed, dispatching:", e)
 
+          # v406 #55 dual-domain readback: the pages.dev mirror is a
+          # deploy snapshot and may lag; mirror visitors now read the
+          # live main pool cross-origin, so the effective mirror path
+          # is prod freshness + CORS allowing the mirror origin.
+          mirror_url = ("https://gitgit.pages.dev/feed.json?_patrol="
+                        + str(int(time.time() * 1000)))
+          mirror_age, mirror_d = 999, {}
+          try:
+              req = urllib.request.Request(mirror_url, headers={
+                  "Cache-Control": "no-cache",
+                  "User-Agent": "gitgit-feed-patrol/1.0"})
+              with urllib.request.urlopen(req, timeout=30) as r:
+                  mirror_age, mirror_d = age_of(
+                      r.read().decode("utf-8", "replace"), "mirror")
+          except Exception as e:
+              print("mirror fetch failed:", e)
+          cors_ok = False
+          try:
+              req = urllib.request.Request(prod_url, headers={
+                  "Origin": "https://gitgit.pages.dev",
+                  "User-Agent": "gitgit-feed-patrol/1.0"})
+              with urllib.request.urlopen(req, timeout=30) as r:
+                  r.read(1)
+                  cors_ok = r.headers.get(
+                      "Access-Control-Allow-Origin", "") in (
+                      "*", "https://gitgit.pages.dev")
+          except Exception as e:
+              print("cors check failed:", e)
+          print(f"mirror generated_at={mirror_d.get('generated_at')} "
+                f"age={mirror_age:.0f}min lag_vs_prod="
+                f"{mirror_age - prod_age:.0f}min cors_for_mirror={cors_ok}")
+          if mirror_age - prod_age > 60 and not cors_ok and not force:
+              print("ALERT mirror snapshot lags >60min and the live "
+                    "main pool is not readable from the mirror origin")
+              raise SystemExit(1)
           prod_items = (len(prod_d["items"]) if isinstance(prod_d.get("items"), list) else 0)
           print(f"production generated_at={prod_d.get('generated_at')} "
                 f"age={prod_age:.0f}min items={prod_items} | "

@@ -405,7 +405,7 @@ function safeMedia(u) {
    losers are aborted — probing never blocks first paint. */
 const ROUTE_TTL_MS = 6 * 3600000;      /* remembered best expires */
 const ROUTE_STALE_MS = 30 * 60000;     /* re-probe after this */
-const ROUTE_PRIOR = { "feed-site": 350, "feed-mirror": 650,
+const ROUTE_PRIOR = { "feed-site": 350, "feed-main": 400, "feed-mirror": 650,
   "feed-raw": 1400, "feed-ghproxy": 900, "feed-jsd": 950,
   "api-direct": 800, "api-relay": 600, "raw-direct": 1000,
   "raw-proxy": 700, "raw-ghproxy": 900, "raw-jsd": 950,
@@ -5379,6 +5379,10 @@ const FEED_URLS = [
   "/feed.json",
   "https://gitgit.pages.dev/feed.json",
   "https://raw.githubusercontent.com/songoao25/gitgit/main/site/feed.json",
+  /* v406 #55: the main domain serves the live KV pool (CORS *); the
+     pages.dev mirror is a deploy snapshot that can lag hours. Mirror
+     visitors race this line so both domains read the same pool. */
+  "https://gitgit.songsong.win/feed.json",
 ];
 let feedPool = null;       // {generated_at, items, byName}
 let v1PendingItems = [];   // v360 Feed v1 arrivals waiting for the unread area
@@ -5494,6 +5498,7 @@ async function loadFeedPool(force = false) {
       "feed-site": FEED_URLS[0],
       "feed-mirror": FEED_URLS[1],
       "feed-raw": FEED_URLS[2],
+      "feed-main": FEED_URLS[3],
       "feed-ghproxy": MIRROR_PREFIXES[0] + FEED_URLS[2],
       "feed-jsd":
         "https://fastly.jsdelivr.net/gh/songoao25/gitgit@main/site/feed.json",
@@ -5512,9 +5517,15 @@ async function loadFeedPool(force = false) {
       } catch { /* cache read never blocks the pool */ }
     }
     const pref = netRoutePref();
+    /* v406 #55: on the mirror, same-origin IS the stale snapshot and
+       feed-mirror would duplicate it; the live main-domain pool takes
+       that slot. On the main domain same-origin already is the KV pool
+       and the mirror stays the second own line. */
+    const onMirror = location.hostname === "gitgit.pages.dev";
+    const secondOwn = onMirror ? "feed-main" : "feed-mirror";
     const order = pref === "global"
-      ? ["feed-raw", "feed-site", "feed-mirror"]
-      : ["feed-site", "feed-mirror",
+      ? ["feed-raw", "feed-site", secondOwn]
+      : ["feed-site", secondOwn,
          ...routeRank(["feed-raw", "feed-ghproxy", "feed-jsd"])];
     const { value: data, id: feedLine } = await hedgeRace(
       order.map((id) => ({ id,
@@ -5524,8 +5535,18 @@ async function loadFeedPool(force = false) {
            than 2h must not beat own lines (measured jsDelivr
            serving a 3h-old pool); if every line is stale/failed
            the freshest rejected pool still renders, no blank. */
-        accept: (d, id) => !THIRD_PARTY_FEED_LINES.has(id) ||
-          Date.now() - Date.parse(d.generated_at) < 2 * 3600000,
+        accept: (d, id) => {
+          const age = Date.now() - Date.parse(d.generated_at);
+          if (THIRD_PARTY_FEED_LINES.has(id)) return age < 2 * 3600000;
+          /* v406 #55 freshness over identity: an own snapshot line
+             older than 90min must not win on speed alone while a
+             fresher own/raw line is still racing. Rejected pools are
+             kept by fallback(), so if every line is stale or down
+             the freshest one still renders — never a blank feed. */
+          if ((id === "feed-site" || id === "feed-mirror") &&
+              age > 90 * 60000) return false;
+          return true;
+        },
         fallback: (rej) => {
           const pools = rej.filter((x) => x.value?.items);
           if (!pools.length) throw new Error("feed failed");
@@ -5540,10 +5561,23 @@ async function loadFeedPool(force = false) {
        already-rendered first screen and swap the pool for the next
        channel/refresh. Never blocks, never throws. */
     if (feedLine !== "feed-raw" && Date.now() - Date.parse(data.generated_at) > 20 * 60000) {
-      fetchFeed(FEED_URLS[2]).then((raw) => {
-        if (Date.parse(raw.generated_at) > Date.parse(pool.generated_at))
-          applyPool(raw);
-      }).catch(() => {});
+      /* v406 #55: upgrade via the live main-domain pool first (the
+         mirror snapshot case), then raw; first newer pool swaps in
+         for the next channel/refresh, never blocking first paint. */
+      (async () => {
+        for (const id of ["feed-main", "feed-raw"]) {
+          if (id === feedLine) continue;
+          if (id === "feed-main" &&
+              location.hostname === "gitgit.songsong.win") continue;
+          try {
+            const d = await fetchFeed(feedLines[id]);
+            if (Date.parse(d.generated_at) > Date.parse(pool.generated_at)) {
+              applyPool(d, id);
+              return;
+            }
+          } catch { /* next line; stale pool keeps rendering */ }
+        }
+      })();
     }
     return pool;
   })();
