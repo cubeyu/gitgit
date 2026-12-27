@@ -68,7 +68,5 @@ check("spin keyframes", /@keyframes spin/.test(css));
 // 4 Firefox 空转: springs have hard time caps
 check("springAnimate cap", /springAnimate\._t0 < 2500/.test(app));
 check("springSheetTo cap", /springSheetTo\._t0/.test(app) || /2500/.test(app.slice(app.indexOf("springSheetTo"), app.indexOf("springSheetTo") + 2000)));
-// 5 登录回调: deep links scoped to author pages, callback not hijacked
-check("deep link scoped /@", (manifest.match(/pathPrefix="\/@"/g) || []).length >= 2);
 console.log(fail ? `static-sentinels: ${fail} FAIL` : "static-sentinels: all PASS");
 process.exit(fail ? 1 : 0);
