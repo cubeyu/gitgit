@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-27",
+          "version": "v398",
+          "items": {
+            "zh": [
+              "安卓版 1.0.65 已发布：登录直连失败可回登录弹层重试或改用验证码；GitHub / GitCode 链接留在 App 内，返回回到原卡片；设置/小组件/错误页统一字阶；启动失败可重试或切换站点；新黑白 git 图标。"
+            ],
+            "en": [
+              "Android 1.0.65 is out: direct sign-in failures return to the login sheet with retry or code sign-in; GitHub and GitCode links open inside the app and Back returns to the same card; unified type scale across settings, widget and error page; startup retry or site switch; new black/white git icon."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-27",
           "version": "v397",
           "items": {
             "zh": [
