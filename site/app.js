@@ -8,7 +8,7 @@ const OWNER_UID = 269614376; /* songoao25 */
    install copy, button and download href all derive from this one
    constant; guards lock it to AndroidManifest + app-version.json +
    push FILES + the built APK, so a stale version cannot ship. */
-const APK_VERSION = "1.0.64"; /* v293 v292 review blockers: rail clip/height + settings transform + dots opacity + span font-size cascade; CN routes + clearance sync */
+const APK_VERSION = "1.0.65"; /* v293 v292 review blockers: rail clip/height + settings transform + dots opacity + span font-size cascade; CN routes + clearance sync */
 /* v394 refresh architecture core (refresh-core.js, loaded before
    app.js): per-channel queues, dedupe/insertion rules, prefetch
    watermark and the single serial GitHub gate live there so the
