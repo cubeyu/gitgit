@@ -411,11 +411,21 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
     app.includes('store.getObject("newsLkg")') &&
     app.includes('if (!fresh.length) throw new Error("news empty")') &&
     app.includes('store.set("newsLkg"'));
-  check("news partial merges instead of shrinking",
-    app.includes("newsCache?.length > fresh.length") &&
-    app.includes("partial must not shrink"));
+  check("news partial merges by source coverage, not length",
+    app.includes("function mergeNewsPartial(fresh, prev)") &&
+    app.includes("mergeNewsPartial(fresh, newsCache)") &&
+    !app.includes("newsCache?.length > fresh.length"));
+  check("news stale/partial notice + last full update time",
+    app.includes("function showNewsStateNotice()") &&
+    app.includes("newsFullAt") && app.includes("T.newsPartial(") &&
+    app.includes("T.newsStale("));
+  check("news expired LKG paints first, revalidates behind",
+    app.includes("Expired LKG paints immediately") &&
+    app.includes("revalidateNews();\n    return newsCache;"));
+  check("news filtered-empty is caught-up, not an error",
+    app.includes("T.newsDone") && app.includes("if (all.length) {"));
   check("news failure is error+retry, not fake empty",
-    app.includes('"newsRetry"') && app.includes("newsFailAt = 0; newsCacheAt = 0; loadFeed(true)"));
+    app.includes('"newsRetry"') && app.includes("newsForce = true; loadFeed(true)"));
   check("news API status fields + all-fail 502",
     newsFn.includes('status: "error"') && newsFn.includes("sources_ok: sourcesOk") &&
     newsFn.includes("updated_at: Date.now()") && newsFn.includes("}, 502, {"));
