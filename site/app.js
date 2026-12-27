@@ -6241,7 +6241,15 @@ async function loadFeed(reset, opts = {}) {
   const inFlight = loadByChannel.get(chan);
   if (inFlight) {
     if (!reset) return inFlight.promise;
-    const sameChanRefresh = feedMode === "home" && !!opts.refreshReceipt;
+    /* v398 #94 a channel switch back (restore) is not a same-channel
+       refresh even though it carries a receipt: joining the earlier
+       in-flight load left the restored previous channel on screen,
+       and that load then appended its batch under it (24 cards,
+       first card from the channel just left). Queue a reload
+       instead — gen++ makes the in-flight batch stash into its own
+       queue, and the queued restore renders only this channel. */
+    const sameChanRefresh = feedMode === "home" && !!opts.refreshReceipt &&
+      !opts.restore;
     if (sameChanRefresh) return inFlight.promise;
     st.gen++; feedGen++;
     let queued = reloadQueuedByChannel.get(chan);
@@ -6679,6 +6687,11 @@ async function loadFeed(reset, opts = {}) {
     /* v391 atomic render: build the whole batch off-DOM, then
        skeleton-out + cards-in in one synchronous commit — no
        frame ever shows a half-built card or a vanished title */
+    /* v398 #94 a reset commit replaces the feed atomically, never
+       appends onto whatever is on screen now: the DOM may have been
+       rebuilt for another channel while this load waited out a
+       swipe, and appending under it mixed two channels in one feed. */
+    if (reset) { resetFeedWindow(); clearFeedCards(); rendered.clear(); }
     const frag = document.createDocumentFragment();
     for (const it of items) {
       rendered.add(it.full_name);
@@ -6686,7 +6699,6 @@ async function loadFeed(reset, opts = {}) {
       frag.appendChild(makeCard(it));
     }
     feedEl.querySelectorAll(".skeleton").forEach((x) => x.remove());
-    if (keepCards) { resetFeedWindow(); clearFeedCards(); } /* v183+v189 */
     feedEl.appendChild(frag);
     /* v260 dead rightRail removed (hidden, never shown) */
     if (!feedEl.querySelector(".card[data-full]")) feedEl.appendChild(skeletonCard($("#loadingText").textContent));

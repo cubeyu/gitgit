@@ -149,6 +149,10 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
   check("carousel pointer + spring", app.includes('track.addEventListener("pointermove"')
     && !app.includes('track.addEventListener("touchmove"'));
   check("feed touch-action pan-y", css.includes("#feed { touch-action: pan-y; }"));
+  check("pager surface touch-action pan-y mid-settle",
+    css.includes("body.pager-active,body:has(>.chan-preview-committed){touch-action:pan-y}"));
+  check("channel restore never joins in-flight load",
+    app.includes("!opts.restore") && app.includes("if (reset) { resetFeedWindow(); clearFeedCards(); rendered.clear(); }"));
   check("pager watchdog spares live settle",
     pager.includes("settling = true; settleSince = performance.now()")
     && pager.includes("!tracking && !committing && !settling")

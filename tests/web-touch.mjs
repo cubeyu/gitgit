@@ -83,6 +83,54 @@ try {
           assert.equal(await active(),"following","tap fired a deferred switch after cancel");
           await flick(1);
           await page.waitForFunction(()=>window.__motionState.phase==="idle" && document.querySelector("#channels .chip.active")?.dataset.channel==="recommend");
+          if(width===390&&colorScheme==="dark"&&locale==="zh-CN") {
+            /* v398 #94 QAQ FAIL 1: main-area (card text) swipes
+               starting mid-settle landed on BODY.pager-active and
+               Chromium pointercancelled every second swipe. Five
+               consecutive main-area swipes 80ms apart must all land:
+               recommend->following->news->ai->new->fun. */
+            const mainPoint=()=>page.evaluate(()=>{
+              const c=document.querySelector("#feed .card.settled")||document.querySelector("#feed .card[data-full]");
+              const r=c.querySelector(".card-info").getBoundingClientRect();
+              return {x:innerWidth*0.72,y:r.top+r.height*0.55};
+            });
+            const mainSwipe=async(dir)=>{
+              const p=await mainPoint().catch(()=>({x:width*0.72,y:680}));
+              const x0=dir<0?p.x:width*0.15, x1=dir<0?40:width*0.85;
+              await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:x0,y:p.y,id:1}]});
+              for(let i=1;i<=5;i++) {
+                await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:x0+(x1-x0)*i/5,y:p.y,id:1}]});
+                await page.waitForTimeout(10);
+              }
+              await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+            };
+            const feedCards=()=>page.evaluate(()=>
+              [...document.querySelectorAll("#feed .card[data-full]")].map(c=>c.dataset.full));
+            for(let i=0;i<5;i++) { await mainSwipe(-1); await page.waitForTimeout(80); }
+            await page.waitForFunction(()=>window.__motionState.phase==="idle" && document.querySelector("#channels .chip.active")?.dataset.channel==="fun");
+            await page.waitForTimeout(600);
+            let cards=await feedCards();
+            assert.ok(cards.length>=1&&cards.length<=13&&new Set(cards).size===cards.length,
+              "five main-area swipes left a mixed/duplicated feed: "+cards.length);
+            /* v398 #94 QAQ FAIL 2: ai ->(main) new ->(tabs) ai
+               ->(tabs) new inside the settle windows left 24 cards
+               headed by an ai card under the new chip. The feed must
+               hold only the current channel, once each. */
+            await page.evaluate(()=>document.querySelector('#channels .chip[data-channel="ai"]').click());
+            await page.waitForFunction(()=>window.__motionState.phase==="idle" && document.querySelector("#channels .chip.active")?.dataset.channel==="ai" && document.querySelector("#feed .card[data-full]"));
+            await page.waitForTimeout(400);
+            const aiFirst=(await feedCards())[0];
+            await mainSwipe(-1); await page.waitForTimeout(140);
+            await flick(1); await page.waitForTimeout(140);
+            await flick(-1);
+            await page.waitForTimeout(1700);
+            assert.equal(await active(),"new","reverse sequence did not land on new");
+            cards=await feedCards();
+            assert.ok(cards.length>=1&&cards.length<=13,
+              "reverse sequence duplicated the feed: "+cards.length+" cards");
+            assert.equal(new Set(cards).size,cards.length,"reverse sequence duplicated cards");
+            assert.notEqual(cards[0],aiFirst,"feed still headed by the previous channel card");
+          }
         }
         await page.evaluate(()=>{toast("OK"); showRefreshNotice(3,"always");});
         const receipt=page.locator("#refreshNotice");

@@ -8138,6 +8138,13 @@ html[data-theme="light"]{--float-edge:inset 0 1px 0 rgba(255,255,255,.65);
    same ambient ground, so the seam is invisible. Transform-only,
    will-change only while paging. */
 body.pager-active{overflow:hidden}
+/* v398 #94 mid-settle the feed is translated off screen and the
+   preview is pointer-events:none, so the next touch lands on body
+   itself; body's manipulation let Chromium claim the horizontal
+   pan and pointercancel the swipe. While paging (or holding a
+   committed preview) the whole gesture surface is pan-y: browser
+   keeps vertical scroll, horizontal moves stay with the pager. */
+body.pager-active,body:has(>.chan-preview-committed){touch-action:pan-y}
 #feed.pager-active,#topbar.pager-active{will-change:transform;backface-visibility:hidden}
 .chan-preview{background:
   radial-gradient(130% 72% at 14% -10%,color-mix(in srgb,var(--amb-a) 92%,transparent),transparent 64%),
