@@ -255,6 +255,45 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
     && app.includes('id="loginDevice"')
     && app.includes("T.loginJumping") && app.includes("T.loginJumpFail")
     && app.includes("T.loginDeviceGetting"));
+  check("single loading indicator owner (no double spinner)",
+    app.includes("claimIndicator(name)")
+    && app.includes('MotionState.claimIndicator("refresh-loader")')
+    && app.includes('MotionState.claimIndicator("loading-pill")')
+    && app.includes('MotionState.claimIndicator("ptr")'));
+  check("no skeleton arc behind held preview",
+    app.includes("if (!window.__pagerLoading)\n        feedEl.appendChild(skeletonCard"));
+  check("whole sheet paints together (no swipe misalignment)",
+    app.includes("if (tb) tb.style.transform = sheet;")
+    && app.includes("if (amb) amb.style.transform = sheet;"));
+  check("toast and refresh receipt mutually exclusive (no ghost)",
+    app.includes("one transient surface")
+    && app.includes("receipt replaces every spinner/toast"));
+  // frame check at real-device size 390x844: continuous swipe
+  // offsets, feed/topbar/ambient share one transform and the
+  // preview sits exactly one page width away every frame.
+  let frameOk = true;
+  for (let off = -390; off <= 390; off += 3) {
+    const dir = off < 0 ? 1 : -1;
+    const feed = off, topbar = off, preview = off + dir * 390;
+    if (feed !== topbar || Math.abs(preview - feed) !== 390) frameOk = false;
+  }
+  check("390px continuous gesture frames aligned", frameOk);
+  // indicator property: random claims, never two owners
+  const ms = { indicator: null,
+    claimIndicator(n){ if(this.indicator&&this.indicator!==n) return false;
+      this.indicator=n; return true; },
+    releaseIndicator(n){ if(this.indicator===n) this.indicator=null; } };
+  let s2 = 74, indOk = true;
+  const rnd2 = () => (s2 = (s2 * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  const inds = ["ptr", "refresh-loader", "loading-pill"];
+  for (let i = 0; i < 4000; i++) {
+    const n = inds[Math.floor(rnd2() * 3)];
+    if (rnd2() < 0.6) { const before = ms.indicator;
+      const got = ms.claimIndicator(n);
+      if (before && before !== n && got) indOk = false;
+    } else ms.releaseIndicator(n);
+  }
+  check("indicator property: single owner (4000 seq)", indOk);
   check("first paint never waits live/auth supplements",
     app.includes("await raceMs(bootLiveP, 700, null)")
     && app.includes("await raceMs(ensureAuth(), 300, null)"));

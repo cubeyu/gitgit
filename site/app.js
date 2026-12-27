@@ -1460,16 +1460,23 @@ function pageShell({ title, backId, actions = "", body = "", wrap = true }) {
 }
 
 /* toast / sheet ---------- */
-let toastTimer = null, toastHideTimer = null; /* v180 inner hide must not kill next toast */
+let toastTimer = null, toastHideTimer = null, toastGen = 0;
 function toast(msg) {
   const el = $("#toast");
+  const gen = ++toastGen;
+  /* v391 one transient surface: refresh receipt and toast share
+     the top strip; showing both stacked two pills (重影). */
+  const notice = $("#refreshNotice");
+  if (notice && !notice.hidden) { notice.classList.remove("show"); notice.hidden = true; }
+  el.classList.remove("show");
   el.textContent = msg;
   el.hidden = false;
-  requestAnimationFrame(() => el.classList.add("show"));
+  requestAnimationFrame(() => { if (gen === toastGen) el.classList.add("show"); });
   clearTimeout(toastTimer); clearTimeout(toastHideTimer);
   toastTimer = setTimeout(() => {
+    if (gen !== toastGen) return;
     el.classList.remove("show");
-    toastHideTimer = setTimeout(() => { el.hidden = true; }, 260);
+    toastHideTimer = setTimeout(() => { if (gen === toastGen) el.hidden = true; }, 260);
   }, Math.min(8000, Math.max(2600, String(msg).length * 140))); /* v257 read time */
 }
 /* v114 gesture arbitration (one system) ---------- */
@@ -3779,6 +3786,17 @@ const MotionState = {
      settling and commit-loading all freeze carousel advance,
      ambient followers and feed resets. */
   busy() { return this.phase !== "idle"; },
+  /* v391 single loading-indicator owner: PTR ring, refresh
+     loader, loading pill and full-screen skeleton arc used to
+     spin together (双转圈). First claim wins; others stay dark. */
+  indicator: null,
+  claimIndicator(name) {
+    if (this.indicator && this.indicator !== name) return false;
+    this.indicator = name; return true;
+  },
+  releaseIndicator(name) {
+    if (this.indicator === name) this.indicator = null;
+  },
 };
 window.__motionState = MotionState; /* QA probe, read-only use */
 function ambApply(colors, instant, commit = true) {
@@ -4423,6 +4441,7 @@ const observer = new IntersectionObserver((entries) => {
     GestureArbiter.release("ptr", ptrId); ptrId = null;
     if (!cancelled && pull >= 64 && !refreshing) {
       refreshing = true;
+      MotionState.claimIndicator("ptr");
       ind.classList.add("refreshing", "visible");
       setPull(76);
       /* settle to one full turn and hold — never infinite spin */
@@ -4447,6 +4466,7 @@ const observer = new IntersectionObserver((entries) => {
             channel === chanAtPull) toast(T.refreshFail);
       }
       refreshing = false;
+      MotionState.releaseIndicator("ptr");
     }
     pull = 0;
     hide();
@@ -5767,7 +5787,10 @@ async function loadFeed(reset, opts = {}) {
     if (queueConsumed) { localQueue = []; localQueueKey = ""; }
     return true;
   };
-  const loadingTimer = setTimeout(() => { if (loadingFeed && !reset) $("#loading").hidden = false; }, 700);
+  const loadingTimer = setTimeout(() => {
+    if (loadingFeed && !reset && MotionState.claimIndicator("loading-pill"))
+      $("#loading").hidden = false;
+  }, 700);
   $("#loadingText").textContent = chan === "news" ? T.loadingNews : chan === "following" ? T.loadingFollowing : chan === "gitcode" ? (LANG === "zh" ? "正在看 GitCode…" : "Loading GitCode…") : T.loading; /* v207 per-channel loading copy */
   if (reset) {
     page = 0; hasMore = true; rendered.clear();
@@ -5775,7 +5798,10 @@ async function loadFeed(reset, opts = {}) {
     if (!keepCards) {
       resetFeedWindow(); /* v183 */
       clearFeedCards(); /* v189 */
-      feedEl.appendChild(skeletonCard($("#loadingText").textContent));
+      /* v391 held preview IS the loading surface; a second
+         full-screen skeleton arc behind it = 双转圈/整屏加载 */
+      if (!window.__pagerLoading)
+        feedEl.appendChild(skeletonCard($("#loadingText").textContent));
     }
     feedEl.scrollTop = 0;
     /* v391 no whole-feed entrance fade: it started on the
@@ -6167,6 +6193,7 @@ async function loadFeed(reset, opts = {}) {
     loadingFeedChan = "";
     clearTimeout(loadingTimer);
     $("#loading").hidden = true;
+    MotionState.releaseIndicator("loading-pill");
     /* v177: a queued home reset never fires into an author/list feed */
     if (feedReloadQueued) {
       const q = feedReloadQueued; feedReloadQueued = null;
@@ -8523,7 +8550,14 @@ function renderChannels() {
        emphasis, strip scroll and ambient blend — same value,
        same frame, no second clock to drift against */
     const progress = Math.max(-1, Math.min(1, off / W()));
-    feedEl.style.transform = `translate3d(${off}px,0,0)`;
+    /* v391 whole sheet moves as one: feed-only transform left
+       the topbar behind while the preview topbar slid in —
+       two misaligned topbars (滑动错位/重影). */
+    const sheet = `translate3d(${off}px,0,0)`;
+    feedEl.style.transform = sheet;
+    const tb = $("#topbar"), amb = $("#pageAmbient");
+    if (tb) tb.style.transform = sheet;
+    if (amb) amb.style.transform = sheet;
     const dir = off < 0 ? 1 : -1;
     if (Math.abs(off) <= 2) {
       /* F2: blend back to the frozen origin before dropping the
@@ -8603,6 +8637,9 @@ function renderChannels() {
     document.body.classList.remove("pager-active");
     feedEl.classList.remove("pager-active");
     feedEl.style.transform = ""; feedEl.style.transition = "";
+    for (const el of [$("#topbar"), $("#pageAmbient")])
+      if (el) { el.style.transform = ""; el.style.transition = "";
+        el.classList.remove("pager-active"); }
     offset = 0; lastAmb = "";
     const nav = $("#channels");
     if (nav) {
@@ -8657,6 +8694,8 @@ function renderChannels() {
       MotionState.progress = Math.max(-1, Math.min(1, offset / W()));
       document.body.classList.add("pager-active");
       feedEl.classList.add("pager-active");
+      $("#topbar")?.classList.add("pager-active");
+      $("#pageAmbient")?.classList.add("pager-active");
       feedEl.style.transition = "none";
     }
   }, { passive: true });
@@ -13098,6 +13137,7 @@ function drainNewQueue(chan, batch) {
    language as pull-to-refresh) and count overlapping clicks. */
 let refreshLoaderCount = 0;
 function showRefreshLoader() {
+  if (!MotionState.claimIndicator("refresh-loader")) return;
   refreshLoaderCount++;
   hideRefreshNotice(); /* old "N new projects" pill must not sit on top of the ring */
   const el = document.getElementById("refreshLoader");
@@ -13108,6 +13148,7 @@ function hideRefreshLoader() {
   if (refreshLoaderCount === 0) {
     const el = document.getElementById("refreshLoader");
     if (el) el.hidden = true;
+    MotionState.releaseIndicator("refresh-loader");
   }
 }
 function hideRefreshNotice() {
@@ -13129,6 +13170,12 @@ function showRefreshNotice(count, mode) {
   if (count <= 0 && mode === "newOnly") return;
   const el = $("#refreshNotice");
   if (!el) return;
+  /* v391 receipt replaces every spinner/toast in the strip:
+     PTR settling ring + receipt pill overlapped as ghost. */
+  refreshLoaderCount = 0; hideRefreshLoader();
+  MotionState.releaseIndicator("ptr");
+  const t = $("#toast");
+  if (t && !t.hidden) { t.classList.remove("show"); t.hidden = true; }
   el.querySelector(".refresh-notice-text").textContent = count > 0
     ? (LANG === "zh" ? `为你更新了 ${count} 个新项目`
        : `${count} new project${count === 1 ? "" : "s"} for you`)
