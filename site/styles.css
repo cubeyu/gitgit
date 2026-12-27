@@ -8620,7 +8620,16 @@ body:not(.is-android) #apkTopBtn{display:none!important}
 @container (max-height: 90px) {
   .slide-fallback { padding: var(--sp-8) var(--sp-16); }
   .slide-fallback .fb-name { font-size: var(--fs-18); }
+  /* cover cards carry higher-specificity padding/type; match it here
+     or the short tiers never reach them (QAQ 8119200914). */
+  .cover-typo .slide-fallback { padding: var(--sp-8) var(--sp-16); }
+  .cover-typo .slide-fallback .fb-name { font-size: var(--fs-18); }
 }
 @container (max-height: 60px) {
-  .slide-fallback > * { display: none; }
+  /* explicit child selectors: `.slide-fallback > *` (0,1,0) loses to
+     the base `.slide-fallback .fb-name` display rule (0,2,0). */
+  .slide-fallback .fb-name, .slide-fallback .fb-hook,
+  .slide-fallback .fb-owner, .slide-fallback .fb-lang,
+  .cover-typo .slide-fallback .fb-name,
+  .cover-typo .slide-fallback .fb-hook { display: none; }
 }
