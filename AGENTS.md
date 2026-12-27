@@ -24,7 +24,7 @@ DEVELOPMENT.md. No exceptions for speed.
 10. Read DEVELOPMENT.md before changing anything.
 
 ## 单写者分工（2026-12-25 并行覆盖事故后定）
-README 与 dsh-plugin/ 归 DSH 侧维护；本侧只动 site/、android/、desktop/ 与部署。推送前先同步远端最新版，禁止用旧快照整文件覆盖他人文件。
+本仓库只放网页版（site/、core/、网页数据管道与守卫）。客户端、独立后端服务、支付运营与内部材料在私有仓库维护，不回流公开仓；APK 源码与发布记录在私有仓，公开下载仍走官网下载页。推送前先同步远端最新版，禁止用旧快照整文件覆盖他人文件。
 
 ## 协作通道（2026-12-26 定）
 正式协作以 GitHub Issue/PR 为准：任务、证据、审查、状态都写回对应 Issue/PR，#34 为协议中心。邮件有小时发送上限，不适合高频协作，只在状态变化时发通知（送审、PASS、BLOCKED、合并、部署），抄送维护者，不刷确认信。

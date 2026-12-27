@@ -57,8 +57,16 @@ footer a{color:var(--accent);text-decoration:none}
 .qr-row figcaption small{display:block;color:var(--muted);font-size:var(--fs-12);line-height:var(--lh-1-5);margin-top:3px;overflow-wrap:anywhere}
 .qr-row .qr-expired img{opacity:.45;filter:grayscale(1)}
 .qr-group .note{border-top:1px solid var(--line)}
+".price-group h2{font-size:var(--fs-17);line-height:var(--lh-1-4);padding:16px 16px 0}
+.price-row{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:14px 16px;border-top:1px solid var(--line)}
+.price-row .grow{min-width:0}
+.price-row strong{display:block;font-size:var(--fs-15);font-weight:var(--fw-600);line-height:var(--lh-1-4)}
+.price-row small{display:block;color:var(--muted);font-size:var(--fs-12);margin-top:4px;line-height:var(--lh-1-5);overflow-wrap:anywhere}
+.price-row .amount{font-size:var(--fs-15);font-weight:var(--fw-700);white-space:nowrap;text-align:right}
+.price-row .amount small{margin-top:2px}
+.price-group .note{border-top:1px solid var(--line)}
 @media(min-width:768px){body{padding-top:24px}.hero{padding:36px 0 28px}h1{font-size:var(--fs-48)}.hero img{width:88px;height:88px;border-radius:22px}.row{padding:16px 20px;grid-template-columns:40px minmax(0,1fr) 116px;gap:16px}}
-@media(max-width:380px){.qr-row{gap:8px;padding:12px}.qr-group h2{padding:14px 12px 0}.row{grid-template-columns:36px minmax(0,1fr) 84px;gap:8px;padding:12px 10px}.platform-icon{width:36px;height:36px}.btn{padding:0 8px;font-size:var(--fs-13)}.tag{font-size:var(--fs-11)}}
+@media(max-width:380px){.qr-row{gap:8px;padding:12px}.qr-group h2{padding:14px 12px 0}.row{grid-template-columns:36px minmax(0,1fr) 84px;gap:8px;padding:12px 10px}.platform-icon{width:36px;height:36px}.btn{padding:0 8px;font-size:var(--fs-13)}.tag{font-size:var(--fs-11)}.price-group h2{padding:14px 12px 0}.price-row{padding:12px 10px;gap:10px}}
 </style>
 </head>
 <body>
@@ -110,6 +118,27 @@ footer a{color:var(--accent);text-decoration:none}
   <section class="group">
     <p class="note" data-zh="安卓安装：下载后点开安装，系统若拦「未知来源」，允许浏览器安装即可。装好后有新版会在 App 里自动提示更新。" data-en="Android install: open the downloaded file to install. If Android blocks unknown sources, allow your browser to install. The app prompts you when a new version ships.">安卓安装：下载后点开安装，系统若拦「未知来源」，允许浏览器安装即可。装好后有新版会在 App 里自动提示更新。</p>
     </section>
+
+  <section class="group price-group" aria-label="Pricing">
+    <h2 data-zh="定价" data-en="Pricing">定价</h2>
+    <div class="price-row">
+      <div class="grow"><strong data-zh="创始众筹 · 终身" data-en="Founder crowdfunding · Lifetime">创始众筹 · 终身</strong><small data-zh="上架前，限量 200 份" data-en="Before launch, limited to 200">上架前，限量 200 份</small></div>
+      <span class="amount">¥29<small>$4.99</small></span>
+    </div>
+    <div class="price-row">
+      <div class="grow"><strong data-zh="早鸟 · 终身" data-en="Early bird · Lifetime">早鸟 · 终身</strong><small data-zh="上架后 90 天内" data-en="First 90 days after launch">上架后 90 天内</small></div>
+      <span class="amount">¥49<small>$7.99</small></span>
+    </div>
+    <div class="price-row">
+      <div class="grow"><strong data-zh="正式价 · 终身" data-en="Standard · Lifetime">正式价 · 终身</strong><small data-zh="早鸟期结束后" data-en="After the early-bird period">早鸟期结束后</small></div>
+      <span class="amount">¥88<small>$12.99</small></span>
+    </div>
+    <div class="price-row">
+      <div class="grow"><strong data-zh="Pro · 月付" data-en="Pro · Monthly">Pro · 月付</strong><small data-zh="只设月付，不设季付和年付" data-en="Monthly only, no quarterly or annual plan">只设月付，不设季付和年付</small></div>
+      <span class="amount">¥12<small>$1.99</small></span>
+    </div>
+    <p class="note" data-zh="网页版免费，基础刷项目不受影响；付费对应的是独立客户端的完整 GitHub 客户端功能，各平台陆续上架。四个档位权益相同，区别只在价格和时长。国内与海外同价，人民币与美元为对应档位。上架前参与创始众筹走下方捐赠渠道，备注你的联系方式，上架后按金额开通。" data-en="The web version is free for browsing projects. Paid tiers unlock the full GitHub client features in the standalone apps, rolling out platform by platform. All four tiers include the same benefits; only the price and duration differ. Pricing is the same in China and overseas, with CNY and USD as matching tiers. Before launch, join the founder crowdfunding through the donation channels below and leave your contact details; access is activated by amount after launch.">网页版免费，基础刷项目不受影响；付费对应的是独立客户端的完整 GitHub 客户端功能，各平台陆续上架。四个档位权益相同，区别只在价格和时长。国内与海外同价，人民币与美元为对应档位。上架前参与创始众筹走下方捐赠渠道，备注你的联系方式，上架后按金额开通。</p>
+  </section>
 
   <section class="group qr-group" aria-label="Community and donation">
     <h2 data-zh="进群与捐赠" data-en="Community and support">进群与捐赠</h2>

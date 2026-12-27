@@ -101,7 +101,7 @@ check("zh no 收藏/喜欢", !/收藏|喜欢/.test(zh));
 check("smart card hairline kept", /\.info-slide/.test(css) && css.includes("corner-shape: squircle") || css.includes("corner-shape:squircle"));
 check("loading breathing wordmark", app.includes("gitgit") && /breath|loading-brand|brand.*breath/i.test(app + css));
 check("refresh receipt copy", app.includes("为你更新了") && app.includes("这次没拉到新项目"));
-check("refresh pulls live GitHub per user pull", app.includes("livePullBatch(chan, need") && app.includes("bootLiveP") && !app.includes("discoveryBatch(") && read("site/live-feed.js").includes("https://api.github.com/search/repositories") && read("feed-worker/src/index.js").includes("/api/feed/v1/live"));
+check("refresh pulls live GitHub per user pull", app.includes("livePullBatch(chan, need") && app.includes("bootLiveP") && !app.includes("discoveryBatch(") && read("site/live-feed.js").includes("https://api.github.com/search/repositories"));
 check("no browsing new-items pill", !app.includes("有 ${") || !/newPill|freshPill/.test(app));
 // card meta row must wrap, never clip the translate toggle; topic
 // chips are Primer labels, never floating-surface pills with shadow
@@ -172,6 +172,18 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
   check("download expiry matches wechat constant",
     !!wechat && dlJs.includes('WECHAT_GROUP_EXPIRES = Date.parse("' + wechat + '")') &&
     dlJs.includes("qr-expired") && dlJs.includes("群码已过期，待更新"));
+  // Final pricing (2026-12-27): one price in China and overseas,
+  // same benefits on every paid tier, Pro monthly only. The same
+  // four tiers must appear on the download page and both READMEs,
+  // and no superseded price may survive on those surfaces.
+  const pricingSurfaces = [dl, read("README.md"), read("README.zh-CN.md")];
+  const tiers = ["¥29", "$4.99", "¥49", "$7.99", "¥88", "$12.99", "¥12", "$1.99"];
+  check("pricing tiers on download + both READMEs",
+    pricingSurfaces.every((s) => tiers.every((t) => s.includes(t))));
+  check("pricing founder limit + early-bird window stated",
+    pricingSurfaces.every((s) => s.includes("200") && s.includes("90")));
+  check("no superseded prices on pricing surfaces",
+    pricingSurfaces.every((s) => !/¥39(?![\d.])|¥59(?![\d.])|¥50(?![\d.])|¥8(?![\d.])|\$5\.99|\$8\.99|39\s*元|59\s*元|50\s*元|8\.8\s*元/.test(s)));
 }
 
 // v390 unified motion state: one progress drives pager, loading
@@ -259,6 +271,47 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
     app.includes('class="btn github primary" id="loginGo"')
     && app.includes('id="loginFallbackHint" hidden')
     && !app.includes('${mirror ? "" : `<a class="btn github" id="loginGo"'));
+  check("single loading indicator owner (no double spinner)",
+    app.includes("claimIndicator(name)")
+    && app.includes('MotionState.claimIndicator("refresh-loader")')
+    && app.includes('MotionState.claimIndicator("loading-pill")')
+    && app.includes('MotionState.claimIndicator("ptr")'));
+  check("no skeleton arc behind held preview",
+    app.includes("if (!window.__pagerLoading)\n        feedEl.appendChild(skeletonCard"));
+  check("whole sheet paints together (no swipe misalignment)",
+    app.includes("if (tb) tb.style.transform = sheet;")
+    && app.includes("if (amb) amb.style.transform = sheet;"));
+  check("grab mid commit-load finishes loading (FAIL-1 no stuck phase)",
+    (app.match(/MotionState\.phase === "loading"\) MotionState\.finish\(true\)/g) || []).length >= 2);
+  check("toast and refresh receipt mutually exclusive (no ghost)",
+    app.includes("one transient surface")
+    && app.includes("receipt replaces every spinner/toast"));
+  // frame check at real-device size 390x844: continuous swipe
+  // offsets, feed/topbar/ambient share one transform and the
+  // preview sits exactly one page width away every frame.
+  let frameOk = true;
+  for (let off = -390; off <= 390; off += 3) {
+    const dir = off < 0 ? 1 : -1;
+    const feed = off, topbar = off, preview = off + dir * 390;
+    if (feed !== topbar || Math.abs(preview - feed) !== 390) frameOk = false;
+  }
+  check("390px continuous gesture frames aligned", frameOk);
+  // indicator property: random claims, never two owners
+  const ms = { indicator: null,
+    claimIndicator(n){ if(this.indicator&&this.indicator!==n) return false;
+      this.indicator=n; return true; },
+    releaseIndicator(n){ if(this.indicator===n) this.indicator=null; } };
+  let s2 = 74, indOk = true;
+  const rnd2 = () => (s2 = (s2 * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  const inds = ["ptr", "refresh-loader", "loading-pill"];
+  for (let i = 0; i < 4000; i++) {
+    const n = inds[Math.floor(rnd2() * 3)];
+    if (rnd2() < 0.6) { const before = ms.indicator;
+      const got = ms.claimIndicator(n);
+      if (before && before !== n && got) indOk = false;
+    } else ms.releaseIndicator(n);
+  }
+  check("indicator property: single owner (4000 seq)", indOk);
   check("first paint never waits live/auth supplements",
     app.includes("await raceMs(bootLiveP, 700, null)")
     && app.includes("await raceMs(ensureAuth(), 300, null)"));

@@ -46,6 +46,12 @@ README, so you get it at a glance before deciding to star, fork, or move on.
   safe-area aware
 - **Bilingual** — Chinese / English by browser language
 
+> **Repository boundary:** this public repository contains the web
+> edition only. Native clients, standalone backend services and
+> payment operations are developed in a private repository. The
+> Android package is still distributed from the official download
+> page; its source and release records are private.
+
 gitgit is an independent project, not affiliated with or endorsed by
 GitHub, Inc. or the Git project.
 
@@ -79,6 +85,25 @@ wrangler pages deploy . --project-name gitgit --branch main
 GitHub sign-in needs `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` set as
 Pages production secrets (OAuth App callback:
 `https://gitgit.songsong.win/api/auth/callback`).
+
+## Pricing
+
+The web version is free for browsing projects. Paid tiers unlock the
+full GitHub client features in the standalone apps, rolling out
+platform by platform. All paid tiers include the same benefits; only
+the price and duration differ. Pricing is the same in China and
+overseas, with CNY and USD as matching tiers.
+
+| Tier | Price | When |
+| --- | --- | --- |
+| Founder crowdfunding (lifetime) | ¥29 / $4.99 | Before launch, limited to 200 |
+| Early bird (lifetime) | ¥49 / $7.99 | First 90 days after launch |
+| Standard (lifetime) | ¥88 / $12.99 | After the early-bird period |
+| Pro (monthly) | ¥12 / $1.99 per month | Monthly only, no quarterly or annual plan |
+
+Before launch, founder crowdfunding goes through the donation
+channels below: leave your contact details in the note, and access is
+activated by amount after launch.
 
 ## Support & Community
 
