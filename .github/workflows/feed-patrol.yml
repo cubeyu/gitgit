@@ -97,7 +97,7 @@ jobs:
           except Exception as e:
               print("production fetch failed, dispatching:", e)
 
-          # v406 #55 dual-domain readback: the pages.dev mirror is a
+          # v413 #55 dual-domain readback: the pages.dev mirror is a
           # deploy snapshot and may lag; mirror visitors now read the
           # live main pool cross-origin, so the effective mirror path
           # is prod freshness + CORS allowing the mirror origin.

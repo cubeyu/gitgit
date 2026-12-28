@@ -26,6 +26,11 @@ try {
         page.setDefaultTimeout(8000);
         await page.goto(origin+"/",{waitUntil:"domcontentloaded"});
         await page.waitForFunction(()=>window.__gitgitBooted && document.querySelector("#feed .card[data-full]"));
+        const capture=async name=>{
+          await page.evaluate(()=>document.fonts.ready.then(()=>true));
+          await page.waitForTimeout(600);
+          await page.screenshot({path:`artifacts/${name}-${width}-${colorScheme}-${locale}.png`});
+        };
         const active=()=>page.locator("#channels .chip.active").getAttribute("data-channel");
         if(width<1024) {
           const cdp=await ctx.newCDPSession(page);
@@ -59,7 +64,96 @@ try {
         assert.equal(await page.locator("#toast").isVisible(),false);
         const box=await receipt.boundingBox();
         assert.ok(box.x>=0 && box.x+box.width<=width,"receipt overflow");
-        await page.screenshot({path:`artifacts/web-${width}-${colorScheme}-${locale}.png`});
+        await capture("web");
+        if(width<1024){
+          const clipped=await page.evaluate(()=>{
+            const nav=document.querySelector("#channels");
+            const frame=nav.getBoundingClientRect();
+            return [...nav.querySelectorAll(".chip")].filter(el=>{
+              const rect=el.getBoundingClientRect();
+              if(getComputedStyle(el).visibility==="hidden") return el.classList.contains("active");
+              return rect.left<frame.left-1 || rect.right>frame.right+1 || el.scrollWidth>el.clientWidth+1;
+            }).map(el=>el.textContent);
+          });
+          assert.deepEqual(clipped,[],"clipped channel labels");
+        }
+        if(width===390 || width===1440){
+          let readmeAvailable=false;
+          await page.route("**/*",route=>{
+            const url=decodeURIComponent(route.request().url());
+            if (!url.includes("sample/beta") || !url.toLowerCase().includes("readme")) return route.fallback();
+            return route.fulfill({status:readmeAvailable?200:404,contentType:"text/plain",
+              body:readmeAvailable?"# Beta\n\n## Usage\n\nThis example explains how to open a new project and keep the previous project separate from the current view.":"Missing"});
+          });
+          const result=await page.evaluate(async()=>{
+            const frame=()=>new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+            const example={owner:"sample",description:"Project",stars:1,forks:1,topics:[],media:[],avatar:""};
+            const a={...example,name:"alpha",full_name:"sample/alpha"};
+            const b={...example,name:"beta",full_name:"sample/beta"};
+            renderDetail(a);
+            await frame();
+            const body=document.querySelector("#sheetBody");
+            const spacer=document.createElement("div");
+            spacer.style.height="2000px";
+            body.append(spacer);
+            body.scrollTop=600;
+            const offset=body.scrollTop;
+            renderDetail(b,true,true);
+            await frame();
+            const link=body.querySelector(".repo-origin");
+            const btn=body.querySelector(".follow-pill");
+            const range=document.createRange();
+            range.selectNodeContents(btn);
+            const label=range.getBoundingClientRect(), box=btn.getBoundingClientRect();
+            return {offset,top:body.scrollTop,url:link.href,visible:link.offsetWidth>0,
+              center:Math.abs(label.left+label.width/2-box.left-box.width/2)};
+          });
+          assert.ok(result.offset>0,"fixture did not scroll");
+          assert.equal(result.top,0);
+          assert.equal(result.url,"https://github.com/sample/beta");
+          assert.ok(result.visible && result.center<=1,JSON.stringify(result));
+          const retry=page.locator("#detailReadme [data-readme-retry]");
+          await retry.waitFor();
+          assert.equal(await page.locator("#sheetBody .gallery").first().evaluate(el=>el.offsetHeight),0);
+          await capture("detail-error");
+          readmeAvailable=true;
+          await retry.click();
+          await page.locator('#detailReadme[data-readme-loaded="sample/beta"] .readme-expand').waitFor();
+          await capture("detail-ready");
+          if(width===390){
+            await page.evaluate(()=>renderDetail({name:"AutoGPT",owner:"Significant-Gravitas",
+              full_name:"Significant-Gravitas/AutoGPT",description:"A toolkit for building agents.",
+              stars:189000,forks:46000,language:"Python",topics:[],media:[],avatar:""},false,true));
+            let previous;
+            for(const on of [false,true]){
+              await page.evaluate(on=>{
+                const owner="Significant-Gravitas";
+                followingSet[on?"add":"delete"](owner.toLowerCase());
+                refreshFollowBtns(owner);
+              },on);
+              await capture(on?"following":"follow");
+              const geometry=await page.locator("#sheet .follow-pill").evaluate(btn=>{
+                const rect=btn.getBoundingClientRect(),range=document.createRange();
+                range.selectNodeContents(btn);
+                const label=range.getBoundingClientRect();
+                return {x:rect.x,width:rect.width,on:btn.classList.contains("on"),
+                  gap:rect.left-document.querySelector("#sheet .meta-author").getBoundingClientRect().right,
+                  delta:Math.abs(label.x+label.width/2-rect.x-rect.width/2)};
+              });
+              assert.equal(geometry.on,on);
+              assert.ok(geometry.delta<=1 && geometry.gap>=-1,JSON.stringify(geometry));
+              if(previous) assert.deepEqual([geometry.x,geometry.width],[previous.x,previous.width]);
+              previous=geometry;
+            }
+            await page.locator("#sheetClose").click();
+            await page.locator("#sheetBackdrop").waitFor({state:"hidden"});
+            await page.locator("#searchBtn").click();
+            await page.locator("#searchInput").waitFor();
+            await capture("search");
+            assert.equal(await page.locator("#search .page-shell-head button").count(),1);
+            assert.equal(await page.locator("#search .page-spacer").isVisible(),false);
+          }
+        }
         console.log("Web touch/layout PASS",width,colorScheme,locale);
       } finally {await ctx.close();}
     }
