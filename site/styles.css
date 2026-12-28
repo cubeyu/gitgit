@@ -1,4 +1,4 @@
-/* v399 Android 1.0.66 release; v397 canonical git icon; v396 interaction and notices; v394 refresh architecture; v393 type system tokens (web + download + Android ladder) */
+/* v407 permanent group codes (QQ + Douyin, no expiry); v399 Android 1.0.66 release; v397 canonical git icon; v396 interaction and notices; v394 refresh architecture; v393 type system tokens (web + download + Android ladder) */
 /* gitgit v6 — back to the clean v1 skeleton (centered 2:1 card, info below, */
 :root {
   /* Shared by all views. Components use semantic theme colors and the
@@ -6970,7 +6970,6 @@ html[data-theme] .settings-card:has(> .qr-block) { padding: 0; border: 0; backgr
 /* padding 8px guard: squircle clip (extent 18*1.57) stays inside the
    white padding at code-module depth, never clips code modules */
 .qr-item img { flex: none; display: block; width: 72px; height: 72px; object-fit: contain; padding: var(--sp-8); box-sizing: border-box; background: var(--qr-code-bg); border-radius: var(--r-md); -webkit-touch-callout: default; -webkit-user-select: none; user-select: none; }
-.qr-item.qr-expired img { opacity: 0.35; filter: grayscale(1); }
 .qr-item.qr-broken img { visibility: hidden; }
 .qr-item figcaption { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; }
 .qr-name { font-size: var(--fs-17); font-weight: var(--fw-400); line-height: var(--lh-1-35); color: var(--text); letter-spacing: 0; white-space: nowrap; }

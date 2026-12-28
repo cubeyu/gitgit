@@ -150,10 +150,11 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
     && pager.includes("performance.now() - settleSince > 1500"));
 }
 
-// download page QR block: layout rules + per-code expiry (v388).
+// download page QR block: layout rules + permanent codes (v407).
 // The block shipped with no CSS in v384 and overflowed phones by
 // rendering the 720px image at natural size; these checks keep the
-// grid/img rules and the split expiry constants from regressing.
+// grid/img rules, the four permanent codes and the absence of any
+// expiry/dimming logic from regressing.
 {
   const dl = read("site/download.html"), dlJs = read("site/download.js");
   const rule = (sel) => (dl.match(new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\{([^}]*)\\}")) || [])[1] || "";
@@ -164,14 +165,18 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
     /width:100%/.test(rule(".qr-row img")) && /height:auto/.test(rule(".qr-row img")) &&
     /display:block/.test(rule(".qr-row img")));
   check("download qr figure margin reset", /margin:0/.test(rule(".qr-row figure")));
-  check("download qr expired dimming", /opacity:/.test(rule(".qr-row .qr-expired img")));
-  const wechat = (app.match(/QR_WECHAT_GROUP_EXPIRES = Date\.parse\("([^"]+)"\)/) || [])[1];
-  const douyin = (app.match(/QR_DOUYIN_GROUP_EXPIRES = Date\.parse\("([^"]+)"\)/) || [])[1];
-  check("group expiries split per code", !!wechat && !!douyin && wechat !== douyin &&
-    app.includes("QR_DOUYIN_GROUP_EXPIRES)") && app.includes("QR_WECHAT_GROUP_EXPIRES)"));
-  check("download expiry matches wechat constant",
-    !!wechat && dlJs.includes('WECHAT_GROUP_EXPIRES = Date.parse("' + wechat + '")') &&
-    dlJs.includes("qr-expired") && dlJs.includes("群码已过期，待更新"));
+  const codes = [
+    ["qr-qq-vanguard-group.jpg", "799845369"],
+    ["qr-qq-user-group.jpg", "1087351306"],
+    ["qr-douyin-user-group-group-496763808485.jpg", "496763808485"],
+    ["qr-douyin-user-group-793669913088.jpg", "793669913088"],
+  ];
+  check("four permanent group codes in app + download, numbers labelled",
+    codes.every(([f, n]) => app.includes(f) && app.includes('"' + n + '"') &&
+      dl.includes(f) && dl.includes(n) &&
+      existsSync(new URL("../site/" + f, import.meta.url))));
+  check("no group-code expiry or dimming anywhere",
+    !/qrExpired|qrValid|QR_[A-Z_]*EXPIRES|qr-expired|群码已过期/.test(app + dl + dlJs + css));
   // Final pricing (2026-12-27): one price in China and overseas,
   // same benefits on every paid tier, Pro monthly only. The same
   // four tiers must appear on the download page and both READMEs,

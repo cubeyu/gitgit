@@ -104,7 +104,7 @@ const STR = {
     guideStar: "点星星「星标」就是给它 Star；双击图也可以。详情里「复刻」是把仓库复制到自己账号。",
     guideAuthor: "点头像看作者主页和 TA 的全部作品；英文简介会自动译成中文。",
     guideTerms: "仓库＝一个开源项目 · 星标 Star＝存进星标列表 · 复刻 Fork＝复制一份到自己账号",
-    guideDismiss: "轻点任意处，开始刷", qrTitle: "进群一起聊", qrDouyin: "抖音群", qrQqUser: "QQ用户群", qrQqVanguard: "QQ先遣队", qrGroupNo: (n) => `群号 ${n}`, qrPersonal: "个人微信", qrValid: (d) => `${d.getMonth() + 1}月${d.getDate()}日前有效`, qrSave: "长按保存图片，再扫码加入", qrExpired: "群码已过期，待更新", qrFail: "图片没加载出来，刷新试试",
+    guideDismiss: "轻点任意处，开始刷", qrTitle: "进群一起聊", qrDouyinUserGroupGroup: "抖音用户群群", qrDouyinUserGroup: "抖音用户群", qrQqUser: "QQ用户群", qrQqVanguard: "QQ先遣队", qrGroupNo: (n) => `群号 ${n}`, qrPersonal: "个人微信", qrSave: "长按保存图片，再扫码加入", qrFail: "图片没加载出来，刷新试试",
     srcMentioned: "与你相关", srcFollowing: "关注的人更新", srcRelated: "星标相关", srcLiveNew: "实时新项目", srcFresh: "实时新项目",
   },
   en: {
@@ -189,7 +189,7 @@ const STR = {
     guideStar: "Tap the star to Star it (save it); double-tap the picture works too. Fork in detail copies it to your account.",
     guideAuthor: "Tap an avatar for the author's page and all their works; tap Translate on hooks you can't read.",
     guideTerms: "Glossary: repo = one open-source project · Star = save it · Fork = copy it to your account",
-    guideDismiss: "Tap anywhere to start swiping", qrTitle: "Join the community", qrDouyin: "Douyin group", qrQqUser: "QQ user group", qrQqVanguard: "QQ vanguard", qrGroupNo: (n) => `Group ${n}`, qrPersonal: "Personal WeChat", qrValid: (d) => `Valid until ${d.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`, qrSave: "Long-press to save, then scan to join", qrExpired: "Group code expired, update pending", qrFail: "Image failed to load, try refreshing",
+    guideDismiss: "Tap anywhere to start swiping", qrTitle: "Join the community", qrDouyinUserGroupGroup: "Douyin user-group group", qrDouyinUserGroup: "Douyin user group", qrQqUser: "QQ user group", qrQqVanguard: "QQ vanguard", qrGroupNo: (n) => `Group ${n}`, qrPersonal: "Personal WeChat", qrSave: "Long-press to save, then scan to join", qrFail: "Image failed to load, try refreshing",
     srcMentioned: "For you", srcFollowing: "From people you follow", srcRelated: "Starred-related", srcLiveNew: "Live new", srcFresh: "Fresh",
   },
 };
@@ -2808,12 +2808,11 @@ function openGuide() {
    places: first-login guide sheet + settings (same block);
    states: first-login once per uid / seen never again / guest
    first-visit guide / returning users get it once after launch;
-   fallback: each group code has its own expiry (Asia/Shanghai) —
-   after it, that code renders dimmed with an expired note instead
-   of a dead code presented as live; renewal = replace that jpg
-   file and its expiry constant below, same filename;
+   fallback: the four group codes are permanent — no expiry date,
+   no dimming, no hide-after date; renewal = replace that jpg file;
    image failure marks the row (data-err="qr") with a retry note;
-   guards: no group numbers anywhere (images cropped to code only),
+   guards: every code is cropped to the code only and labelled
+   with its group number in text (QQ and Douyin alike),
    radius clips white padding only (img padding >= 8px), long-press
    save kept (-webkit-touch-callout default, no drag).
    v271 true continuous curvature: corner-shape:squircle does not
@@ -2821,7 +2820,6 @@ function openGuide() {
    card and code images get a superellipse clip-path generated from
    their real pixel size (ResizeObserver keeps it exact at every
    width); the group hairline is an SVG stroke on the same path. */
-const QR_DOUYIN_GROUP_EXPIRES = Date.parse("2027-01-01T00:00:00+08:00");
 /* superellipse (exponent 4) rounded-rect path, Apple continuous
    corner: curve extent = 1.57 * radius, fuller than a circular arc
    of the same radius, tangent-continuous into both edges. */
@@ -2876,14 +2874,11 @@ function applyQrSquircle(root) {
   });
 }
 function qrBlock(showTitle = true) {
-  /* Validity copy derives from each code's own expiry constant
-     (last valid day = expiry - 1ms), never a hand-written date,
-     and one code's renewal never extends the other. */
-  const item = (src, title, expires, subOverride) => {
-    const expired = expires ? Date.now() >= expires : false;
-    const sub = subOverride || (expired ? T.qrExpired : T.qrValid(new Date(expires - 1)));
+  /* Permanent codes: title + group number only, nothing dates. */
+  const item = (src, title, groupNo) => {
+    const sub = T.qrGroupNo(groupNo);
     return `
-    <figure class="qr-item${expired ? " qr-expired" : ""}">
+    <figure class="qr-item">
       <img src="${src}" alt="${esc(title)}" loading="lazy" draggable="false" data-err="qr">
       <figcaption><span class="qr-name">${esc(title)}</span><span class="qr-sub">${esc(sub)}</span></figcaption>
     </figure>`;
@@ -2891,9 +2886,10 @@ function qrBlock(showTitle = true) {
   return `<div class="qr-block">
     ${showTitle ? `<div class="qr-head"><h3 class="qr-title">${esc(T.qrTitle)}</h3><p class="qr-save">${esc(T.qrSave)}</p></div>` : `<p class="qr-save qr-save-top">${esc(T.qrSave)}</p>`}
     <div class="qr-grid">
-      ${item("/qr-douyin-group.jpg", T.qrDouyin, QR_DOUYIN_GROUP_EXPIRES)}
-      ${item("/qr-qq-user-group.jpg", T.qrQqUser, null, T.qrGroupNo("1087351306"))}
-      ${item("/qr-qq-vanguard-group.jpg", T.qrQqVanguard, null, T.qrGroupNo("799845369"))}
+      ${item("/qr-qq-vanguard-group.jpg?v=407", T.qrQqVanguard, "799845369")}
+      ${item("/qr-qq-user-group.jpg?v=407", T.qrQqUser, "1087351306")}
+      ${item("/qr-douyin-user-group-group-496763808485.jpg?v=407", T.qrDouyinUserGroupGroup, "496763808485")}
+      ${item("/qr-douyin-user-group-793669913088.jpg?v=407", T.qrDouyinUserGroup, "793669913088")}
       <svg class="qr-outline" aria-hidden="true"><path d=""/></svg>
     </div>
   </div>`;
