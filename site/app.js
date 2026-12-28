@@ -10613,8 +10613,17 @@ function applyTheme(pref) {
   e.style.colorScheme = dark ? "dark" : "light";
   syncThemeColor(); /* v171 chrome follows manual theme */
 }
-matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => {
-  if (themePref() === "system") applyTheme("system");
+/* v412 (#107): iOS Safari/WKWebView — older WebKit only has
+   MediaQueryList.addListener; system scheme can also change while
+   backgrounded or restored from BFCache without a change event, so
+   recheck on pageshow and when visible again. */
+const schemeMq = matchMedia("(prefers-color-scheme: dark)");
+const onSchemeChange = () => { if (themePref() === "system") applyTheme("system"); };
+if (schemeMq.addEventListener) schemeMq.addEventListener("change", onSchemeChange);
+else if (schemeMq.addListener) schemeMq.addListener(onSchemeChange);
+addEventListener("pageshow", onSchemeChange);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") onSchemeChange();
 });
 /* v157 cross-tab sync: theme/language changed in another tab applies
    here too — theme instantly, language via reload (LANG is boot-time). */

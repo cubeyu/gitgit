@@ -1,4 +1,18 @@
-try{var t=localStorage.getItem("gitgit:theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t;}catch(e){}
+/* v412 (#107): same theme contract as the main site — manual
+   dark/light wins, system follows the OS live (incl. old WebKit
+   addListener), cross-tab changes apply, and the browser chrome
+   (theme-color metas) matches the effective theme, not the OS. */
+(function(){var mq=matchMedia("(prefers-color-scheme: dark)");
+function pref(){try{var t=localStorage.getItem("gitgit:theme");return t==="dark"||t==="light"?t:"system";}catch(e){return "system";}}
+function apply(){var p=pref();var dark=p==="dark"||(p==="system"&&mq.matches);
+var e=document.documentElement;e.dataset.theme=dark?"dark":"light";e.style.colorScheme=dark?"dark":"light";
+var ms=document.querySelectorAll('meta[name="theme-color"]');
+for(var i=0;i<ms.length;i++)ms[i].content=dark?"#0d1117":"#f6f8fa";}
+apply();
+if(mq.addEventListener)mq.addEventListener("change",apply);
+else if(mq.addListener)mq.addListener(apply);
+addEventListener("pageshow",apply);
+addEventListener("storage",function(e){if(e.key==="gitgit:theme")apply();});})();
 (function () {
   var lang = "zh";
   try { lang = localStorage.getItem("gitgit:lang") || (navigator.language || "zh").slice(0, 2); } catch (e) {}
