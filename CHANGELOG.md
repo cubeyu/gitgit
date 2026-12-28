@@ -4,6 +4,11 @@
 
 ## 网页版 / Web
 
+### v407 · 2026-12-28
+
+一、进群码换成永久码：QQ先遣队（799845369）、QQ用户群（1087351306）、抖音用户群群（496763808485）、抖音用户群（793669913088），站内群码区与下载页四码齐全、群号标清，删掉全部过期提示与到期变灰逻辑。
+二、Community codes are now permanent: QQ vanguard (799845369), QQ user group (1087351306), Douyin user-group group (496763808485) and Douyin user group (793669913088), all four on the in-app community block and the download page with group numbers labelled, and every expiry note and dim-after-date rule removed.
+
 ### v394 · 2026-12-27
 
 一、刷新架构重构：每频道独立队列与位置，切频道不清空不串位，资讯慢不挡热门；前方少于八张停稳后后台补批，滑动中不发请求不建卡；新项目落在当前卡后至少隔三张或队尾，同作者不连排；静默刷新只换未看部分，下拉旧内容保留到新卡就绪、失败不清屏；GitHub 请求单一串行队列，搜索间隔至少两秒，额度低或限流只用静态池，未登录不发补流搜索；配图区内只切图、区外只切频道，方向锁定不转让。
