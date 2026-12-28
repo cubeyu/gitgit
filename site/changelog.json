@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-28",
+          "version": "v409",
+          "items": {
+            "zh": [
+              "媒体加载前或加载失败时的回退卡按实际高度排版，短屏幕上文字整行显示，不再被裁掉半行。"
+            ],
+            "en": [
+              "Media fallback cards now fit their real height on short screens, with whole lines instead of clipped text."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-28",
           "version": "v408",
           "items": {
             "zh": ["首页与详情可直接打开原仓库。修正关注按钮文字偏移、搜索空白按钮与切换项目后简介的阅读位置。"],

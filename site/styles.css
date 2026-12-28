@@ -1,5 +1,5 @@
-/* v408 project navigation and detail layout */
-/* v407 permanent group codes (QQ + Douyin, no expiry); v399 Android 1.0.66 release; v397 canonical git icon; v396 interaction and notices; v394 refresh architecture; v393 type system tokens (web + download + Android ladder) */
+/* v409 media fallback whole-line budget */
+/* v408 project navigation and detail layout; v407 permanent group codes (QQ + Douyin, no expiry); v399 Android 1.0.66 release; v397 canonical git icon; v396 interaction and notices; v394 refresh architecture; v393 type system tokens (web + download + Android ladder) */
 /* gitgit v6 — back to the clean v1 skeleton (centered 2:1 card, info below, */
 :root {
   /* Shared by all views. Components use semantic theme colors and the
@@ -8607,3 +8607,55 @@ body:not(.is-android) #apkTopBtn{display:none!important}
    immediately, media fills in after. */
 #feed>.card:first-of-type,#feed>.card.settled{content-visibility:visible}
 /* v392 login direct-first: primary GitHub button, code fallback on timeout. */
+
+/* v409 #95 media fallback whole-line height budget: children never
+   flex-shrink (shrink + overflow sliced glyphs in half on short
+   stages); short tiers shrink type, clamp whole lines, then yield
+   whole blocks in priority order lang -> hook -> owner. */
+.slide-fallback > * { flex: none; }
+@container (max-height: 340px) {
+  /* cover selectors spelled out: .cover-typo rules out-specify the
+     plain tiers, so mid-height cover stages kept desktop type and
+     sliced glyphs (independent review 8122706011). */
+  .slide-fallback, .cover-typo .slide-fallback { gap: var(--sp-8); padding: var(--sp-16) var(--sp-20); }
+  .slide-fallback .fb-owner, .slide-fallback .fb-lang { font-size: var(--fs-13-5); line-height: var(--lh-1-4); }
+  .slide-fallback .fb-name, .cover-typo .slide-fallback .fb-name { font-size: clamp(24px, 6.4cqw, 30px); line-height: var(--lh-1-15); }
+  .slide-fallback .fb-hook, .cover-typo .slide-fallback .fb-hook { font-size: var(--fs-15); line-height: var(--lh-1-45); -webkit-line-clamp: 2; }
+}
+@container (max-height: 260px) {
+  .slide-fallback, .cover-typo .slide-fallback { gap: var(--sp-6); padding: var(--sp-12) var(--sp-16); }
+  .slide-fallback .fb-name, .cover-typo .slide-fallback .fb-name { font-size: clamp(22px, 5.8cqw, 26px); }
+  .slide-fallback .fb-hook, .cover-typo .slide-fallback .fb-hook { font-size: var(--fs-14); }
+}
+@container (max-height: 210px) {
+  .slide-fallback .fb-hook { -webkit-line-clamp: 1; }
+}
+@container (max-height: 180px) {
+  .slide-fallback .fb-lang { display: none; }
+}
+@container (max-height: 150px) {
+  .slide-fallback .fb-hook { display: none; }
+}
+@container (max-height: 120px) {
+  .slide-fallback .fb-owner { display: none; }
+  .slide-fallback .fb-name { -webkit-line-clamp: 1; }
+}
+/* extreme short stage (#102): one 18px name line is the last whole
+   line that fits; below 60px even that plus padding overflows, so
+   the fallback folds away whole instead of slicing glyphs. */
+@container (max-height: 90px) {
+  .slide-fallback { padding: var(--sp-8) var(--sp-16); }
+  .slide-fallback .fb-name { font-size: var(--fs-18); }
+  /* cover cards carry higher-specificity padding/type; match it here
+     or the short tiers never reach them (QAQ 8119200914). */
+  .cover-typo .slide-fallback { padding: var(--sp-8) var(--sp-16); }
+  .cover-typo .slide-fallback .fb-name { font-size: var(--fs-18); }
+}
+@container (max-height: 60px) {
+  /* explicit child selectors: `.slide-fallback > *` (0,1,0) loses to
+     the base `.slide-fallback .fb-name` display rule (0,2,0). */
+  .slide-fallback .fb-name, .slide-fallback .fb-hook,
+  .slide-fallback .fb-owner, .slide-fallback .fb-lang,
+  .cover-typo .slide-fallback .fb-name,
+  .cover-typo .slide-fallback .fb-hook { display: none; }
+}
