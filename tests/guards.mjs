@@ -146,7 +146,7 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
     pager.includes("pendingCommit = { next, dir }")
     && pager.includes("finalizeCommit(p.next, p.dir)")
     && pager.includes("applyDrag(e.clientX)")
-    && pager.includes("buildPreview(next, true)"));
+    && pager.includes("buildPreview(next, !explicit)"));
   check("pager neighbours prebuilt", pager.includes("previewCache")
     && pager.includes("requestIdleCallback"));
   check("pager velocity inherited", pager.includes("velocityX(samples)")
@@ -162,6 +162,12 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
     pager.includes("const pagerBusy = !!(pendingCommit || settling || committing)")
     && pager.includes("if (!pagerBusy && !edge && !inTabs && e.target.closest(\".topic-row, .rail-actions, button")
     && pager.includes("if (pagerBusy) mediaOrigin = false"));
+  check("chip tap rides pager transition (#94)",
+    pager.includes("window.__selectChannelAnimated = selectAnimated")
+    && pager.includes("previewTarget = next; previewDir = dir")
+    && pager.includes("ensurePreview(dir, previewTarget)")
+    && pager.includes("cacheGeo(next)")
+    && app.includes("window.__selectChannelAnimated?.(chip.dataset.channel)"));
   check("pager watchdog spares live settle",
     pager.includes("settling = true; settleSince = performance.now()")
     && pager.includes("!tracking && !committing && !settling")
@@ -242,7 +248,7 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
   check("commit does not replay feed-enter (F1)",
     app.includes('feedEl.classList.remove("feed-enter"); /* F1'));
   check("drag back to zero drops preview (F2)",
-    app.includes("if (Math.abs(off) <= 2) {\n      dropPreview();"));
+    app.includes("if (Math.abs(off) <= 2 && !previewTarget) {\n      dropPreview();"));
   check("strip scroll yields underline to pager (F3)",
     app.includes('document.body.classList.contains("pager-active")) return;'));
   check("grab mid-load clears pagerLoading (F4)",

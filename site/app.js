@@ -8806,6 +8806,11 @@ function renderChannels() {
       // Suppress only the compatibility click after a real drag.
       if (e.detail && window.__chanSwipedAt != null &&
           performance.now() - window.__chanSwipedAt < 350) return;
+      /* v424 #94 chip tap rides the same pager transition as a
+         swipe (preview + settle + finalizeCommit); the pager
+         declines same-channel/desktop/reduced-motion/non-home
+         and those keep the instant path below. */
+      if (window.__selectChannelAnimated?.(chip.dataset.channel)) return;
       selectFeedChannel(nav, chip, false);
     });
   });
@@ -8867,6 +8872,7 @@ function selectFeedChannel(nav, chip, fromSwipe) {
       settleAnim = 0, settleVel = 0, geo = null, samples = [],
       committing = false, commitGen = 0, settling = false, settleSince = 0,
       begun = false, mediaOrigin = false, /* v391 gesture partition */
+      previewTarget = null, previewDir = 0, /* v424 #94 chip-tap target */
       pendingCommit = null; /* v398 #94 decided switch, animation pending */
   const W = () => innerWidth;
   const neighbour = (dir) => {
@@ -8948,8 +8954,8 @@ function selectFeedChannel(nav, chip, fromSwipe) {
   };
   const dropPreview = () => { preview?.remove(); preview = null;
     previewFor = null; previewItem = null; };
-  const ensurePreview = (dir) => {
-    const next = neighbour(dir);
+  const ensurePreview = (dir, explicit = null) => {
+    const next = explicit || neighbour(dir);
     if (!next) { dropPreview(); return null; }
     if (previewFor === next && preview) return preview;
     dropPreview();
@@ -8957,13 +8963,20 @@ function selectFeedChannel(nav, chip, fromSwipe) {
     /* v398 #94 cache miss mid-drag: stable loading shell only.
        Building the real card (cardHTML, scoring, palette) inside
        pointermove paint was a frame-budget hole on fast swipes;
-       key stays stale so idle prewarm rebuilds the real page. */
-    if (!hit || hit.key !== previewKey(next)) { hit = buildPreview(next, true); hit.key = ""; previewCache.set(next, hit); }
+       key stays stale so idle prewarm rebuilds the real page.
+       v424 #94 a chip tap is not mid-drag: building the real
+       target page once on tap is the transition's whole point,
+       including non-neighbour channels prewarm never built. */
+    if (!hit || hit.key !== previewKey(next)) {
+      hit = buildPreview(next, !explicit);
+      if (!explicit) hit.key = "";
+      previewCache.set(next, hit);
+    }
     preview = hit.el; previewFor = next; previewItem = hit.item;
     document.body.appendChild(preview);
     return preview;
   };
-  const cacheGeo = () => {
+  const cacheGeo = (targetId = null) => {
     const nav = $("#channels");
     const ind = nav?.querySelector(".chip-indicator");
     const cur = nav?.querySelector(".chip.active");
@@ -8981,7 +8994,8 @@ function selectFeedChannel(nav, chip, fromSwipe) {
         y: cur.offsetTop + cur.offsetHeight - 8, scroll };
     };
     geo = { nav, ind, cur: box(channel), prev: box(neighbour(-1)),
-      next: box(neighbour(1)), scrollFrom: nav.scrollLeft };
+      next: box(neighbour(1)), target: box(targetId),
+      scrollFrom: nav.scrollLeft };
     if (geo.cur) {
       ind.style.transition = "none";
       ind.style.width = geo.cur.w + "px";
@@ -9001,15 +9015,19 @@ function selectFeedChannel(nav, chip, fromSwipe) {
     feedEl.style.transform = sheet;
     const tb = $("#topbar");
     if (tb) tb.style.transform = sheet;
-    const dir = off < 0 ? 1 : -1;
-    if (Math.abs(off) <= 2) {
+    /* v424 #94 chip tap: direction is the tapped target's side,
+       not the offset sign (offset starts at 0, sign would lie). */
+    const dir = previewTarget ? previewDir : (off < 0 ? 1 : -1);
+    if (Math.abs(off) <= 2 && !previewTarget) {
       dropPreview();
     }
-    const pv = Math.abs(off) > 2 ? ensurePreview(dir) : null;
+    const pv = (Math.abs(off) > 2 || previewTarget)
+      ? ensurePreview(dir, previewTarget) : null;
     if (pv) pv.style.transform =
       `translate3d(${off + dir * W()}px,0,0)`;
     if (geo?.cur) {
-      const nxt = dir > 0 ? geo.next : geo.prev;
+      const nxt = (previewTarget && geo.target) ? geo.target
+        : (dir > 0 ? geo.next : geo.prev);
       const k = Math.abs(progress);
       if (nxt) {
         geo.ind.style.transform =
@@ -9017,8 +9035,8 @@ function selectFeedChannel(nav, chip, fromSwipe) {
           + ` scaleX(${(geo.cur.w + (nxt.w - geo.cur.w) * k) / geo.cur.w})`;
         geo.cur.el.style.opacity = String(1 - 0.45 * k);
         nxt.el.style.opacity = String(0.55 + 0.45 * k);
-        const other = dir > 0 ? geo.prev : geo.next;
-        if (other) other.el.style.opacity = "";
+        for (const other of [geo.prev, geo.next, geo.target])
+          if (other && other !== nxt) other.el.style.opacity = "";
         if (Math.abs(nxt.scroll - geo.scrollFrom) > 0.5)
           geo.nav.scrollLeft =
             geo.scrollFrom + (nxt.scroll - geo.scrollFrom) * k;
@@ -9059,6 +9077,7 @@ function selectFeedChannel(nav, chip, fromSwipe) {
        clearing here is the last resort so a decided switch can never
        fire deferred on a later unrelated touch. */
     if (!keepPreview) pendingCommit = null;
+    previewTarget = null; previewDir = 0; /* v424 #94 */
     settleAnim++; settleVel = 0; settling = false; begun = false;
     /* Cancel/settle-back ends the machine; commit (keepPreview)
        keeps it in loading until the real first card renders. */
@@ -9158,6 +9177,56 @@ function selectFeedChannel(nav, chip, fromSwipe) {
     finalizeCommit(p.next, p.dir);
     return true;
   };
+  /* v424 #94 chip tap = same navigation as a swipe, minus the
+     finger: the target channel's real page slides in on the
+     snappy spring, underline/labels/strip interpolate in the
+     same paint, and pendingCommit makes it interruptible
+     exactly like a decided swipe (new touch or another tap
+     lands it synchronously, never swallows the next input).
+     Declines (returns false) where the pager does not own the
+     surface: same channel (tap = refresh), desktop layout,
+     reduced motion, non-home view, open sheet, mid-drag. */
+  const selectAnimated = (next) => {
+    if (!next || next === channel || tracking) return false;
+    if (feedMode !== "home" || currentView !== "home") return false;
+    if (sheetOpen || sheetState !== "closed") return false;
+    if (isDesktop() || reducedMotion) return false;
+    if (GestureArbiter.owner && GestureArbiter.owner !== "ptr")
+      return false;
+    /* a switch already decided (swipe or earlier tap) lands
+       first; tapping its target again is then a no-op here,
+       tapping elsewhere retargets from the landed channel. */
+    flushPendingCommit();
+    if (next === channel) return true;
+    const vis = visibleChannels();
+    const from = vis.indexOf(channel), to = vis.indexOf(next);
+    if (from < 0 || to < 0) return false;
+    const dir = to > from ? 1 : -1;
+    if (committing) { /* tap during commit-load, as pointerdown */
+      committing = false; commitGen++;
+      window.__pagerLoading = false; dropPreview();
+      if (MotionState.owner === "channel" &&
+          MotionState.phase === "loading") MotionState.finish(true);
+    }
+    settleAnim++; settling = false; /* cancel any settle-back */
+    previewTarget = next; previewDir = dir;
+    begun = true;
+    MotionState.begin("channel");
+    document.body.classList.add("pager-active");
+    feedEl.classList.add("pager-active");
+    $("#topbar")?.classList.add("pager-active");
+    feedEl.style.transition = "none";
+    cacheGeo(next);
+    paint(offset); /* target page mounted at its side, frame one */
+    pendingCommit = { next, dir };
+    settle(-dir * W(), -dir * 700, () => {
+      if (!pendingCommit || pendingCommit.next !== next) return;
+      pendingCommit = null;
+      finalizeCommit(next, dir);
+    });
+    return true;
+  };
+  window.__selectChannelAnimated = selectAnimated;
   document.addEventListener("pointerdown", (e) => {
     if (e.pointerType === "mouse" || e.isPrimary === false || tracking) return;
     if (feedMode !== "home" || currentView !== "home") return;
