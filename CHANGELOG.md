@@ -4,6 +4,11 @@
 
 ## 网页版 / Web
 
+### v421 · 2026-12-29
+
+一、资讯中文占比修复：出版方上限只约束同出版方双源，中文源不再被误限四条；中文慢源独立超时。
+二、News Chinese share fixed: publisher caps only bind same-publisher pairs, Chinese sources are no longer capped at four, with isolated slow-source timeouts.
+
 ### v420 · 2026-12-29
 
 一、资讯体系扩源：新增 IT之家、开源中国、InfoQ 中文、36氪、少数派、V2EX 六个中文源与 TechCrunch、The Verge、Apple 官方及 VS Code/Zed/uv 发布源，按科技/开源/产品更新/社区分类、中文优先均衡混排、跨源去重；新源只展示摘要与原文链接，社区类不混入热门，慢源不拖住资讯。

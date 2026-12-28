@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-29",
+          "version": "v421",
+          "items": {
+            "zh": [
+              "资讯中文占比修复，中文源不再被误限四条。"
+            ],
+            "en": [
+              "News Chinese share fixed; Chinese sources are no longer capped at four."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-29",
           "version": "v420",
           "items": {
             "zh": [

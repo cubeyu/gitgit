@@ -635,7 +635,8 @@ function selectBalancedNews(items, total = 48) {
       const q = queues.get(s) || [], n = taken.get(s) || 0;
       if (n >= Math.min(caps.get(s) || 4, q.length)) continue;
       const it = q[n], pub = publisherOf(s);
-      if ((pubTaken.get(pub) || 0) >= 4) continue;
+      const pubCap = Math.max(...FEEDS.filter((f) => publisherOf(f.source) === pub).map((f) => f.cap || 4));
+      if ((pubTaken.get(pub) || 0) >= pubCap) continue;
       if (it.category === "community" && community >= 8) continue;
       if (it.category === "welfare") continue;
       taken.set(s, n + 1); pubTaken.set(pub, (pubTaken.get(pub) || 0) + 1);
