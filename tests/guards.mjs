@@ -458,7 +458,7 @@ check("v410 notice compact card not full-width pill (#101)",
   check("news v420 source layers + summary-only admission (#97)",
     newsFn.includes('source: "IT之家"') && newsFn.includes('source: "开源中国"') &&
     newsFn.includes('source: "V2EX"') && newsFn.includes("selectBalancedNews") &&
-    newsFn.includes("canonicalNewsKey") && newsFn.includes("cjk < 4") &&
+    newsFn.includes("canonicalNewsKey") && newsFn.includes("cjk < 2") &&
     newsFn.includes("it.fulltext && !!safePublicHttpsUrl") &&
     app.includes('it.category !== "community"'));
   check("news API status fields + all-fail 502",
