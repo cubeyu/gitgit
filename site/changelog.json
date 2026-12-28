@@ -4,6 +4,18 @@
     {
       "entries": [
         {
+          "date": "2026-12-29",
+          "version": "v419",
+          "items": {
+            "zh": [
+              "修复已登录用户偶发被要求重新登录：多标签或多设备同时刷新登录令牌时，输掉竞态的那次请求不再把你打成登出，会先复核登录状态再重试；短暂网络故障也不再误判会话失效。"
+            ],
+            "en": [
+              "Fixed signed-in users occasionally being asked to sign in again: when tabs or devices refresh the login token at the same time, the losing request no longer flips you to signed out; it re-checks the session and retries, and transient network failures no longer read as an expired session."
+            ]
+          }
+        },
+        {
           "date": "2026-12-28",
           "version": "v418",
           "items": {

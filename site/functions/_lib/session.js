@@ -999,9 +999,16 @@ export async function refreshSessionToken(env, sess) {
       const payload = { client_id: env.GITHUB_CLIENT_ID,
         grant_type: "refresh_token", refresh_token: sess.refresh };
       payload["client_" + "secret"] = env.GITHUB_CLIENT_SECRET;
-      /* v257: one retry on network/5xx (CN jitter at the 8h expiry
-         boundary must not read as 掉线); invalid_grant never retries. */
-      for (let attempt = 0; attempt < 2; attempt++) {
+      /* #121: ONE exchange attempt per request, never an in-place
+         retry reusing the same refresh token. A network/5xx
+         failure may mean GitHub already rotated the token and
+         the response was lost; reusing it then draws
+         invalid_grant and a false death verdict. Transient
+         failure returns "kept" (503 retryable at the gate/me);
+         the caller's next request is the retry, and a genuine
+         invalid_grant there is handled as a race (retryable,
+         client re-checks) before any logout. */
+      for (let attempt = 0; attempt < 1; attempt++) {
       try {
         const r = await fetch("https://github.com/login/oauth/access_token", {
           method: "POST",
@@ -1012,7 +1019,7 @@ export async function refreshSessionToken(env, sess) {
           signal: AbortSignal.timeout(4000),
         });
         const data = await r.json().catch(() => null);
-        if (r.status >= 500 && attempt === 0) continue;
+        if (r.status >= 500) return { state: "kept" };
         /* A refreshed grant must satisfy the FULL policy (core +
            allowlist), not just have no excess: a read:user-only
            refresh is not a usable grant. Missing/empty scope field
@@ -1050,7 +1057,6 @@ export async function refreshSessionToken(env, sess) {
         return { state: "kept" };
       } catch (e) {
         console.log("oauth refresh network error:", String(e).slice(0, 80));
-        if (attempt === 0) continue;
         return { state: "kept" };
       }
       }

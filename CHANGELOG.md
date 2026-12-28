@@ -4,6 +4,11 @@
 
 ## 网页版 / Web
 
+### v419 · 2026-12-29
+
+一、修复已登录偶发掉线：多标签/多设备同时刷新令牌时竞态输家不再打成登出，先复核再重试；短暂网络故障不误判会话失效。
+二、Fixed occasional false sign-out: refresh-race losers re-check the session and retry instead of flipping to signed out; transient network failures no longer read as expired sessions.
+
 ### v418 · 2026-12-28
 
 一、自我追踪上线：只在本机记看过的项目与星标、复刻、评论、关注，搜索只记次数，不上传；设置可关（保留/清空自选）、按年删、导出 JSON，追踪页看今周月、常看语言分区与年度卡，明细保留 13 个月后只留月聚合。

@@ -1132,6 +1132,7 @@ const auth = { state: "unknown", configured: null, user: authHint?.login ? authH
 let authEpoch = 0, mutationEpoch = 0; /* v187 profile/auth race guard */
 let authPromise = null; let authFailAt = 0; /* v186 degraded negative cache */
 let reauthNoticeShown = false;
+let authRaceRechecked = false; /* #121 one delayed re-check per race */
 let authPromiseEpoch = -1; /* v190 in-flight loadAuth identity */
 let authVerdictSeq = 0; auth.verdict = null; auth.verdictSeq = 0; /* #28 explicit per-request identity verdict */
 /* v190 single auth repaint landing: every auth mutation (echo /
@@ -1173,6 +1174,19 @@ async function loadAuth(force = false, echo = false) { /* v252 identity first, e
         const data = await res.json();
         if (epoch !== authEpoch) return auth; /* v190 logout/expired mid-flight: late me must not resurrect */
         if (typeof data.configured !== "boolean") continue;
+        /* #121 echo race loser: server says user:null+retryable
+           while identity already confirmed a user. The winner's
+           rotated cookie may land a beat later — keep the
+           confirmed identity, re-check once after a delay, and
+           only clear if the re-check still says null. True
+           revocation (no retryable marker) clears immediately. */
+        if (echo && !data.user && data.retryable && auth.user &&
+            !authRaceRechecked) {
+          authRaceRechecked = true;
+          setTimeout(() => loadAuth(true, true).catch(() => {}), 900);
+          flightOk = true; break;
+        }
+        if (data.user) authRaceRechecked = false;
         auth.configured = data.configured;
         auth.user = data.user || null;
         /* Legacy broad grant: say so once per page load instead of
@@ -4710,6 +4724,19 @@ async function mutationFetch(url, body) {
         toast(T.reauthLegacy);
         openLoginSheet(null, "reauthorize");
       }
+    }
+    /* #121 refresh-race loser 401: identity re-check first; if
+       the session is still there (winner cookie landed), retry
+       the original mutation once WITHOUT clearing login state.
+       A second 401 is a real verdict for the caller. */
+    if (res.status === 401) {
+      const data = await res.clone().json().catch(() => null);
+      if (data?.refresh_race || data?.retryable) {
+        await new Promise((r) => setTimeout(r, 700));
+        await loadAuth(true).catch(() => {});
+        if (auth.user) return attempt();
+      }
+      return res;
     }
     if (![502, 503, 504].includes(res.status)) return res;
     await new Promise((r) => setTimeout(r, 600));
