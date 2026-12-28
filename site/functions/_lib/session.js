@@ -37,6 +37,13 @@ export const OAUTH_SCOPES = [
   "write:discussion", "read:packages",
 ];
 export const OAUTH_SCOPE = OAUTH_SCOPES.join(" ");
+/* v416 star lists: GraphQL list writes need the broad `user` scope.
+   It is never bundled into plain login and never accepted from a
+   plain-login grant: only an incremental ?lists=1 authorization,
+   whose intent is sealed into that login's state slot, may carry
+   it. A session already sealed with it (vetted at that callback)
+   stays valid, and refresh may keep it but never gain it. */
+export const LISTS_SCOPE = "user";
 /* Grant policy: the ACTUAL grant GitHub returns must stay inside
    the requested allowlist. A pre-narrowing authorization can
    still hand back legacy broad scopes (repo, user, admin:*);
@@ -52,9 +59,10 @@ export function parseGrantScopes(value) {
   return [...new Set((typeof value === "string" ? value : "")
     .split(/[,\s]+/).filter(Boolean))];
 }
-export function grantPolicy(value) {
+export function grantPolicy(value, { allowListsScope = false } = {}) {
   const scopes = parseGrantScopes(value);
-  const excess = scopes.filter((s) => !OAUTH_SCOPES.includes(s));
+  const excess = scopes.filter((s) => !OAUTH_SCOPES.includes(s) &&
+    !(allowListsScope && s === LISTS_SCOPE));
   const core = scopes.includes("public_repo") &&
     scopes.includes("user:follow");
   return { scopes, excess, core, ok: core && excess.length === 0 };
@@ -63,7 +71,11 @@ export function grantPolicy(value) {
    with excess scopes, must re-authorize; unknown is not current. */
 export function sessionNeedsReauthorize(sess) {
   if (!sess || !Array.isArray(sess.scopes)) return true;
-  return !grantPolicy(sess.scopes).ok;
+  /* Sealed scopes were vetted when sealed: `user` only enters a
+     session through the intent-bound lists callback, so its
+     presence here is continuity, not a fresh excess grant. Any
+     other excess (repo, admin:*) still forces re-authorize. */
+  return !grantPolicy(sess.scopes, { allowListsScope: true }).ok;
 }
 export const SESSION_MAX_AGE = 90 * 86400; /* sliding: renewed on use, see auth/me */
 export const SESSION_ABSOLUTE_MAX = 180 * 86400; /* v189 orig_iat cap: stolen cookie cannot renew forever */
@@ -146,16 +158,19 @@ export async function readOauthSlots(env, request) {
   const data = sealed ? await unsealJSON(env, "gitgit-oauth-v1", sealed) : null;
   const now = Math.floor(Date.now() / 1000);
   const slots = {};
-  const eat = (state, verifier, exp) => {
+  const eat = (state, verifier, exp, intent) => {
     if (typeof state === "string" && state.length >= 8 && /* sealed=authenticated */
         typeof verifier === "string" && verifier.length >= 43 &&
         Number.isSafeInteger(exp) && exp > now)
-      slots[state] = { verifier, exp };
+      /* v416: scope intent rides the state slot it was minted
+         for; only the exact lists intent survives the round trip */
+      slots[state] = { verifier, exp,
+        ...(intent === "lists" ? { intent } : {}) };
   };
   if (data && typeof data === "object") {
     if (data.slots && typeof data.slots === "object")
       for (const [state, s] of Object.entries(data.slots))
-        eat(state, s?.verifier, s?.exp);
+        eat(state, s?.verifier, s?.exp, s?.intent);
     else eat(data.state, data.verifier, data.exp); /* legacy */
   }
   return slots;
@@ -1006,9 +1021,12 @@ export async function refreshSessionToken(env, sess) {
            be laundered through a scope-less refresh. Dead here ->
            re-authorize after revoking the old grant. Transient
            failures below stay "kept", never re-labelled no-access. */
+        const allowListsScope = Array.isArray(sess.scopes) &&
+          sess.scopes.includes(LISTS_SCOPE);
         if (r.ok && typeof data?.scope === "string" && data.scope.trim()
-            ? !grantPolicy(data.scope).ok
-            : r.ok && !grantPolicy(sess.scopes).ok) {
+            ? !grantPolicy(data.scope, { allowListsScope }).ok
+            : r.ok && !grantPolicy(sess.scopes,
+                { allowListsScope: true }).ok) {
           console.log("oauth refresh grant outside scope policy");
           return { state: "dead" };
         }

@@ -463,6 +463,9 @@ check("mirror reads live main pool, stale snapshot cannot win (#55)",
   app.includes('"https://gitgit.songsong.win/feed.json"') &&
   app.includes('"feed-main": FEED_URLS[3]') &&
   app.includes('age > 90 * 60000'));
+check("author card row height includes card padding (#104)",
+  css.includes(".author-line.author-card { height: 58px; min-height: 58px; }") &&
+  css.includes(".author-line .meta-author { height: 36px; padding: 0; align-items: center; align-self: center;"));
 console.log(`guards: ${total - fails}/${total} PASS`);
 process.exit(fails ? 1 : 0);
 

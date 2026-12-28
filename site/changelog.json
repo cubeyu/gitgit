@@ -5,6 +5,14 @@
       "entries": [
         {
           "date": "2026-12-28",
+          "version": "v416",
+          "items": {
+            "zh": ["详情页作者行对齐，星标列表同步 GitHub：点 Star 后选列表或新建私有列表，不再单独放按钮。列表授权只在打开列表时增量申请。"],
+            "en": ["Detail author row aligned; star lists sync with GitHub after starring, new lists are private by default, no separate button. List access is requested incrementally only when the picker opens."]
+          }
+        },
+        {
+          "date": "2026-12-28",
           "version": "v415",
           "items": {
             "zh": [

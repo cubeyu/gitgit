@@ -127,7 +127,11 @@ export async function onRequestGet(ctx) {
        as reason=scope so the user revokes the old authorization
        in GitHub settings and re-authorizes with the minimal set.
        v228: notifications stays optional (degrades, not death). */
-    grant = grantPolicy(tokenData.scope);
+    /* v416: `user` is accepted only when THIS state slot was
+       minted for the lists incremental consent; a plain-login
+       grant carrying it is excess and refused as reason=scope. */
+    grant = grantPolicy(tokenData.scope,
+      { allowListsScope: pending.intent === "lists" });
     const scopeOk = grant.ok;
     if (!grant.scopes.includes("notifications"))
       console.log("oauth grant without notifications scope (login continues)");
