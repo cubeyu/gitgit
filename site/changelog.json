@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-28",
+          "version": "v407",
+          "items": {
+            "zh": [
+              "进群码换成永久码：QQ先遣队、QQ用户群、抖音用户群群、抖音用户群四个群，群号都标在码下面，不再有过期提示。"
+            ],
+            "en": [
+              "Community codes are now permanent: QQ vanguard, QQ user group, Douyin user-group group and Douyin user group, each labelled with its group number, with no expiry notes."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-28",
           "version": "v399",
           "items": {
             "zh": [
