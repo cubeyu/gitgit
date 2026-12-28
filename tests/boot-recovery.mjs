@@ -19,7 +19,7 @@ for (const language of ["zh-CN","en-US"]) for (const onLine of [true,false]) {
     matchMedia:()=>({matches:true}),location:{hostname:"gitgit.songsong.win",reload(){reloaded=true}},
     setTimeout(fn,ms){assert.equal(ms,12000);fire=fn},setInterval(fn){poll=fn},clearInterval(){}});
   assert.equal(document.documentElement.dataset.theme,"dark");
-  assert.ok(metas.every(m=>m.content==="#010409"));
+  assert.ok(metas.every(m=>m.content==="#000000"));
   fire();
   assert.ok(box.innerHTML.includes(onLine?"TIMEOUT-APP":"OFFLINE-APP"));
   assert.ok(box.innerHTML.includes(language==="zh-CN"?"重试":"Retry"));

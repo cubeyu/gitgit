@@ -3,9 +3,9 @@
    the shell sat at v158 while the page moved to v161, so an offline
    load could pair a current index with three-versions-old JS/CSS.
    API requests always go to network; feed.json is network-first below. */
-const CACHE = "gitgit-shell-v422";
+const CACHE = "gitgit-shell-v423";
 const FEED_CACHE = "gitgit-feed"; /* v244 pool SWR, survives shell bumps */
-const SHELL = ["/", "/styles.css?v=422", "/app.js?v=422", "/selftrack.js?v=422", "/refresh-core.js?v=422", "/feed-v1.js?v=422", "/live-feed.js?v=422", "/manifest.webmanifest?v=422", "/favicon.svg?v=422", "/icon-180.png?v=422", "/apple-touch-icon.png", "/core-worker.js?v=306", "/core.wasm?v=306"];
+const SHELL = ["/", "/styles.css?v=423", "/app.js?v=423", "/selftrack.js?v=423", "/refresh-core.js?v=423", "/feed-v1.js?v=423", "/live-feed.js?v=423", "/manifest.webmanifest?v=423", "/favicon.svg?v=423", "/icon-180.png?v=423", "/apple-touch-icon.png", "/core-worker.js?v=306", "/core.wasm?v=306"];
 
 self.addEventListener("install", (e) => {
   /* v252 resilient install: one slow/blocked asset (icon/manifest
@@ -53,7 +53,7 @@ self.addEventListener("fetch", (e) => {
         if (hit) return hit;
         return new Response(
           "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1,viewport-fit=cover'><title>gitgit</title>" +
-          "<body style='background:#010409;color:#fff;font-family:sans-serif;display:grid;place-items:center;height:100vh;margin:0;text-align:center'>" +
+          "<body style='background:#000000;color:#fff;font-family:sans-serif;display:grid;place-items:center;height:100vh;margin:0;text-align:center'>" +
           "<div><h1 style='font-family:Georgia'>gitgit</h1>" +
           "<p>网络太慢或打不开，试试备用入口</p>" +
           "<p><a style='color:#7aa2ff' href='https://gitgit.pages.dev/'>gitgit.pages.dev</a></p>" +

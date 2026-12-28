@@ -226,7 +226,7 @@ applyChromeLabels();
 function syncThemeColor() {
   const dark = document.documentElement.dataset.theme !== "light";
   document.querySelectorAll('meta[name="theme-color"]')
-    .forEach((m) => { m.content = dark ? "#010409" : "#ffffff"; });
+    .forEach((m) => { m.content = dark ? "#000000" : "#ffffff"; });
   /* v270: Android shell bars/root follow the web theme (black bands
      around a light page otherwise). No-op outside the shell. */
   try { window.GitgitAndroid?.setTheme(dark); } catch { /* not the shell */ }
@@ -10511,7 +10511,7 @@ function applyTheme(pref) {
   const e = document.documentElement;
   e.dataset.theme = dark ? "dark" : "light";
   e.dataset.themePref = pref;
-  e.style.backgroundColor = dark ? "#010409" : "#ffffff";
+  e.style.backgroundColor = dark ? "#000000" : "#ffffff";
   e.style.colorScheme = dark ? "dark" : "light";
   syncThemeColor(); /* v171 chrome follows manual theme */
 }
