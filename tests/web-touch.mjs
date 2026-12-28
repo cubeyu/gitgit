@@ -151,6 +151,25 @@ try {
               await page.waitForTimeout(300);
               assert.equal(await active(),"ai",`reverse swipe ${gap}ms trial ${trial} swallowed`);
             }
+            /* v424 #94 chip tap rides the pager transition: a
+               cross-channel tap (ai -> recommend) mounts the target
+               preview and slides, never hard-cuts; a second tap
+               mid-settle retargets; a swipe mid-settle lands the
+               tap then reverses. None may be swallowed. */
+            await page.evaluate(()=>document.querySelector('#channels .chip[data-channel="recommend"]').click());
+            await page.waitForFunction(()=>document.querySelector(".chan-preview") && document.body.classList.contains("pager-active"));
+            await page.waitForFunction(()=>window.__motionState.phase==="idle" && document.querySelector("#channels .chip.active")?.dataset.channel==="recommend" && document.querySelector("#feed .card[data-full]"));
+            await page.evaluate(()=>document.querySelector('#channels .chip[data-channel="following"]').click());
+            await page.waitForTimeout(60);
+            await page.evaluate(()=>document.querySelector('#channels .chip[data-channel="news"]').click());
+            await page.waitForFunction(()=>window.__motionState.phase==="idle" && document.querySelector("#channels .chip.active")?.dataset.channel==="news" && document.querySelector("#feed .card[data-full]"));
+            await page.evaluate(()=>document.querySelector('#channels .chip[data-channel="ai"]').click());
+            await page.waitForTimeout(60);
+            await flick(1);
+            await page.waitForFunction(()=>window.__motionState.phase==="idle" && document.querySelector("#channels .chip.active")?.dataset.channel==="news");
+            cards=await feedCards();
+            assert.ok(cards.length>=1&&cards.length<=13&&new Set(cards).size===cards.length,
+              "chip-tap transition left a mixed/duplicated feed: "+cards.length);
           }
         }
         await page.evaluate(()=>{toast("OK"); showRefreshNotice(3,"always");});

@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-29",
+          "version": "v424",
+          "items": {
+            "zh": [
+              "点顶栏频道不再硬切：和横滑一样整页滑入目标频道，跨频道点击、连点改目标、滑动中途反手横滑都不会被吞；减少动态效果与桌面端保持即时切换。"
+            ],
+            "en": [
+              "Tapping a top-bar channel no longer hard-cuts: the whole page slides into the target channel just like a swipe, and cross-channel taps, rapid re-taps and mid-slide reverse swipes are never swallowed; reduced motion and desktop keep instant switching."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-29",
           "version": "v423",
           "items": {
             "zh": [
