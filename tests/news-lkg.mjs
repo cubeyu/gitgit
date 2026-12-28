@@ -1,4 +1,4 @@
-/* v400 (#96) news partial-merge behavior: the merge is by source
+/* v411 (#96) news partial-merge behavior: the merge is by source
    coverage, not list length. Extracts the real function from
    site/app.js so a logic regression cannot ship green. */
 import assert from "node:assert/strict";

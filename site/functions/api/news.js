@@ -673,7 +673,7 @@ async function newsGet({ request, env }, precharged = false) {
      whose items all filtered out as ok — removed; partial is the
      one true signal, and cache tier keys off it alone (6/7 used
      to pin partial at the long tier). */
-  /* v400 (#96): distinguish success/partial/error explicitly.
+  /* v411 (#96): distinguish success/partial/error explicitly.
      Every source failing is an upstream error (502), never a
      fake-empty 200 the client could mistake for "no news". */
   if (!capped.length && sourcesOk === 0)
