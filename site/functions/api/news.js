@@ -13,18 +13,18 @@ import { filterSensitiveNews, sensitiveLevel } from "../_lib/sensitive.js";
    X has no admitted source either: official read API is paid and
    unbudgeted, cookie/mirror routes are never used. */
 const FEEDS = [
-  { source: "IT之家", url: "https://www.ithome.com/rss/", category: "tech", lang: "zh", cap: 6 },
+  { source: "IT之家", url: "https://www.ithome.com/rss/", category: "tech", lang: "zh", cap: 6, timeoutMs: 7000 },
   { source: "开源中国", url: "https://www.oschina.net/news/rss", category: "opensource", lang: "zh", cap: 6 },
   { source: "InfoQ 中文", url: "https://www.infoq.cn/feed", category: "opensource", lang: "zh", cap: 5 },
   { source: "36氪", url: "https://www.36kr.com/feed", category: "tech", lang: "zh", cap: 5 },
   { source: "少数派", url: "https://sspai.com/feed", category: "tech", lang: "zh", cap: 4 },
   { source: "V2EX", url: "https://www.v2ex.com/feed/tab/tech.xml", category: "community", lang: "zh", cap: 4 },
-  { source: "Hacker News", url: "https://hnrss.org/frontpage?points=100", category: "community", lang: "en", cap: 4, filter: true, fulltext: true },
-  { source: "The Verge AI", url: "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml", category: "tech", lang: "en", cap: 4, fulltext: true },
-  { source: "TechCrunch AI", url: "https://techcrunch.com/category/artificial-intelligence/feed/", category: "tech", lang: "en", cap: 4, fulltext: true },
+  { source: "Hacker News", url: "https://hnrss.org/frontpage?points=100", category: "community", lang: "en", cap: 4, filter: true },
+  { source: "The Verge AI", url: "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml", category: "tech", lang: "en", cap: 4 },
+  { source: "TechCrunch AI", url: "https://techcrunch.com/category/artificial-intelligence/feed/", category: "tech", lang: "en", cap: 4 },
   { source: "OpenAI", url: "https://openai.com/news/rss.xml", category: "product", lang: "en", cap: 4, fulltext: true },
   { source: "Hugging Face", url: "https://huggingface.co/blog/feed.xml", category: "opensource", lang: "en", cap: 4, fulltext: true },
-  { source: "GitHub Blog", url: "https://github.blog/feed/", category: "opensource", lang: "en", cap: 4, fulltext: true },
+  { source: "GitHub Blog", url: "https://github.blog/feed/", category: "opensource", lang: "en", cap: 4, fulltext: true, timeoutMs: 7000 },
   { source: "arXiv cs.AI", url: "https://rss.arxiv.org/rss/cs.AI", category: "opensource", lang: "en", cap: 3, fulltext: true },
   { source: "TechCrunch", url: "https://techcrunch.com/feed/", category: "tech", lang: "en", cap: 3 },
   { source: "The Verge", url: "https://www.theverge.com/rss/index.xml", category: "tech", lang: "en", cap: 3 },
@@ -358,13 +358,13 @@ function parseFeed(xml, feed) {
     /* v420 (#97): CJK titles carry more meaning per character;
        the old length<12 rule silently dropped Chinese headlines. */
     const cjk = (title.match(/[\u3400-\u9fff]/g) || []).length;
-    if (!title || (cjk < 4 && title.length < 12) || !safeLink) continue;
+    if (!title || (cjk < 2 && title.length < 12) || !safeLink) continue;
     link = safeLink.href;
-    const summary = stripHtml(tag(b, "description") || tag(b, "summary") || tag(b, "content"))
+    const summary = stripHtml(tag(b, "description") || tag(b, "summary") || (feed.fulltext ? tag(b, "content") : ""))
       .replace(/Article URL:\s*\S+/gi, " ").replace(/Comments URL:\s*\S+/gi, " ")
       .replace(/#?\s*Comments:\s*\d+/gi, " ").replace(/Points:\s*\d+/gi, " ")
       .replace(/https?:\/\/\S+/g, " ")
-      .replace(/\s*\[(?:\.\.\.|…)\]\s*$/, "").replace(/\s+/g, " ").trim().slice(0, feed.fulltext ? 420 : 280);
+      .replace(/\s*\[(?:\.\.\.|…)\]\s*$/, "").replace(/\s+/g, " ").trim().slice(0, feed.fulltext ? 420 : 160);
     if (filter && !TECH_RE.test(title + " " + summary)) continue;
     /* RSS-carried image first (media/enclosure/content img, largest
        srcset candidate); article og:image fills the rest later. */
@@ -380,7 +380,7 @@ function parseFeed(xml, feed) {
           (parseInt(b2[1]) || 0) - (parseInt(a[1]) || 0));
       img = cands[0]?.[0] || tagImg.match(/src="([^"]+)"/i)?.[1] || "";
     }
-    img = cleanNewsImg(img, link);
+    img = feed.fulltext ? cleanNewsImg(img, link) : ""; /* summary-only: no unlicensed cover */
     /* audit: clamp feed-claimed dates to [0, now] — a future
        pubDate (clock skew, embargo typo, year-2999 spam) sorted
        to the top of every list until real time caught up and
@@ -591,7 +591,7 @@ function coalesceNews(key, producer) {
    Selection round-robins sources, Chinese first, so no single
    source or language floods the list; community is capped and
    welfare (unadmitted) can never appear. */
-const TRACKING_PARAMS = /^(utm_|spm|from|ref|source|share|fbclid|gclid)/i;
+const TRACKING_PARAMS = /^(utm_[a-z]+|spm|from|ref|fbclid|gclid)$/i;
 function canonicalNewsKey(raw) {
   try {
     const u = new URL(raw);
@@ -599,8 +599,8 @@ function canonicalNewsKey(raw) {
     for (const k of [...u.searchParams.keys()])
       if (TRACKING_PARAMS.test(k)) u.searchParams.delete(k);
     u.hash = "";
-    return (u.hostname + u.pathname.replace(/\/$/, "") +
-      (u.searchParams.toString() ? "?" + u.searchParams.toString() : "")).toLowerCase();
+    return u.hostname.toLowerCase() + u.pathname.replace(/\/$/, "") +
+      (u.searchParams.toString() ? "?" + u.searchParams.toString() : "");
   } catch { return String(raw || "").toLowerCase(); }
 }
 function newsTitleKey(title) {
@@ -611,7 +611,7 @@ function selectBalancedNews(items, total = 48) {
   const seenUrl = new Set(), seenTitle = new Set(), deduped = [];
   for (const it of [...items].sort((a, b) => b.published - a.published)) {
     const uk = canonicalNewsKey(it.url), tk = newsTitleKey(it.title);
-    if (seenUrl.has(uk) || (tk && seenTitle.has(tk))) continue;
+    if (seenUrl.has(uk) || (tk.length >= 12 && seenTitle.has(tk))) continue;
     seenUrl.add(uk); if (tk) seenTitle.add(tk);
     deduped.push(it);
   }
@@ -621,30 +621,40 @@ function selectBalancedNews(items, total = 48) {
     queues.get(it.source).push(it);
   }
   const caps = new Map(FEEDS.map((f) => [f.source, f.cap || 4]));
+  const publisherOf = (s) => s.replace(/ AI$/, "");
   const zh = FEEDS.filter((f) => f.lang === "zh").map((f) => f.source);
   const en = FEEDS.filter((f) => f.lang !== "zh").map((f) => f.source);
-  const taken = new Map(), out = [];
+  const taken = new Map(), pubTaken = new Map(), out = [];
   let community = 0;
-  const takeFrom = (sources) => {
-    let progressed = false;
-    for (const s of sources) {
-      if (out.length >= total) break;
-      const q = queues.get(s) || [];
-      const n = taken.get(s) || 0;
+  const cursors = new Map();
+  const takeOne = (sources, limit) => {
+    const start = cursors.get(sources) || 0;
+    for (let k = 0; k < sources.length; k++) {
+      const s = sources[(start + k) % sources.length];
+      if (out.length >= limit) return false;
+      const q = queues.get(s) || [], n = taken.get(s) || 0;
       if (n >= Math.min(caps.get(s) || 4, q.length)) continue;
-      const it = q[n];
+      const it = q[n], pub = publisherOf(s);
+      if ((pubTaken.get(pub) || 0) >= 4) continue;
       if (it.category === "community" && community >= 8) continue;
       if (it.category === "welfare") continue;
-      taken.set(s, n + 1);
+      taken.set(s, n + 1); pubTaken.set(pub, (pubTaken.get(pub) || 0) + 1);
+      cursors.set(sources, (start + k + 1) % sources.length);
       if (it.category === "community") community++;
-      out.push(it); progressed = true;
+      out.push(it); return true;
     }
-    return progressed;
+    return false;
   };
-  while (out.length < total && (takeFrom(zh) || takeFrom(en))) {
-    if (out.length < total) takeFrom(en);
+  /* Chinese-first quota: zh fills up to 26 of 48 before en backfill,
+     interleaved one-for-one so neither language walls the top. */
+  let zhLeft = true, enLeft = true;
+  while (out.length < total && (zhLeft || enLeft)) {
+    zhLeft = out.filter((i) => i.lang === "zh").length < 26 && takeOne(zh, total);
+    enLeft = takeOne(en, total);
+    if (!zhLeft && !enLeft) break;
   }
-  return out.sort((a, b) => b.published - a.published);
+  while (out.length < total && (takeOne(zh, total) || takeOne(en, total))) {}
+  return out;
 }
 export async function onRequestGet(ctx) {
   /* v218 rate charge OUTSIDE the coalesce producer, per request:
@@ -725,7 +735,7 @@ async function newsGet({ request, env }, precharged = false) {
        cache. The parameterless list URL's s-maxage already
        shields origin; regeneration fetches 7 feeds per colo. */
     const got = await fetchPublicHttps(f.url, {
-      signal: AbortSignal.timeout(Math.max(50, Math.min(4500, deadline.remaining() - 1500))), /* v420 slow source never eats image/sign reserve */
+      signal: AbortSignal.timeout(Math.max(50, Math.min(f.timeoutMs || 4500, deadline.remaining() - 800))), /* v420 slow source never eats image/sign reserve */
       headers: { "User-Agent": "gitgit (gitgit.songsong.win)", Accept: "application/rss+xml, application/atom+xml, text/xml" },
     });
     if (!got || !got.res.ok) throw new Error(String(got?.res.status || "blocked"));
@@ -738,6 +748,8 @@ async function newsGet({ request, env }, precharged = false) {
   const sourceHealth = FEEDS.map((f, i) => ({
     source: f.source, category: f.category, lang: f.lang,
     ok: settled[i].status === "fulfilled" && settled[i].value.rawBlocks > 0,
+    error: settled[i].status === "fulfilled" ? "" : String(settled[i].reason?.message || "failed"),
+    checked_at: Date.now(),
     count: capped.filter((it) => it.source === f.source).length,
   }));
   /* v191 cover budget = remaining handler budget minus signing/
@@ -761,7 +773,7 @@ async function newsGet({ request, env }, precharged = false) {
      fake-empty 200 the client could mistake for "no news". */
   if (!capped.length && sourcesOk === 0)
     return json({ items: [], partial: true, status: "error",
-      sources_ok: 0, sources_total: FEEDS.length,
+      sources_ok: 0, sources_total: FEEDS.length, sources: sourceHealth,
       updated_at: Date.now() }, 502, {
       "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=300" });
   return json({ items: capped.map(({ fulltext, ...rest }) => rest), partial,
@@ -770,6 +782,8 @@ async function newsGet({ request, env }, precharged = false) {
     sources: sourceHealth, updated_at: Date.now() }, 200, {
     "Cache-Control": capped.length && !partial
       ? "public, max-age=900, s-maxage=1800, stale-while-revalidate=3600"
-      : "public, max-age=60, s-maxage=300, stale-while-revalidate=300",
+      : capped.length >= 40 && sourcesOk >= 15
+        ? "public, max-age=300, s-maxage=900, stale-while-revalidate=1800"
+        : "public, max-age=60, s-maxage=300, stale-while-revalidate=300",
   });
 }

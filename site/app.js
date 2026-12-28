@@ -7467,7 +7467,7 @@ function renderNewsRail(it, rail) {
   const railSwap = rail.dataset.paintedFull !== it.full_name;
   rail.dataset.paintedFull = it.full_name;
   rail.innerHTML = `<div class="detail-rail news-rail${railSwap ? " rail-enter" : ""}">
-    <div class="detail-rail-head news-rail-head"><span class="avatar-wrap"><span class="avatar-fallback">${esc((it.source || "?")[0].toUpperCase())}</span></span><span>${esc(it.source)}</span><span class="news-when">${it.published ? esc(relTime(it.published)) : ""}</span>${trToggleHTML()}</div>
+    <div class="detail-rail-head news-rail-head"><span class="avatar-wrap"><span class="avatar-fallback">${esc((it.source || "?")[0].toUpperCase())}</span></span><span>${esc(it.source)}</span><span class="news-when">${esc(newsCatLabel(it))}${it.published ? " · " + esc(relTime(it.published)) : ""}</span>${trToggleHTML()}</div>
     <h2 class="detail-rail-title" id="nrTitle">${esc(it.title)}</h2>
     <div class="detail-rail-actions news-rail-actions">
       <button class="btn primary" id="nrComment">${ICONS.comment}${T.comments}</button>
@@ -11450,7 +11450,10 @@ function hydrateNewsLkg() {
       saved.items.every((n) => n && n.kind === "news" &&
         typeof n.url === "string" && safeHref(n.url) &&
         typeof n.title === "string" && n.title.trim())) {
-    newsCache = saved.items.slice(0, 48);
+    newsCache = saved.items.slice(0, 48).map((n) => ({ ...n,
+      category: ["tech","opensource","product","community","welfare"].includes(n.category)
+        ? n.category : (n.source === "Hacker News" || n.source === "V2EX" ? "community" : "tech"),
+      lang: n.lang === "zh" ? "zh" : "en" }));
     newsCacheAt = Number.isFinite(saved.at) ? saved.at : 0;
     newsFullAt = Number.isFinite(saved.fullAt) ? saved.fullAt
       : (saved.partial === true ? 0 : newsCacheAt);

@@ -124,7 +124,10 @@ check("v411 news partial flagged with explicit status fields (#96)",
   Number.isFinite(newsBody.updated_at) &&
   Array.isArray(newsBody.sources) && newsBody.sources.length === newsBody.sources_total &&
   newsBody.sources.some((s) => s.lang === "zh" && s.ok) &&
-  newsBody.items.every((it) => it.category && it.lang)); /* v420 #97 health+layers */
+  newsBody.items.every((it) => it.category && it.lang) &&
+  newsBody.items.filter((it) => it.lang === "zh").every((it) => it.article_ok === false) &&
+  newsBody.items.filter((it) => it.category === "community").length <= 8 &&
+  newsBody.sources.every((s) => "error" in s && Number.isFinite(s.checked_at))); /* v420 #97 */
 check("news partial short cache",
   (news.headers.get("Cache-Control") || "").includes("s-maxage=300"));
 
