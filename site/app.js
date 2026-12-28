@@ -104,7 +104,7 @@ const STR = {
     guideStar: "点星星「星标」就是给它 Star；双击图也可以。详情里「复刻」是把仓库复制到自己账号。",
     guideAuthor: "点头像看作者主页和 TA 的全部作品；英文简介会自动译成中文。",
     guideTerms: "仓库＝一个开源项目 · 星标 Star＝存进星标列表 · 复刻 Fork＝复制一份到自己账号",
-    guideDismiss: "轻点任意处，开始刷", qrTitle: "进群一起聊", qrDouyin: "抖音群", qrWechatGroup: "微信群", qrPersonal: "个人微信", qrValid: (d) => `${d.getMonth() + 1}月${d.getDate()}日前有效`, qrSave: "长按保存图片，再扫码加入", qrExpired: "群码已过期，待更新", qrFail: "图片没加载出来，刷新试试",
+    guideDismiss: "轻点任意处，开始刷", qrTitle: "进群一起聊", qrDouyin: "抖音群", qrWechatGroup: "微信群", qrQqUser: "QQ用户群", qrQqVanguard: "QQ先遣队", qrGroupNo: (n) => `群号 ${n}`, qrPersonal: "个人微信", qrValid: (d) => `${d.getMonth() + 1}月${d.getDate()}日前有效`, qrSave: "长按保存图片，再扫码加入", qrExpired: "群码已过期，待更新", qrFail: "图片没加载出来，刷新试试",
     srcMentioned: "与你相关", srcFollowing: "关注的人更新", srcRelated: "星标相关", srcLiveNew: "实时新项目", srcFresh: "实时新项目",
   },
   en: {
@@ -189,7 +189,7 @@ const STR = {
     guideStar: "Tap the star to Star it (save it); double-tap the picture works too. Fork in detail copies it to your account.",
     guideAuthor: "Tap an avatar for the author's page and all their works; tap Translate on hooks you can't read.",
     guideTerms: "Glossary: repo = one open-source project · Star = save it · Fork = copy it to your account",
-    guideDismiss: "Tap anywhere to start swiping", qrTitle: "Join the community", qrDouyin: "Douyin group", qrWechatGroup: "WeChat group", qrPersonal: "Personal WeChat", qrValid: (d) => `Valid until ${d.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`, qrSave: "Long-press to save, then scan to join", qrExpired: "Group code expired, update pending", qrFail: "Image failed to load, try refreshing",
+    guideDismiss: "Tap anywhere to start swiping", qrTitle: "Join the community", qrDouyin: "Douyin group", qrWechatGroup: "WeChat group", qrQqUser: "QQ user group", qrQqVanguard: "QQ vanguard", qrGroupNo: (n) => `Group ${n}`, qrPersonal: "Personal WeChat", qrValid: (d) => `Valid until ${d.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`, qrSave: "Long-press to save, then scan to join", qrExpired: "Group code expired, update pending", qrFail: "Image failed to load, try refreshing",
     srcMentioned: "For you", srcFollowing: "From people you follow", srcRelated: "Starred-related", srcLiveNew: "Live new", srcFresh: "Fresh",
   },
 };
@@ -2880,9 +2880,9 @@ function qrBlock(showTitle = true) {
   /* Validity copy derives from each code's own expiry constant
      (last valid day = expiry - 1ms), never a hand-written date,
      and one code's renewal never extends the other. */
-  const item = (src, title, expires) => {
-    const expired = Date.now() >= expires;
-    const sub = expired ? T.qrExpired : T.qrValid(new Date(expires - 1));
+  const item = (src, title, expires, subOverride) => {
+    const expired = expires ? Date.now() >= expires : false;
+    const sub = subOverride || (expired ? T.qrExpired : T.qrValid(new Date(expires - 1)));
     return `
     <figure class="qr-item${expired ? " qr-expired" : ""}">
       <img src="${src}" alt="${esc(title)}" loading="lazy" draggable="false" data-err="qr">
@@ -2894,6 +2894,8 @@ function qrBlock(showTitle = true) {
     <div class="qr-grid">
       ${item("/qr-douyin-group.jpg", T.qrDouyin, QR_DOUYIN_GROUP_EXPIRES)}
       ${item("/qr-wechat-group.jpg?v=388", T.qrWechatGroup, QR_WECHAT_GROUP_EXPIRES)}
+      ${item("/qr-qq-user-group.jpg", T.qrQqUser, null, T.qrGroupNo("1087351306"))}
+      ${item("/qr-qq-vanguard-group.jpg", T.qrQqVanguard, null, T.qrGroupNo("799845369"))}
       <svg class="qr-outline" aria-hidden="true"><path d=""/></svg>
     </div>
   </div>`;
