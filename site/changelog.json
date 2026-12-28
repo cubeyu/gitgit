@@ -5,13 +5,81 @@
       "entries": [
         {
           "date": "2026-12-28",
-          "version": "v404",
+          "version": "v412",
           "items": {
             "zh": [
               "修复 iOS Safari 自动深浅外观：跟随系统时切换系统外观、从后台回来都会立即生效，手动深/浅色时浏览器顶栏颜色也与页面一致，下载页同步。"
             ],
             "en": [
               "Fixed iOS Safari system appearance following: switching the system look or returning from the background applies at once, manual light/dark keeps the browser bar in sync, download page included."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-28",
+          "version": "v411",
+          "items": {
+            "zh": [
+              "资讯加载失败或来源暂时不可用时，保留上次成功加载的内容，不再空白；没有可用内容时明确提示并可重试。"
+            ],
+            "en": [
+              "When news sources fail, the last successfully loaded stories stay on screen instead of a blank page, with a clear retry when nothing is available."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-28",
+          "version": "v410",
+          "items": {
+            "zh": [
+              "提醒不再横贯正文：长提示收成紧凑卡片，桌面靠右下，短提示仍是小胶囊。旧授权迁移提示给足阅读时间，重复触发不叠加。"
+            ],
+            "en": [
+              "Notices no longer span the body: long messages use a compact card anchored bottom-right on desktop, short receipts stay a small capsule. Legacy-grant guidance gets full reading time and repeats never stack."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-28",
+          "version": "v409",
+          "items": {
+            "zh": [
+              "媒体加载前或加载失败时的回退卡按实际高度排版，短屏幕上文字整行显示，不再被裁掉半行。"
+            ],
+            "en": [
+              "Media fallback cards now fit their real height on short screens, with whole lines instead of clipped text."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-28",
+          "version": "v408",
+          "items": {
+            "zh": ["首页与详情可直接打开原仓库。修正关注按钮文字偏移、搜索空白按钮与切换项目后简介的阅读位置。"],
+            "en": ["Open the source repository from the feed or details. Fixed follow alignment, empty search controls and scroll position between projects."]
+          }
+        },
+        {
+          "date": "2026-12-28",
+          "version": "v407",
+          "items": {
+            "zh": [
+              "进群码换成永久码：QQ先遣队、QQ用户群、抖音用户群群、抖音用户群四个群，群号都标在码下面，不再有过期提示。"
+            ],
+            "en": [
+              "Community codes are now permanent: QQ vanguard, QQ user group, Douyin user-group group and Douyin user group, each labelled with its group number, with no expiry notes."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-28",
+          "version": "v399",
+          "items": {
+            "zh": [
+              "安卓版 1.0.66 已发布：修复 App 内链接返回时偶尔先回到旧 GitHub 页的问题。"
+            ],
+            "en": [
+              "Android 1.0.66 is out: fixes Back from an in-app link occasionally showing an earlier GitHub page first."
             ]
           }
         },
@@ -1096,6 +1164,18 @@
     },
     {
       "entries": [
+        {
+          "date": "2026-12-28",
+          "version": "1.0.66",
+          "items": {
+            "zh": [
+              "修复：先打开过 GitHub 页，再打开 GitCode 项目时，返回会先回旧的 GitHub 页；现在返回直接回到原来的 GitCode 卡片。"
+            ],
+            "en": [
+              "Fix: after an earlier GitHub page, Back from a later GitCode project used to show the old GitHub page first; Back now returns straight to the GitCode card."
+            ]
+          }
+        },
         {
           "date": "2026-12-27",
           "version": "1.0.65",

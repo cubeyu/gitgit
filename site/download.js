@@ -1,4 +1,4 @@
-/* v404 (#107): same theme contract as the main site — manual
+/* v412 (#107): same theme contract as the main site — manual
    dark/light wins, system follows the OS live (incl. old WebKit
    addListener), cross-tab changes apply, and the browser chrome
    (theme-color metas) matches the effective theme, not the OS. */
@@ -18,7 +18,6 @@ addEventListener("storage",function(e){if(e.key==="gitgit:theme")apply();});})()
   try { lang = localStorage.getItem("gitgit:lang") || (navigator.language || "zh").slice(0, 2); } catch (e) {}
   if (lang !== "en") lang = "zh";
   var apkVersion = "";
-  var WECHAT_GROUP_EXPIRES = Date.parse("2027-01-04T00:00:00+08:00");
   function apply() {
     document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
     document.querySelectorAll("[data-zh]").forEach(function (el) {
@@ -26,14 +25,6 @@ addEventListener("storage",function(e){if(e.key==="gitgit:theme")apply();});})()
       el.textContent = el.dataset[lang];
     });
     document.getElementById("langBtn").textContent = lang === "en" ? "中文" : "English";
-    if (Date.now() >= WECHAT_GROUP_EXPIRES) {
-      var qr = document.getElementById("wechatGroupQr");
-      var valid = document.getElementById("wechatGroupValid");
-      if (qr) qr.classList.add("qr-expired");
-      if (valid) valid.textContent = lang === "en"
-        ? "Group code expired, update pending"
-        : "群码已过期，待更新";
-    }
     if (apkVersion) {
       document.getElementById("apkMeta").textContent = lang === "en"
         ? "Official package · v" + apkVersion + " · installs over the old one"

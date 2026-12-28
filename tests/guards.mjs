@@ -24,7 +24,7 @@ const changelog = JSON.parse(read("site/changelog.json"));
 const plat = Object.fromEntries(changelog.platforms.map((p) => [p.id, p.entries[0].version]));
 check("changelog web = index v", plat.web === "v" + ver);
 check("changelog four platforms", ["web", "android", "dsh", "ios"].every((k) => k in plat));
-// v404 (#107): iOS appearance follow must not regress to
+// v412 (#107): iOS appearance follow must not regress to
 // addEventListener-only or OS-scoped chrome colour.
 check("theme old-webkit listener + pageshow", app.includes("schemeMq.addListener") && app.includes('"pageshow"'));
 check("boot syncs theme-color metas", index.includes('querySelectorAll(\'meta[name="theme-color"]\')'));
@@ -155,10 +155,11 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
     && pager.includes("performance.now() - settleSince > 1500"));
 }
 
-// download page QR block: layout rules + per-code expiry (v388).
+// download page QR block: layout rules + permanent codes (v407).
 // The block shipped with no CSS in v384 and overflowed phones by
 // rendering the 720px image at natural size; these checks keep the
-// grid/img rules and the split expiry constants from regressing.
+// grid/img rules, the four permanent codes and the absence of any
+// expiry/dimming logic from regressing.
 {
   const dl = read("site/download.html"), dlJs = read("site/download.js");
   const rule = (sel) => (dl.match(new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\{([^}]*)\\}")) || [])[1] || "";
@@ -169,14 +170,18 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
     /width:100%/.test(rule(".qr-row img")) && /height:auto/.test(rule(".qr-row img")) &&
     /display:block/.test(rule(".qr-row img")));
   check("download qr figure margin reset", /margin:0/.test(rule(".qr-row figure")));
-  check("download qr expired dimming", /opacity:/.test(rule(".qr-row .qr-expired img")));
-  const wechat = (app.match(/QR_WECHAT_GROUP_EXPIRES = Date\.parse\("([^"]+)"\)/) || [])[1];
-  const douyin = (app.match(/QR_DOUYIN_GROUP_EXPIRES = Date\.parse\("([^"]+)"\)/) || [])[1];
-  check("group expiries split per code", !!wechat && !!douyin && wechat !== douyin &&
-    app.includes("QR_DOUYIN_GROUP_EXPIRES)") && app.includes("QR_WECHAT_GROUP_EXPIRES)"));
-  check("download expiry matches wechat constant",
-    !!wechat && dlJs.includes('WECHAT_GROUP_EXPIRES = Date.parse("' + wechat + '")') &&
-    dlJs.includes("qr-expired") && dlJs.includes("群码已过期，待更新"));
+  const codes = [
+    ["qr-qq-vanguard-group.jpg", "799845369"],
+    ["qr-qq-user-group.jpg", "1087351306"],
+    ["qr-douyin-user-group-group-496763808485.jpg", "496763808485"],
+    ["qr-douyin-user-group-793669913088.jpg", "793669913088"],
+  ];
+  check("four permanent group codes in app + download, numbers labelled",
+    codes.every(([f, n]) => app.includes(f) && app.includes('"' + n + '"') &&
+      dl.includes(f) && dl.includes(n) &&
+      existsSync(new URL("../site/" + f, import.meta.url))));
+  check("no group-code expiry or dimming anywhere",
+    !/qrExpired|qrValid|QR_[A-Z_]*EXPIRES|qr-expired|群码已过期/.test(app + dl + dlJs + css));
   // Final pricing (2026-12-27): one price in China and overseas,
   // same benefits on every paid tier, Pro monthly only. The same
   // four tiers must appear on the download page and both READMEs,
@@ -407,6 +412,40 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
     ghProxy.includes("x-ratelimit-remaining"));
 }
 
+check("v409 fallback whole-line budget", css.includes(".slide-fallback > * { flex: none; }") && css.includes("@container (max-height: 210px)") && css.includes(".slide-fallback .fb-lang { display: none; }") && css.includes("@container (max-height: 60px)") && css.includes(".cover-typo .slide-fallback .fb-name,") && css.includes(".slide-fallback, .cover-typo .slide-fallback { gap: var(--sp-8);") && css.includes(".slide-fallback .fb-name, .cover-typo .slide-fallback .fb-name { font-size: clamp(24px, 6.4cqw, 30px);") && css.includes(".slide-fallback .fb-hook, .cover-typo .slide-fallback .fb-hook { font-size: var(--fs-15);") && css.includes(".slide-fallback, .cover-typo .slide-fallback { gap: var(--sp-6);") && css.includes(".slide-fallback .fb-name, .cover-typo .slide-fallback .fb-name { font-size: clamp(22px, 5.8cqw, 26px);") && css.includes(".slide-fallback .fb-hook, .cover-typo .slide-fallback .fb-hook { font-size: var(--fs-14);") && !css.includes(".slide-fallback > * { display: none; }"));
+check("v410 notice compact card not full-width pill (#101)",
+  css.includes("#toast{max-width:min(400px,") &&
+  css.includes("#toast.toast-short{text-align:center") &&
+  css.includes("@media (min-width:1024px){#toast{left:auto;right:") &&
+  app.includes('el.classList.toggle("toast-short", msg.length <= 24)'));
+// v411 news last-known-good (#96): empty/error never blanks the
+// channel, partial never shrinks a fuller list, retry is explicit.
+{
+  const newsFn = read("site/functions/api/news.js");
+  check("news LKG hydrate + only non-empty success replaces",
+    app.includes("function hydrateNewsLkg()") &&
+    app.includes('store.getObject("newsLkg")') &&
+    app.includes('if (!fresh.length) throw new Error("news empty")') &&
+    app.includes('store.set("newsLkg"'));
+  check("news partial merges by source coverage, not length",
+    app.includes("function mergeNewsPartial(fresh, prev)") &&
+    app.includes("mergeNewsPartial(fresh, newsCache)") &&
+    !app.includes("newsCache?.length > fresh.length"));
+  check("news stale/partial notice + last full update time",
+    app.includes("function showNewsStateNotice()") &&
+    app.includes("newsFullAt") && app.includes("T.newsPartial(") &&
+    app.includes("T.newsStale("));
+  check("news expired LKG paints first, revalidates behind",
+    app.includes("Expired LKG paints immediately") &&
+    app.includes("revalidateNews();\n    return newsCache;"));
+  check("news filtered-empty is caught-up, not an error",
+    app.includes("T.newsDone") && app.includes("if (all.length) {"));
+  check("news failure is error+retry, not fake empty",
+    app.includes('"newsRetry"') && app.includes("newsForce = true; loadFeed(true)"));
+  check("news API status fields + all-fail 502",
+    newsFn.includes('status: "error"') && newsFn.includes("sources_ok: sourcesOk") &&
+    newsFn.includes("updated_at: Date.now()") && newsFn.includes("}, 502, {"));
+}
 console.log(`guards: ${total - fails}/${total} PASS`);
 process.exit(fails ? 1 : 0);
 
@@ -414,3 +453,4 @@ process.exit(fails ? 1 : 0);
 check("no live/fresh source label on cards", !app.includes("live_new: T.srcLiveNew"));
 check("card media lazy enrich present", app.includes("function enrichCardMedia") && app.includes("extractMediaClient(got.md"));
 check("topbar avatar = search 40px", css.includes(".topbar-shell #authBtn img,.topbar-shell #authBtn .avatar-fallback{\n    width:40px;height:40px"));
+
