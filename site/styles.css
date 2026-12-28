@@ -8701,3 +8701,58 @@ body:not(.is-android) #apkTopBtn{display:none!important}
 /* v416 Follow optical center: hidden check must take no width */
 .follow-pill:not(.on)::before { width: 0; margin-right: 0; }
 /* v417 payment entry copy: WeChat merchant QR is the only crowdfunding/purchase channel (#109). */
+
+/* v418 self-tracking (#117): local recap inside Settings. Same
+   grouped-card system; numbers are the subject, bars are quiet. */
+.st-grid { display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: var(--sp-10); padding: var(--sp-12) var(--sp-16); }
+.st-grid-4 { grid-template-columns: repeat(4, 1fr); padding: var(--sp-4) 0 0; }
+.st-stat { display: flex; flex-direction: column; gap: var(--sp-2);
+  min-width: 0; }
+.st-stat strong { font-size: var(--fs-24); font-weight: var(--fw-800);
+  line-height: var(--lh-1-15); font-variant-numeric: tabular-nums; }
+.st-stat span { font-size: var(--fs-12); color: var(--muted);
+  line-height: var(--lh-1-3); overflow-wrap: anywhere; }
+.st-block { padding: var(--sp-12) var(--sp-16); }
+.st-block h4 { margin: 0 0 var(--sp-10); font-size: var(--fs-13);
+  font-weight: var(--fw-700); color: var(--muted); }
+.st-block .settings-row-btn { padding: 0; }
+.st-rank { display: flex; align-items: center; gap: var(--sp-10);
+  min-height: var(--sp-28); font-size: var(--fs-14); }
+.st-rank-name { flex: 0 1 38%; min-width: 0; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; font-weight: var(--fw-600); }
+.st-bar { flex: 1; height: var(--sp-6); border-radius: var(--r-pill);
+  background: var(--card-2); overflow: hidden; }
+.st-bar i { display: block; height: 100%; border-radius: var(--r-pill);
+  background: var(--accent); }
+.st-rank-n { flex: none; color: var(--muted);
+  font-variant-numeric: tabular-nums; }
+.st-off { color: var(--star); }
+.st-year-card { border: 1px solid var(--border); border-radius: var(--r-lg);
+  padding: var(--sp-20); margin-bottom: var(--sp-10);
+  background: linear-gradient(160deg, var(--card-2), var(--card)); }
+.st-year-brand { font-family: var(--font-brand); font-size: var(--fs-22);
+  font-weight: var(--fw-700); }
+.st-year-big { display: flex; align-items: baseline; gap: var(--sp-10);
+  margin: var(--sp-14) 0; font-size: var(--fs-56); font-weight: var(--fw-800);
+  line-height: var(--lh-1); font-variant-numeric: tabular-nums; }
+.st-year-big span { font-size: var(--fs-14); font-weight: var(--fw-600);
+  color: var(--muted); }
+.st-year-rows { display: flex; flex-direction: column; }
+.st-year-rows > div { display: flex; justify-content: space-between;
+  gap: var(--sp-16); padding: var(--sp-8) 0; font-size: var(--fs-14); }
+.st-year-rows > div + div { border-top: 1px solid var(--border); }
+.st-year-rows span { color: var(--muted); }
+.st-year-rows strong { text-align: right; overflow-wrap: anywhere; }
+.st-year-del { display: flex; align-items: center; justify-content: space-between;
+  gap: var(--sp-12); min-height: 52px; font-size: var(--fs-16);
+  font-weight: var(--fw-600); }
+.st-year-del select { margin-left: var(--sp-10); min-height: var(--sp-36, 36px);
+  border: 1px solid var(--border); border-radius: var(--rad-10);
+  background: var(--card-2); color: var(--text); padding: 0 var(--sp-10);
+  font: inherit; font-size: var(--fs-14); }
+@media (max-width: 420px) {
+  .st-grid { grid-template-columns: repeat(2, 1fr); }
+  .st-grid-4 { grid-template-columns: repeat(4, 1fr); }
+  .st-stat strong { font-size: var(--fs-20); }
+}

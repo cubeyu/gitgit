@@ -4347,6 +4347,8 @@ const observer = new IntersectionObserver((entries) => {
       historyList = [{ full_name: full, ts: Date.now() },
         ...historyList.filter((h) => h.full_name !== full)].slice(0, 120);
       persistPrefs();
+      /* v418 self-tracking: viewed repo, local only (selftrack.js) */
+      window.GitGitSelfTrack?.recordView(itemByFull.get(full), channel);
     }
     const cards = [...feedEl.querySelectorAll(".card[data-full]")];
     const idx = cards.indexOf(card);
@@ -6947,6 +6949,7 @@ async function setStarOnce(it, card, want, delta = want ? 1 : -1, opts = {}) {
       new Error("rate"), { rateLimited: true });
     if (!res.ok) throw new Error("star failed");
     learnTaste(it, want ? 2 : -1);
+    if (want) window.GitGitSelfTrack?.recordAction("star", it);
     /* v301 moose burst on every confirmed star (维护者: 星标改麋鹿
        点赞效果); double-tap passes its tap point, rail/detail
        stars burst from the star button itself. */
@@ -7254,6 +7257,8 @@ async function openForkSheet(it, opts = {}) {
         new Error("rate"), { rateLimited: true });
       if (!res.ok) throw new Error(data.error || "fork failed");
       learnTaste(it, 2.5);
+      if (!data.already_forked)
+        window.GitGitSelfTrack?.recordAction("fork", it);
       /* v203 re-fork of an existing fork must not +1 again */
       if (!data.already_forked) {
         if (Number.isFinite(it.forks)) it.forks += 1; /* v200 */
@@ -7508,6 +7513,7 @@ function renderDeskNav() {
     ["stars", ICONS.star, T.myStars],
     ["library", ICONS.clock, `${T.history}`], ["later", ICONS.bookmark, T.later],
     ["notifications", ICONS.bell, T.notifications], ["guide", ICONS.book, T.guide],
+    ["selftrack", ICONS.clock, LANG === "zh" ? "自我追踪" : "Self-tracking"],
   ];
   nav.innerHTML = rows.map(([id, ic, label]) =>
     `<button class="desk-nav-btn" data-desk="${id}">${ic}<span>${esc(label)}</span></button>`).join("")
@@ -7520,6 +7526,7 @@ function renderDeskNav() {
     else if (id === "stars") renderLibrary("stars", null);
     else if (id === "notifications") openNotifications();
     else if (id === "guide") openGuide();
+    else if (id === "selftrack") openSelfTrack();
     else if (id === "download") openInstallSheet();
   }));
 }
@@ -9635,6 +9642,7 @@ async function openMeMenu() {
       <button class="menu-row" id="infoNotif">${ICONS.bell}<span>${T.notifications}</span><span class="chev" aria-hidden="true">›</span></button>
       <button class="menu-row" id="infoStars">${ICONS.star}<span>${T.myStars}</span><span class="chev" aria-hidden="true">›</span></button>
       <button class="menu-row" id="infoLibrary">${ICONS.clock}<span>${T.history}</span><span class="chev" aria-hidden="true">›</span></button>
+      <button class="menu-row" id="infoSelfTrack">${ICONS.clock}<span>${LANG === "zh" ? "自我追踪" : "Self-tracking"}</span><span class="chev" aria-hidden="true">›</span></button>
     </div>
     <div class="menu-list">
       <button class="menu-row" id="infoSettings">${ICONS.gear}<span>${T.settings}</span><span class="chev" aria-hidden="true">›</span></button>
@@ -9656,6 +9664,7 @@ async function openMeMenu() {
   $("#infoLibrary").addEventListener("click", () => { closeSheet(); renderLibrary("history", null); });
   $("#infoStars").addEventListener("click", () => { closeSheet(); renderLibrary("stars", null); }); /* v274 was unbound: tap did nothing */
   $("#infoSettings").addEventListener("click", () => { closeSheet(); openSettings(); });
+  $("#infoSelfTrack").addEventListener("click", () => { closeSheet(); openSelfTrack(); });
   $("#infoInstall")?.addEventListener("click", () => openInstallSheet());
   $("#infoGuide").addEventListener("click", () => openGuide());
   $("#infoAbout").addEventListener("click", () => openAbout());
@@ -10620,6 +10629,7 @@ async function toggleFollowOnce(login) {
       new Error("rate"), { rateLimited: true });
     if (!res.ok) throw new Error("follow failed");
     learnTaste({ owner: login }, want ? 1.8 : -1.2); /* v296 follow teaches author taste */
+    if (want) window.GitGitSelfTrack?.recordAction("follow", null, login);
     /* v304 no redundant success toast: follow button morphs in place */
   } catch (e) {
     applyFollow(state); /* exact rollback incl. follower delta */
@@ -10931,7 +10941,16 @@ function openSettings() {
 /* v288 B2 settings sub-page: null = full settings; qr / review /
    trTest / blocked render ONLY that block under its own title. */
 let settingsSection = null;
-const SETTINGS_SECTIONS = ["qr", "review", "trTest", "blocked"];
+const SETTINGS_SECTIONS = ["qr", "review", "trTest", "blocked", "selftrack"];
+/* v418 self-tracking page: a Settings sub-page (same grouped-card
+   system, works in the Android shell too since it is a content
+   surface, not a native prefs page). Data lives in selftrack.js. */
+function openSelfTrack() {
+  renderSettings("selftrack");
+  showView("settings");
+  pushRoute("/settings?section=selftrack");
+  settingsEl.scrollTop = 0;
+}
 function renderSettings(section) {
   if (section !== undefined)
     settingsSection = SETTINGS_SECTIONS.includes(section) ? section : null;
@@ -10944,7 +10963,9 @@ function renderSettings(section) {
   const secTitle = sec === "qr" ? T.qrTitle
     : sec === "review" ? T.reviewTitle
     : sec === "blocked" ? T.blockedManage
-    : sec === "trTest" ? T.trSettings : T.settings;
+    : sec === "trTest" ? T.trSettings
+    : sec === "selftrack" ? (LANG === "zh" ? "自我追踪" : "Self-tracking")
+    : T.settings;
   const focusCap = currentView === "settings" ? captureFocus(settingsEl) : null; /* v183 */
   settingsEl.innerHTML = `
   <div class="settings-wrap page-shell">
@@ -11045,6 +11066,16 @@ function renderSettings(section) {
       </div>`).join("")}
       <button class="settings-row-btn" id="settingsRecReset">${T.recReset}</button>
       <p class="legal rec-note">${T.recNote}</p>
+    </div>
+    <h3 class="settings-title" data-sec="selftrack">${LANG === "zh" ? "自我追踪" : "Self-tracking"}</h3>
+    <div class="settings-card" data-sec="selftrack">
+      <div class="settings-row settings-switch-row"><span>${LANG === "zh" ? "自我追踪" : "Self-tracking"}</span>
+        <button class="switch${window.GitGitSelfTrack?.enabled() ? " on" : ""}" id="selfTrackSwitch" role="switch" aria-checked="${!!window.GitGitSelfTrack?.enabled()}" aria-label="${LANG === "zh" ? "自我追踪" : "Self-tracking"}"><span class="switch-knob"></span></button></div>
+      <p class="legal rec-note">${LANG === "zh"
+        ? "默认开。只在这台设备上记你看过的项目和星标、复刻、评论、关注，搜索只记次数；不上传，运营看不到。关掉即停记，已有记录保留还是清空由你选。"
+        : "On by default. Records repos you viewed and your stars, forks, comments and follows on this device only; searches are counted, never stored. Nothing is uploaded. Turning it off stops recording; you choose whether to keep or clear existing records."}</p>
+      ${sec === "selftrack" ? `<div id="selfTrackPage"></div>`
+        : `<button class="settings-row-btn" id="settingsSelfTrack">${LANG === "zh" ? "查看我的追踪" : "View my tracking"}<span class="chev" aria-hidden="true">›</span></button>`}
     </div>
     <h3 class="settings-title">${T.account}</h3>
     <div class="settings-card">
@@ -11220,6 +11251,52 @@ function renderSettings(section) {
       for (const k of Object.keys(o)) delete o[k];
     persistPrefs(); renderSettings();
     markFeedDirty();
+  });
+  $("#settingsSelfTrack")?.addEventListener("click", () => openSelfTrack());
+  if (sec === "selftrack") {
+    const mountEl = $("#selfTrackPage");
+    if (mountEl) window.GitGitSelfTrack?.mount(mountEl, {
+      zh: LANG === "zh", channelLabels: T.channels, toast,
+      onChange: () => renderSettings("selftrack"),
+      confirmSheet: (title) => new Promise((resolve) => {
+        openSheet(`
+          <h2>${esc(title)}</h2>
+          <div class="sheet-actions">
+            <button class="btn danger-ghost" id="stConfirmYes">${LANG === "zh" ? "确定删除" : "Delete"}</button>
+            <button class="btn ghost" id="sheetLater">${T.cancel}</button>
+          </div>`);
+        $("#sheetLater")?.addEventListener("click", () => { closeSheet(); resolve(false); });
+        $("#stConfirmYes")?.addEventListener("click", () => { closeSheet(); resolve(true); });
+      }),
+    });
+  }
+  $("#selfTrackSwitch")?.addEventListener("click", () => {
+    const st = window.GitGitSelfTrack;
+    if (!st) return;
+    if (!st.enabled()) {
+      st.setEnabled(true, false).then(() => renderSettings());
+      return;
+    }
+    /* v418 turning off: stop recording either way; existing data
+       is the user's call — keep it or clear it, asked explicitly. */
+    openSheet(`
+      <h2>${LANG === "zh" ? "关掉自我追踪" : "Turn off self-tracking"}</h2>
+      <p>${LANG === "zh"
+        ? "关掉后立刻停记。已经记下的记录怎么办？"
+        : "Recording stops immediately. What about records already on this device?"}</p>
+      <div class="sheet-actions">
+        <button class="btn primary" id="stOffKeep">${LANG === "zh" ? "关掉，保留已有记录" : "Turn off, keep records"}</button>
+        <button class="btn danger-ghost" id="stOffClear">${LANG === "zh" ? "关掉并清空记录" : "Turn off and clear records"}</button>
+        <button class="btn ghost" id="sheetLater">${T.cancel}</button>
+      </div>`);
+    $("#sheetLater")?.addEventListener("click", closeSheet);
+    $("#stOffKeep")?.addEventListener("click", async () => {
+      await st.setEnabled(false, false); closeSheet(); renderSettings();
+    });
+    $("#stOffClear")?.addEventListener("click", async () => {
+      await st.setEnabled(false, true); closeSheet(); renderSettings();
+      toast(LANG === "zh" ? "已关掉并清空" : "Off and cleared");
+    });
   });
   $("#settingsReview")?.addEventListener("click", async () => {
     const card = $("#reviewCard");
@@ -12101,6 +12178,7 @@ async function openComments(it, opts = {}) {
       if (replyTo === sentReplyTo) { replyTo = null; replyLogin = ""; if (tag) tag.hidden = true; }
       commentDraftClear(draftKey, text); /* v293 A19 sent draft dies */
       if (it.kind !== "news") learnTaste(it, 1.5);
+      window.GitGitSelfTrack?.recordAction("comment", it);
       if (data.held) {
         /* v184 keep the held id so the author can withdraw it */
         let heldEvicted = 0;
@@ -12378,6 +12456,7 @@ async function runSearch(rawQ) {
   if (intent.kind === "user" && searchTab !== "users") searchTab = "users";
   if (intent.kind === "topic" && searchTab !== "topics") searchTab = "topics";
   pushSearchHistory(rawQ.trim());
+  window.GitGitSelfTrack?.recordSearch(); /* v418 count only, never the query */
   /* v297 search signal teaches taste (抖音搜索入推荐): topic/
      language/keyword searches nudge topicPref; exact repo/user
      lookups do not (one-off, not a taste). */

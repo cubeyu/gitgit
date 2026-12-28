@@ -5,18 +5,38 @@
       "entries": [
         {
           "date": "2026-12-28",
+          "version": "v418",
+          "items": {
+            "zh": [
+              "自我追踪上线：只在这台设备上记看过的项目与星标、复刻、评论、关注，搜索只记次数，不上传。设置里可关（保留或清空自选）、可按年删、可导出 JSON；追踪页看今天、本周、本月与常看语言分区，还有本地生成的年度卡。明细保留 13 个月，之后只留月聚合。"
+            ],
+            "en": [
+              "Self-tracking: repos you viewed and your stars, forks, comments and follows are recorded on this device only; searches are counted, never stored, and nothing is uploaded. Turn it off in Settings (keep or clear existing records), delete by year, or export JSON. The tracking page shows today, this week, this month, top languages and partitions, plus a locally generated year card. Detail is kept 13 months, then only monthly aggregates remain."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-28",
           "version": "v417",
           "items": {
-            "zh": ["创始众筹与软件购买统一走微信经营扫码收款，付款时留下认领邮箱；支付宝口令仅为自愿支持作者，不兑换会员权益。"],
-            "en": ["Founder crowdfunding and software purchases now use only the WeChat merchant QR, with a claim email left when paying; the Alipay passphrase is voluntary author support only and does not convert to membership."]
+            "zh": [
+              "创始众筹与软件购买统一走微信经营扫码收款，付款时留下认领邮箱；支付宝口令仅为自愿支持作者，不兑换会员权益。"
+            ],
+            "en": [
+              "Founder crowdfunding and software purchases now use only the WeChat merchant QR, with a claim email left when paying; the Alipay passphrase is voluntary author support only and does not convert to membership."
+            ]
           }
         },
         {
           "date": "2026-12-28",
           "version": "v416",
           "items": {
-            "zh": ["详情页作者行对齐，星标列表同步 GitHub：点 Star 后选列表或新建私有列表，不再单独放按钮。列表授权只在打开列表时增量申请。"],
-            "en": ["Detail author row aligned; star lists sync with GitHub after starring, new lists are private by default, no separate button. List access is requested incrementally only when the picker opens."]
+            "zh": [
+              "详情页作者行对齐，星标列表同步 GitHub：点 Star 后选列表或新建私有列表，不再单独放按钮。列表授权只在打开列表时增量申请。"
+            ],
+            "en": [
+              "Detail author row aligned; star lists sync with GitHub after starring, new lists are private by default, no separate button. List access is requested incrementally only when the picker opens."
+            ]
           }
         },
         {
@@ -107,8 +127,12 @@
           "date": "2026-12-28",
           "version": "v408",
           "items": {
-            "zh": ["首页与详情可直接打开原仓库。修正关注按钮文字偏移、搜索空白按钮与切换项目后简介的阅读位置。"],
-            "en": ["Open the source repository from the feed or details. Fixed follow alignment, empty search controls and scroll position between projects."]
+            "zh": [
+              "首页与详情可直接打开原仓库。修正关注按钮文字偏移、搜索空白按钮与切换项目后简介的阅读位置。"
+            ],
+            "en": [
+              "Open the source repository from the feed or details. Fixed follow alignment, empty search controls and scroll position between projects."
+            ]
           }
         },
         {
