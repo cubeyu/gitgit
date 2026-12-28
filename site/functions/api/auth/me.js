@@ -66,8 +66,13 @@ export async function onRequestGet({ request, env }) {
 async function meResponse(env, sess, configured, refreshed) {
   const deadline = makeDeadline(HANDLER_BUDGET_MS.me);
   if (refreshed.state === "dead")
-    /* v254 #12: loser invalid_grant must not clear winner cookie */
-    return json({ configured, user: null, starred: [], starred_ok: false }, 200);
+    /* v254 #12: loser invalid_grant must not clear winner cookie.
+       #121: retryable marker — a race loser's dead is
+       indistinguishable from true revocation, so the client
+       re-checks once (winner cookie may land) before clearing
+       a previously confirmed identity. */
+    return json({ configured, user: null, starred: [], starred_ok: false,
+      refresh_race: true, retryable: true }, 200);
   if (refreshed.state === "kept" && sess.token_exp &&
       sess.token_exp <= Math.floor(Date.now() / 1000))
     /* v254 #12 P0: transient refresh failure + expired access:

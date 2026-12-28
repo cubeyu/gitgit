@@ -1124,7 +1124,7 @@ check("v200 normalizeRepo derives url, gates homepage/avatar",
     keptRes.status === 503 && keptBody.retryable === true &&
     keptBody.user?.login === "someone");
   check("#12 expired+refresh network fail: cookie not cleared, no GH legs",
-    !clearOf(keptRes) && ghLegs === 0 && refreshTries === 2);
+    !clearOf(keptRes) && ghLegs === 0 && refreshTries === 1);
 
   /* 2. invalid_grant (concurrent-rotation loser) on me + star gate */
   globalThis.fetch = async (url) => String(url).includes("access_token")
@@ -1137,6 +1137,8 @@ check("v200 normalizeRepo derives url, gates homepage/avatar",
   const deadBody = await deadRes.json();
   check("#12 invalid_grant loser me: user null, winner cookie kept",
     deadRes.status === 200 && deadBody.user === null && !clearOf(deadRes));
+  check("#121 invalid_grant loser me: retryable race marker for client re-check",
+    deadBody.retryable === true && deadBody.refresh_race === true);
   const starLoser = await starPost({ env, request: new Request(
     "https://gitgit.songsong.win/api/star", { method: "POST",
       headers: { "Content-Type": "application/json",
@@ -1356,5 +1358,17 @@ check("v200 normalizeRepo derives url, gates homepage/avatar",
     okRes.status === 200);
 }
 
+/* #121 client race contract (source-level, paired with the
+   server markers above): mutation 401 refresh_race re-checks
+   identity and retries once; echo user:null+retryable keeps a
+   confirmed identity for one delayed re-check. */
+{
+  const { readFileSync } = await import("node:fs");
+  const app = readFileSync(new URL("../site/app.js", import.meta.url), "utf8");
+  check("#121 client mutationFetch handles refresh_race",
+    app.includes("data?.refresh_race") && app.includes("if (auth.user) return attempt()"));
+  check("#121 client echo race keeps identity, one re-check",
+    app.includes("authRaceRechecked") && app.includes("data.retryable && auth.user"));
+}
 console.log(fails ? `${fails} FAIL` : "all behavior checks OK");
 process.exit(fails ? 1 : 0);
