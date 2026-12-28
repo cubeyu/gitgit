@@ -4,6 +4,11 @@
 
 ## 网页版 / Web
 
+### v418 · 2026-12-28
+
+一、自我追踪上线：只在本机记看过的项目与星标、复刻、评论、关注，搜索只记次数，不上传；设置可关（保留/清空自选）、按年删、导出 JSON，追踪页看今周月、常看语言分区与年度卡，明细保留 13 个月后只留月聚合。
+二、Self-tracking: viewed repos and star/fork/comment/follow actions stay on this device only, searches counted never stored, nothing uploaded; switchable in Settings with keep-or-clear, delete by year, JSON export, today/week/month recap with top languages, partitions and a local year card; detail kept 13 months, then monthly aggregates only.
+
 ### v416 · 2026-12-28
 
 一、详情页作者行对齐，星标列表同步 GitHub：点 Star 后选列表或新建私有列表，删单独按钮；列表授权只在打开列表时增量申请，新列表默认私有。
