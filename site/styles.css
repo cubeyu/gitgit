@@ -1,5 +1,5 @@
-/* v412 iOS system appearance follow (#107) */
-/* v411 news last-known-good; v410 notice compact card (#101); v409 media fallback whole-line budget; v408 project navigation and detail layout; v407 permanent group codes (QQ + Douyin, no expiry); v399 Android 1.0.66 release; v397 canonical git icon; v396 interaction and notices; v394 refresh architecture; v393 type system tokens (web + download + Android ladder) */
+/* v413 mirror reads the live main-domain pool (#55) */
+/* v412 iOS system appearance follow (#107); v411 news last-known-good; v410 notice compact card (#101); v409 media fallback whole-line budget; v408 project navigation and detail layout; v407 permanent group codes (QQ + Douyin, no expiry); v399 Android 1.0.66 release; v397 canonical git icon; v396 interaction and notices; v394 refresh architecture; v393 type system tokens (web + download + Android ladder) */
 /* gitgit v6 — back to the clean v1 skeleton (centered 2:1 card, info below, */
 :root {
   /* Shared by all views. Components use semantic theme colors and the

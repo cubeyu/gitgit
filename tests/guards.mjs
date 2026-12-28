@@ -446,6 +446,10 @@ check("v410 notice compact card not full-width pill (#101)",
     newsFn.includes('status: "error"') && newsFn.includes("sources_ok: sourcesOk") &&
     newsFn.includes("updated_at: Date.now()") && newsFn.includes("}, 502, {"));
 }
+check("mirror reads live main pool, stale snapshot cannot win (#55)",
+  app.includes('"https://gitgit.songsong.win/feed.json"') &&
+  app.includes('"feed-main": FEED_URLS[3]') &&
+  app.includes('age > 90 * 60000'));
 console.log(`guards: ${total - fails}/${total} PASS`);
 process.exit(fails ? 1 : 0);
 

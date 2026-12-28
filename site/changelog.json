@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-28",
+          "version": "v413",
+          "items": {
+            "zh": [
+              "备用入口 gitgit.pages.dev 现在与主站读取同一份实时推荐池，不再停留在上次部署的旧池；过旧的池也不会抢先盖过更新的来源。"
+            ],
+            "en": [
+              "The gitgit.pages.dev mirror now reads the same live recommendation pool as the main site instead of the last deploy snapshot, and a stale pool no longer beats a fresher source."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-28",
           "version": "v412",
           "items": {
             "zh": [
