@@ -121,7 +121,13 @@ const newsBody = await news.json();
 check("v411 news partial flagged with explicit status fields (#96)",
   news.status === 200 && newsBody.partial === true && newsBody.status === "partial" &&
   Number.isInteger(newsBody.sources_ok) && Number.isInteger(newsBody.sources_total) &&
-  Number.isFinite(newsBody.updated_at) && !("sources" in newsBody));
+  Number.isFinite(newsBody.updated_at) &&
+  Array.isArray(newsBody.sources) && newsBody.sources.length === newsBody.sources_total &&
+  newsBody.sources.some((s) => s.lang === "zh" && s.ok) &&
+  newsBody.items.every((it) => it.category && it.lang) &&
+  newsBody.items.filter((it) => it.lang === "zh").every((it) => it.article_ok === false) &&
+  newsBody.items.filter((it) => it.category === "community").length <= 8 &&
+  newsBody.sources.every((s) => "error" in s && Number.isFinite(s.checked_at))); /* v420 #97 */
 check("news partial short cache",
   (news.headers.get("Cache-Control") || "").includes("s-maxage=300"));
 

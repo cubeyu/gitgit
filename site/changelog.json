@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-29",
+          "version": "v420",
+          "items": {
+            "zh": [
+              "资讯扩源：新增 IT之家、开源中国、InfoQ 中文、36氪、少数派、V2EX 六个中文源与海外科技、Apple 官方、VS Code/Zed/uv 发布源，按科技、开源、产品更新、社区分类，中文优先均衡混排并跨源去重；新源只看摘要与原文，社区类不混入热门。"
+            ],
+            "en": [
+              "News expanded with six Chinese sources plus overseas tech, Apple official and VS Code/Zed/uv release feeds, categorised and balanced Chinese-first with cross-source dedupe; new sources are summary plus original link, and community stays out of Hot."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-29",
           "version": "v419",
           "items": {
             "zh": [
