@@ -1,4 +1,4 @@
-/* v421 news publisher cap fix (#97) */
+/* v422 cancel ambient colour, flat black/white theme (#120); v421 news publisher cap fix (#97) */
 /* v415 fast-swipe commit boundary (#94) */
 /* v414 privacy gate length-key fix (#30); v413 mirror reads the live main-domain pool (#55); v412 iOS system appearance follow (#107); v411 news last-known-good; v410 notice compact card (#101); v409 media fallback whole-line budget; v408 project navigation and detail layout; v407 permanent group codes (QQ + Douyin, no expiry); v399 Android 1.0.66 release; v397 canonical git icon; v396 interaction and notices; v394 refresh architecture; v393 type system tokens (web + download + Android ladder) */
 /* gitgit v6 — back to the clean v1 skeleton (centered 2:1 card, info below, */
@@ -2035,13 +2035,9 @@ body.squircle-fallback .btn, body.squircle-fallback .mirror-link, body.squircle-
 .guide-row p { flex: 1 1 auto; min-width: 0; }
 .guide-list, .guide-head, .guide-terms { width: 100%; }
 /* v23b: adaptive ambient bg, tag clamp, topbar mask, */
-@property --amb-a { syntax: "<color>"; inherits: true; initial-value: #10151d; }
-@property --amb-b { syntax: "<color>"; inherits: true; initial-value: #0d1117; }
-@property --amb-c { syntax: "<color>"; inherits: true; initial-value: #0a0e14; }
 html[data-theme="light"] {
-  --amb-a: #eef2f7; --amb-b: #f6f8fa; --amb-c: #e8edf3;
+  --amb-a: #ffffff; --amb-b: #ffffff; --amb-c: #ffffff;
 }
-:root { transition: --amb-a 720ms var(--ease-smooth), --amb-b 720ms var(--ease-smooth), --amb-c 720ms var(--ease-smooth); }
 body {
   background:
     radial-gradient(120% 70% at 18% -6%, var(--amb-a), transparent 62%),
@@ -2276,11 +2272,11 @@ html[data-theme="light"] .card .media {
 }
 /* v25: loading first-frame theme (维护者截图白闪) ---------- */
 html[data-theme="dark"] {
-  --amb-a: #10151d; --amb-b: #0d1117; --amb-c: #0a0e14;
+  --amb-a: #000000; --amb-b: #000000; --amb-c: #000000;
   color-scheme: dark;
 }
 html[data-theme="light"] {
-  --amb-a: #eef2f7; --amb-b: #f6f8fa; --amb-c: #e8edf3;
+  --amb-a: #ffffff; --amb-b: #ffffff; --amb-c: #ffffff;
   color-scheme: light;
 }
 html, body { background-color: var(--bg-deep); color: var(--text); }
@@ -2317,7 +2313,7 @@ html, html[data-theme="light"] {
   --border: rgba(240,246,252,0.12); --text: #f0f6fc; --muted: #9198a1;
   --accent: #2f81f7; --sheet: #161b22;
   --glass: rgba(22,27,34,0.84); --glass-border: rgba(240,246,252,0.22);
-  --amb-a: #10151d; --amb-b: #0d1117; --amb-c: #0a0e14;
+  --amb-a: #000000; --amb-b: #000000; --amb-c: #000000;
   color-scheme: dark;
 }
 #channels { overflow-x: auto; overflow-y: hidden; }
@@ -2362,7 +2358,7 @@ html[data-theme="dark"] {
   --topic-bg: #0b1c35; --topic-fg: #79c0ff;
   --topic-bg-hover: #1f6feb; --topic-fg-hover: #ffffff;
   --status-dot: #3fb950;
-  --amb-a: #10151d; --amb-b: #0d1117; --amb-c: #0a0e14;
+  --amb-a: #000000; --amb-b: #000000; --amb-c: #000000;
   --shadow: 0 18px 50px rgba(0,0,0,0.5); color-scheme: dark;
 }
 html[data-theme="light"] {
@@ -2373,7 +2369,7 @@ html[data-theme="light"] {
   --topic-bg: #ddf4ff; --topic-fg: #0550ae;
   --topic-bg-hover: #0969da; --topic-fg-hover: #ffffff;
   --status-dot: #1a7f37;
-  --amb-a: #eef2f7; --amb-b: #f6f8fa; --amb-c: #e8edf3;
+  --amb-a: #ffffff; --amb-b: #ffffff; --amb-c: #ffffff;
   --shadow: 0 12px 36px rgba(31,35,40,0.14); color-scheme: light;
 }
 html[data-theme="light"] .menu-list, html[data-theme="light"] .settings-card, html[data-theme="light"] .work-tile { box-shadow: var(--edge-hl), var(--shadow); }
@@ -4021,7 +4017,6 @@ body[data-view="discover"] #topbar, body[data-view="notifications"] #topbar { di
 .tr-toggle:hover, .tr-toggle[aria-pressed="true"] { color: var(--accent); }
 .stats .tr-toggle, .detail-meta .tr-toggle, .news-source .tr-toggle { margin-left: auto; }
 /* v111 intelligent ambient + image size system ---------- */
-html.amb-instant { transition: none; }
 body {
   background:
     radial-gradient(130% 72% at 14% -10%, color-mix(in srgb, var(--amb-a) 92%, transparent), transparent 64%),
@@ -5804,18 +5799,16 @@ html[data-theme="light"] { --danger: #d1242f; }
   #channels .chip { scroll-snap-align: start; padding-inline: var(--sp-10); }
 }
 
-/* v232 ambient restore + skeleton premium: intelligent blend
-   atmosphere both themes, never pure black/white. Base is the
-   cover palette mixed into the theme bg (not bg-deep white/
-   near-black), defaults are tinted blue-grey so first paint
-   already has atmosphere before palette extraction lands.
-   Skeleton sits ON the blend: media = ambient gradient stage,
-   lines = 8% text tint, no big white/grey blocks. */
-:root { --amb-a: #1a2637; --amb-b: #121c2a; --amb-c: #0e1622; }
-html[data-theme="light"] { --amb-a: #d7e5f6; --amb-b: #e9f0f9; --amb-c: #dde9f7; }
-@media (prefers-color-scheme: light) {
-  :root { --amb-a: #d7e5f6; --amb-b: #e9f0f9; --amb-c: #dde9f7; }
-}
+/* v422 (#120): no content-driven ambient colour. --amb-* are
+   fixed semantic ground tokens — pure black in dark, pure
+   white in light — so every gradient/shadow that referenced
+   the old palette renders flat and identical across cards,
+   channels and swipe progress. Manual theme wins over the OS:
+   no prefers-color-scheme override here (boot sets data-theme
+   from the stored system/light/dark preference). Skeleton
+   lines stay 8% text tint on the flat ground. */
+:root { --amb-a: #000000; --amb-b: #000000; --amb-c: #000000; }
+html[data-theme="light"] { --amb-a: #ffffff; --amb-b: #ffffff; --amb-c: #ffffff; }
 body {
   background:
     radial-gradient(150% 90% at 12% -18%, color-mix(in srgb, var(--amb-a) 78%, transparent), transparent 72%),
@@ -7583,8 +7576,9 @@ body.squircle-fallback .card .media:has(>.carousel>.slide-info.slide-on){clip-pa
 .card.settled .card-inner{will-change:transform}
 .carousel .slide::before,.news-media::before{filter:blur(24px) saturate(1.25) brightness(.66)}
 body{background:var(--bg-deep)}
+/* v422 (#120): flat semantic ground, no ambient gradient */
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
-  background:radial-gradient(150% 90% at 12% -18%,color-mix(in srgb,var(--amb-a) 86%,transparent),transparent 72%),radial-gradient(140% 85% at 95% 2%,color-mix(in srgb,var(--amb-b) 70%,transparent),transparent 74%),radial-gradient(160% 95% at 50% 122%,color-mix(in srgb,var(--amb-c) 58%,transparent),transparent 76%),color-mix(in srgb,var(--amb-b) 52%,var(--bg))}
+  background:var(--amb-b)}
 /* scrolling: no shadow/blur work at all on media (v236 intent,
    re-asserted after v295 frameless reset re-enabled shadows) */
 body.feed-scrolling .card .media,body.feed-scrolling .news-media{box-shadow:none!important}
@@ -8334,11 +8328,7 @@ body.sheet-open .chan-preview{display:none!important}
    are one page under the finger; the neighbour is the same page
    structure sliding in from the other side. No layer stays
    behind, no clone carries desktop nav, no loading duplicates. */
-#pageAmbient{position:fixed;inset:0;z-index:0;pointer-events:none;
-  background:radial-gradient(150% 90% at 12% -18%,color-mix(in srgb,var(--amb-a) 86%,transparent),transparent 72%),radial-gradient(140% 85% at 95% 2%,color-mix(in srgb,var(--amb-b) 70%,transparent),transparent 74%),radial-gradient(160% 95% at 50% 122%,color-mix(in srgb,var(--amb-c) 58%,transparent),transparent 76%),color-mix(in srgb,var(--amb-b) 52%,var(--bg))}
-body:not([data-view="home"]) #pageAmbient{display:none}
 body[data-view="home"]::before{opacity:0}
-#pageAmbient.pager-active{will-change:transform;backface-visibility:hidden}
 .chan-preview{z-index:1;contain:layout style paint}
 .chan-preview-committed{z-index:29}
 .apk-top-btn[hidden]{display:none!important}

@@ -3548,7 +3548,6 @@ function enrichCardMedia(card, it) {
     card.classList.remove("cover-typo");
     wireCarousel(card, it);
     if (card.classList.contains("settled")) resumeSettledVideo();
-    ambFromCard(card);
   }).catch(() => {});
 }
 function makeCard(it) {
@@ -3664,10 +3663,6 @@ function wireCarousel(card, it) {
         else if (!v.paused) v.pause();
       });
       stageAspect(media, track.children[idx]);
-      if (card.classList.contains("settled")) {
-        ambCarouselFollow(card, track);
-        ambFromCard(card);
-      }
       // preload the next slide so swiping never lands on blank
       const next = track.children[idx + 1]?.querySelector("img");
       if (next && next.loading === "lazy") next.loading = "eager";
@@ -3887,86 +3882,30 @@ function feedErrorCard(message) {
 }
 
 
-/* v111 intelligent ambient color system ---------- */
-const ambCache = new Map();       // url -> palette [[r,g,b]x3] | null
-const ambCardPalette = new Map(); // full_name -> palette (feed lerp)
-const ambInflight = new Map();    /* v190 url -> [done...] probe dedup */
-function ambTrim(map, cap) { /* v190 LRU-ish cap, oldest evicted */
-  while (map.size > cap) map.delete(map.keys().next().value);
-}
-let ambLast = null;
-const ambClamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-function ambRgbToHsl(r, g, b) {
-  r /= 255; g /= 255; b /= 255;
-  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2;
-  if (mx === mn) return [0, 0, l];
-  const d = mx - mn, s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
-  let h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  return [h * 60, s, l];
-}
-function ambHslToRgb(h, s, l) {
-  h = ((h % 360) + 360) % 360 / 360;
-  const f = (n) => {
-    const k = (n + h * 12) % 12;
-    return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1))));
-  };
-  return [f(0), f(8), f(4)];
-}
-/* tone: role 0 primary glow, 1 secondary, 2 deep base. Lightness is */
-function ambTone([r, g, b], dark, role) {
-  let [h, s, l] = ambRgbToHsl(r, g, b);
-  const neutral = s < 0.10;
-  if (neutral) { h = 222; s = 0.10; } // clean blue-gray, not dirty brown
-  if (dark) {
-    s = ambClamp(s * 0.60, neutral ? 0.06 : 0.16, [0.38, 0.32, 0.26][role]);
-    l = [0.21, 0.165, 0.125][role] + ambClamp((l - 0.5) * 0.05, -0.02, 0.02);
-  } else {
-    s = ambClamp(s * 0.50, neutral ? 0.05 : 0.14, [0.34, 0.28, 0.22][role]);
-    l = [0.895, 0.925, 0.95][role];
-  }
-  return ambHslToRgb(h, s, l);
-}
-/* v390 unified motion state machine: loading / dragging /
-   settling / ambient blending are ONE machine driven by ONE
-   signed progress (-1..1, page widths). The pager owns it while
-   a channel swipe or its commit-load is in flight; vertical
-   scroll and carousel ambient followers yield to it instead of
-   writing --amb-* from a second clock. ambFrom/ambTo are the
-   frozen endpoints captured at grab — blending never rewrites
-   them (the old lerp fed its own output back into ambLast, so
-   dragging out and back left the background tinted toward the
-   neighbour and every later frame lerped from a moving origin). */
+/* v422 (#120): content-driven ambient colour removed. The page
+   ground is the flat semantic theme surface (pure white / pure
+   black via --amb-* fixed in CSS); nothing samples cover media,
+   blends palettes or writes background colours per frame.
+   MotionState remains the one gesture/loading state machine:
+   dragging / settling / commit-loading freeze carousel advance
+   and feed resets, and finish flushes deferred loads once. */
 const MotionState = {
   phase: "idle", /* idle | dragging | settling | loading */
-  progress: 0, owner: null, ambFrom: null, ambTo: null, gen: 0,
+  progress: 0, owner: null, gen: 0,
   begin(owner) {
     this.gen++; this.owner = owner; this.phase = "dragging";
-    this.progress = 0; this.ambFrom = ambLast; this.ambTo = null;
+    this.progress = 0;
     return this.gen;
   },
-  blend(progress) {
-    this.progress = Math.max(-1, Math.min(1, progress));
-    if (this.ambFrom && this.ambTo)
-      ambLerpApply(this.ambFrom, this.ambTo, Math.abs(this.progress));
-  },
   finish(commit) {
-    /* settle-back restores the origin palette exactly; commit
-       promotes the target endpoint. Either way ambLast is an
-       endpoint, never a mid-blend. */
-    const end = commit && this.ambTo ? this.ambTo : this.ambFrom;
-    if (end) ambApply(end, true);
     this.phase = "idle"; this.owner = null; this.progress = 0;
-    this.ambFrom = null; this.ambTo = null;
     /* v391 loads deferred during the gesture run now, once. */
     window.__flushDeferredLoad?.();
   },
-  /* v391 one busy predicate for every subsystem: dragging,
-     settling and commit-loading all freeze carousel advance,
-     ambient followers and feed resets. */
   busy() { return this.phase !== "idle"; },
   /* v391 single loading-indicator owner: PTR ring, refresh
      loader, loading pill and full-screen skeleton arc used to
-     spin together (双转圈). First claim wins; others stay dark. */
+     spin together. First claim wins; others stay dark. */
   indicator: null,
   claimIndicator(name) {
     if (this.indicator && this.indicator !== name) return false;
@@ -3977,177 +3916,6 @@ const MotionState = {
   },
 };
 window.__motionState = MotionState; /* QA probe, read-only use */
-function ambApply(colors, instant, commit = true) {
-  if (!colors?.length) return;
-  if (commit) ambLast = colors;
-  const dark = document.documentElement.dataset.theme !== "light";
-  const root = document.documentElement;
-  /* v296 perf: scroll-driven lerp calls this every frame; toggling
-     .amb-instant + a rAF removal per call churned style recalc on
-     the whole tree (维护者真机滑动抽搐). The feed scroll handler now
-     holds .amb-instant for the whole gesture; instant=true here
-     only sets vars. Non-instant (settle) restores the transition. */
-  if (!instant) root.classList.remove("amb-instant");
-  [0, 1, 2].forEach((i) => {
-    const c = colors[i] || colors[0];
-    const v = `rgb(${ambTone(c, dark, i).join(",")})`;
-    if (root.style.getPropertyValue(`--amb-${"abc"[i]}`) !== v)
-      root.style.setProperty(`--amb-${"abc"[i]}`, v);
-  });
-}
-/* v114 interpolation in HSL along the shortest hue arc with */
-function ambLerpApply(c1, c2, t) {
-  if (!c1 || !c2) return;
-  const e = t * t * (3 - 2 * t);
-  const mix = (a, b) => {
-    const [h1, s1, l1] = ambRgbToHsl(a[0], a[1], a[2]);
-    const [h2, s2, l2] = ambRgbToHsl(b[0], b[1], b[2]);
-    let dh = ((h2 - h1 + 540) % 360) - 180;
-    if (s1 < 0.08) dh = 0; /* neutral endpoint: keep hue, fade saturation */
-    return ambHslToRgb(h1 + dh * e, s1 + (s2 - s1) * e, l1 + (l2 - l1) * e);
-  };
-  /* v389: a blend is not an endpoint — never commit it to
-     ambLast, or the next frame lerps from its own output. */
-  ambApply([0, 1, 2].map((i) => mix(c1[i] || c1[0], c2[i] || c2[0])), true, false);
-}
-function ambSample(src) {
-  const sw = src.videoWidth || src.naturalWidth || src.width;
-  const sh = src.videoHeight || src.naturalHeight || src.height;
-  if (!sw || !sh) return null;
-  const N = 32, cv = document.createElement("canvas"); /* v296 perf: 48->32, palette identical, getImageData 2.25x cheaper */
-  cv.width = cv.height = N;
-  const ctx = cv.getContext("2d", { willReadFrequently: true });
-  const side = Math.min(sw, sh);
-  ctx.drawImage(src, (sw - side) / 2, (sh - side) / 2, side, side, 0, 0, N, N);
-  const d = ctx.getImageData(0, 0, N, N).data;
-  const hues = new Map(); let neutral = { r: 0, g: 0, b: 0, w: 0 }, totalW = 0, chromaW = 0;
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const i = (y * N + x) * 4, r = d[i], g = d[i + 1], b = d[i + 2];
-    if (d[i + 3] < 200) continue;
-    const [h, s, l] = ambRgbToHsl(r, g, b);
-    const center = 1 - 0.45 * Math.hypot(x / N - 0.5, y / N - 0.5) * 2;
-    const lightPen = l > 0.93 ? 0.10 : l < 0.05 ? 0.18 : 1 - Math.abs(l - 0.5) * 0.55;
-    const w = center * lightPen * (0.22 + Math.pow(s, 1.4) * 2.6);
-    totalW += w;
-    if (s < 0.12) { neutral.r += r * w; neutral.g += g * w; neutral.b += b * w; neutral.w += w; continue; }
-    chromaW += w;
-    const key = Math.floor(h / 12);
-    const cur = hues.get(key) || { r: 0, g: 0, b: 0, w: 0, h: 0 };
-    cur.r += r * w; cur.g += g * w; cur.b += b * w; cur.w += w; cur.h += h * w;
-    hues.set(key, cur);
-  }
-  if (!totalW) return null;
-  const avg = (c) => [c.r / c.w, c.g / c.w, c.b / c.w];
-  /* neutral image (white OG, grayscale shot): clean neutral palette, */
-  if (chromaW / totalW < 0.16 || !hues.size) {
-    const base = neutral.w ? avg(neutral) : [120, 130, 145];
-    const [h, s] = ambRgbToHsl(...base);
-    return [base,
-      ambHslToRgb(h + 24, Math.max(s, 0.14), 0.5),
-      ambHslToRgb(h - 18, Math.max(s, 0.10), 0.42)];
-  }
-  const ranked = [...hues.values()].sort((a, b) => b.w - a.w)
-    .map((c) => ({ rgb: avg(c), h: c.h / c.w, w: c.w }));
-  const picks = [];
-  for (const c of ranked) {
-    if (picks.every((p) => {
-      const dh = Math.abs(p.h - c.h) % 360;
-      return Math.min(dh, 360 - dh) >= 30;
-    })) picks.push(c);
-    if (picks.length === 3) break;
-  }
-  const [ph, ps] = ambRgbToHsl(...picks[0].rgb);
-  while (picks.length < 3) {
-    const shift = picks.length === 1 ? 32 : -28;
-    picks.push({ rgb: ambHslToRgb(ph + shift, ps * 0.85, 0.48), h: ph + shift });
-  }
-  return picks.map((p) => p.rgb);
-}
-function ambSlideUrl(slide) {
-  const vid = slide?.querySelector("video"), img = slide?.querySelector("img");
-  return vid?.currentSrc || vid?.src || img?.currentSrc || img?.src || "";
-}
-const ambNegAt = new Map(); /* v198 short negative cache */
-function ambEnsure(url, vid, done) {
-  url = safeMedia(url);
-  if (!url) return;
-  if (ambCache.has(url)) { const c = ambCache.get(url); if (c) done(c); return; }
-  if (Date.now() - (ambNegAt.get(url) || 0) < 60000) return;
-  /* v198 keep only latest waiter: carousel rAF pushed noop waiters
-     unbounded on a hung probe; probe has a timeout now. */
-  if (ambInflight.has(url)) { ambInflight.set(url, done); return; }
-  ambInflight.set(url, done);
-  let settled = false;
-  const finish = (colors) => {
-    if (settled) return; settled = true;
-    const waiter = ambInflight.get(url); ambInflight.delete(url);
-    if (colors) { ambCache.set(url, colors); ambTrim(ambCache, 240); ambNegAt.delete(url); }
-    else { ambNegAt.set(url, Date.now()); ambTrim(ambNegAt, 240); }
-    if (colors && waiter) { try { waiter(colors); } catch {} }
-  };
-  if (vid && vid.readyState >= 2) {
-    try { finish(ambSample(vid)); return; } catch { /* tainted */ }
-  }
-  const probe = new Image();
-  probe.crossOrigin = "anonymous";
-  const timer = setTimeout(() => { probe.src = ""; finish(null); }, 4000);
-  /* v296 perf: decode+getImageData sampled synchronously on the
-     settle frame (profiled top cost). Sample at idle; the 720ms
-     ambient transition covers the one-beat delay. */
-  probe.onload = () => { clearTimeout(timer);
-    const idle = window.requestIdleCallback || ((f) => setTimeout(f, 60));
-    idle(() => { try { finish(ambSample(probe)); } catch { finish(null); } },
-      { timeout: 500 }); };
-  probe.onerror = () => { clearTimeout(timer); finish(null); };
-  probe.src = url;
-}
-function ambFromCard(card, prefetchOnly) {
-  const track = card.querySelector(".carousel");
-  let slide = null, url = "", vid = null;
-  if (track) {
-    const idx = Math.min(track.children.length - 1,
-      Math.max(0, Math.round(track.scrollLeft / Math.max(1, track.clientWidth))));
-    slide = track.children[idx];
-    vid = slide?.querySelector("video");
-    url = ambSlideUrl(slide);
-  } else {
-    const img = card.querySelector(".news-img");
-    url = img?.currentSrc || img?.src || "";
-  }
-  if (!url) return;
-  ambEnsure(url, vid, (colors) => {
-    if (card.dataset.full) { ambCardPalette.set(card.dataset.full, colors); ambTrim(ambCardPalette, 160); } /* v190 */
-    /* v390 palette landing mid-swipe joins at the current
-       progress — same frame value, no catch-up jump */
-    if (MotionState.phase !== "idle" && card.closest?.(".chan-preview")) {
-      MotionState.ambTo = colors;
-      MotionState.blend(MotionState.progress);
-    } else if (!prefetchOnly && card.classList.contains("settled")
-        && !MotionState.busy()) ambApply(colors); /* v391 loading too: pager is sole ambient writer */
-  });
-}
-/* carousel follow: palette interpolates with scroll fraction */
-function ambCarouselFollow(card, track) {
-  if (MotionState.phase !== "idle") return; /* v390 pager owns --amb-* */
-  const _pos = track.scrollLeft / Math.max(1, track.clientWidth);
-  for (const j of [Math.floor(_pos) + 1, Math.floor(_pos) + 2]) {
-    const u = ambSlideUrl(track.children[j]);
-    if (u && !ambCache.has(u)) ambEnsure(u, null, () => {});
-  }
-  const pos = track.scrollLeft / Math.max(1, track.clientWidth);
-  const i = Math.floor(pos), frac = pos - i;
-  const c1 = ambCache.get(ambSlideUrl(track.children[i]));
-  const c2 = ambCache.get(ambSlideUrl(track.children[i + 1]));
-  if (c1 && c2 && frac > 0.01) ambLerpApply(c1, c2, frac);
-  else if (c1) ambApply(c1, frac > 0.01);
-}
-new MutationObserver(() => {
-  /* v390 mid-gesture theme flip: re-blend at the same progress
-     instead of snapping to the origin endpoint */
-  if (MotionState.phase !== "idle") MotionState.blend(MotionState.progress);
-  else if (ambLast) ambApply(ambLast);
-})
-  .observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
 /* v137+v183 feed virtualization: keep a window of cards in DOM.
    The spacer height is calc(N * 100svh) — card height IS 100svh,
@@ -4238,7 +4006,6 @@ function removeFeedCardsWhere(pred) {
     else pendingFeedAnchor = anchor.dataset.full; /* hidden: offsetTop is 0 */
     syncCardInert();
     renderDetailRail(itemByFull.get(anchor.dataset.full));
-    ambFromCard(anchor);
     const rest = [...feedEl.querySelectorAll(".card[data-full]")];
     if (feedMode === "home" && hasMore &&
         rest.length - rest.indexOf(anchor) <= RC.PREFETCH_AHEAD)
@@ -4432,16 +4199,8 @@ const observer = new IntersectionObserver((entries) => {
     const nextIt = cards[idx + 1] ? itemByFull.get(cards[idx + 1].dataset.full) : null;
     if (nextIt) enrichCardMedia(cards[idx + 1], nextIt);
     kickCarousel(60); /* v184 new settled card: dwell starts now */
-    ambFromCard(card);
     /* v207 settle heavy work (rail rebuild/counts) deferred past
        the snap frame; stale settle never paints */
-    /* v118c prefetch neighbour palettes so swipe interpolation */
-    /* v296 perf: neighbour palette probes (image decode +
-       getImageData) off the settle frame — idle only, swipe
-       lerp still has the settled palette immediately. */
-    const ambIdle = window.requestIdleCallback || ((f) => setTimeout(f, 120));
-    ambIdle(() => { for (const near of [cards[idx - 1], cards[idx + 1], cards[idx + 2]])
-      if (near) ambFromCard(near, true); }, { timeout: 600 });
     refreshCommentCounts();
     renderDetailRail(itemByFull.get(full));
     /* v198 preload only next card's first image; settled first
@@ -4504,12 +4263,10 @@ const observer = new IntersectionObserver((entries) => {
     maybeRestorePruned(); /* v183 back-scroll restores pruned cards */
     if (!document.body.classList.contains("feed-scrolling")) {
       document.body.classList.add("feed-scrolling");
-      document.documentElement.classList.add("amb-instant");
     }
     clearTimeout(scrollEndT);
     scrollEndT = setTimeout(() => {
       document.body.classList.remove("feed-scrolling");
-      document.documentElement.classList.remove("amb-instant");
       /* v394 stopped: deferred loads/prefetch may run now */
       window.__flushDeferredLoad?.();
     }, 140);
@@ -4532,17 +4289,6 @@ const observer = new IntersectionObserver((entries) => {
             inner.style.transform = s === 1 ? "" : `scale(${s})`; /* v180 */
           }
         }
-      }
-      if (reducedMotion) return;
-      const i0 = Math.floor(pos), frac = pos - i0;
-      const p1 = ambCardPalette.get(cards[Math.max(0,i0)]?.dataset?.full);
-      const p2 = ambCardPalette.get(cards[i0 + 1]?.dataset?.full);
-      /* ambient lerp quantized to 5% steps: root custom-property
-         writes repaint the fixed gradient; 20 steps per swipe is
-         visually smooth, per-frame writes were the抽搐. */
-      if (MotionState.phase === "idle" && p1 && p2 && frac > 0.01 && frac < 0.99 &&
-          Math.abs(frac - (wireFeedDepth._lf ?? -1)) > 0.05) {
-        wireFeedDepth._lf = frac; ambLerpApply(p1, p2, frac);
       }
     });
   }, { passive: true });
@@ -4567,13 +4313,13 @@ const observer = new IntersectionObserver((entries) => {
     if (prog < 1) armed = false;
     if (!refreshing)
       spin.style.transform = `rotate(${(px / 110) * 360}deg)`;
-    /* v313 whole page follows the pull (audit P1): ambient,
+    /* v313 whole page follows the pull (audit P1):
        feed and topbar move as one page, indicator rides in the
        revealed strip. Reduced motion: indicator only. */
     if (!reducedMotion && px > 0) {
       ptrPageMoved = true;
       const tr = `translate3d(0,${Math.round(px * 0.55)}px,0)`;
-      for (const el of [$("#pageAmbient"), feedEl, $("#topbar")])
+      for (const el of [feedEl, $("#topbar")])
         if (el) { el.style.transition = "none"; el.style.transform = tr; }
     }
   };
@@ -4584,7 +4330,7 @@ const observer = new IntersectionObserver((entries) => {
        pager transform mid-swipe (page clipped but not moved) */
     if (!ptrPageMoved) return;
     ptrPageMoved = false;
-    for (const el of [$("#pageAmbient"), feedEl, $("#topbar")])
+    for (const el of [feedEl, $("#topbar")])
       if (el) { el.style.transition = "transform 320ms var(--ease-smooth)";
         el.style.transform = "";
         setTimeout(() => { el.style.transition = ""; }, 340); }
@@ -6264,7 +6010,6 @@ function tryRestoreChannel(chan, opts = {}) {
   settledSince = Date.now();
   feedEl.scrollTop = anchorCard ? anchorCard.offsetTop : 0;
   syncCardInert();
-  if (anchorCard) ambFromCard(anchorCard);
   renderDetailRail(handed[anchorIdx]);
   st.loading = false; st.error = null; st.updatedAt = Date.now();
   /* Silent arrivals join at a safe distance, never before the
@@ -9122,8 +8867,7 @@ function selectFeedChannel(nav, chip, fromSwipe) {
       settleAnim = 0, settleVel = 0, geo = null, samples = [],
       committing = false, commitGen = 0, settling = false, settleSince = 0,
       begun = false, mediaOrigin = false, /* v391 gesture partition */
-      pendingCommit = null, /* v398 #94 decided switch, animation pending */
-      lastAmb = "";
+      pendingCommit = null; /* v398 #94 decided switch, animation pending */
   const W = () => innerWidth;
   const neighbour = (dir) => {
     const vis = visibleChannels(), idx = vis.indexOf(channel);
@@ -9172,10 +8916,6 @@ function selectFeedChannel(nav, chip, fromSwipe) {
       card.innerHTML = item.kind === "news"
         ? newsCardHTML(item) : cardHTML(item);
       feed.appendChild(card);
-      /* v390 prefetch the neighbour palette at build (idle), so
-         the ambient blend has its target endpoint before the
-         first drag frame instead of jumping after commit */
-      if (!ambCardPalette.has(item.full_name)) ambFromCard(card, true);
     } else {
       feed.innerHTML = `<section class="card skeleton load-b-card">`
         + `<div class="load-b load-b-inline">`
@@ -9251,24 +8991,19 @@ function selectFeedChannel(nav, chip, fromSwipe) {
   const paint = (off) => {
     offset = off;
     /* v390 one progress drives page, preview, underline, label
-       emphasis, strip scroll and ambient blend — same value,
-       same frame, no second clock to drift against */
+       emphasis and strip scroll — same value, same frame, no
+       second clock to drift against (#120: no ambient blend) */
     const progress = Math.max(-1, Math.min(1, off / W()));
     /* v391 whole sheet moves as one: feed-only transform left
        the topbar behind while the preview topbar slid in —
        two misaligned topbars (滑动错位/重影). */
     const sheet = `translate3d(${off}px,0,0)`;
     feedEl.style.transform = sheet;
-    const tb = $("#topbar"), amb = $("#pageAmbient");
+    const tb = $("#topbar");
     if (tb) tb.style.transform = sheet;
-    if (amb) amb.style.transform = sheet;
     const dir = off < 0 ? 1 : -1;
     if (Math.abs(off) <= 2) {
-      /* F2: blend back to the frozen origin before dropping the
-         preview clears ambTo, else the background stays tinted
-         toward the neighbour at progress 0. */
-      if (MotionState.ambTo) MotionState.blend(progress);
-      dropPreview(); lastAmb = "";
+      dropPreview();
     }
     const pv = Math.abs(off) > 2 ? ensurePreview(dir) : null;
     if (pv) pv.style.transform =
@@ -9287,18 +9022,6 @@ function selectFeedChannel(nav, chip, fromSwipe) {
         if (Math.abs(nxt.scroll - geo.scrollFrom) > 0.5)
           geo.nav.scrollLeft =
             geo.scrollFrom + (nxt.scroll - geo.scrollFrom) * k;
-        /* ambient blend from the frozen endpoints, quantised to
-           2% steps so --amb-* writes don't repaint the gradient
-           on every coalesced move; direction flips re-target
-           ambTo and pass through progress 0, so the blend is
-           continuous instead of snapping between neighbours */
-        const ambKey = dir + ":" + Math.round(k * 50);
-        if (ambKey !== lastAmb) {
-          lastAmb = ambKey;
-          MotionState.ambTo = previewItem
-            ? ambCardPalette.get(previewItem.full_name) || null : null;
-          MotionState.blend(progress);
-        }
       } else {
         geo.cur.el.style.opacity = "";
       }
@@ -9337,19 +9060,18 @@ function selectFeedChannel(nav, chip, fromSwipe) {
        fire deferred on a later unrelated touch. */
     if (!keepPreview) pendingCommit = null;
     settleAnim++; settleVel = 0; settling = false; begun = false;
-    /* v390 cancel/settle-back: ambient returns to the frozen
-       origin endpoint exactly. Commit (keepPreview) keeps the
-       machine in loading until the real first card renders. */
+    /* Cancel/settle-back ends the machine; commit (keepPreview)
+       keeps it in loading until the real first card renders. */
     if (!keepPreview && MotionState.owner === "channel")
       MotionState.finish(false);
     if (!keepPreview) dropPreview();
     document.body.classList.remove("pager-active");
     feedEl.classList.remove("pager-active");
     feedEl.style.transform = ""; feedEl.style.transition = "";
-    for (const el of [$("#topbar"), $("#pageAmbient")])
+    for (const el of [$("#topbar")])
       if (el) { el.style.transform = ""; el.style.transition = "";
         el.classList.remove("pager-active"); }
-    offset = 0; lastAmb = "";
+    offset = 0;
     const nav = $("#channels");
     if (nav) {
       nav.querySelectorAll(".chip").forEach((c) => c.style.opacity = "");
@@ -9490,7 +9212,7 @@ function selectFeedChannel(nav, chip, fromSwipe) {
          phase=loading (drop() exits on gen mismatch, a tap or
          vertical scroll never begins, watchdog needs offset).
          The channel already committed, so finish as commit:
-         target palette stands, carousel/ambient/deferred loads
+         carousel/deferred loads
          resume; a following horizontal lock re-begins cleanly. */
       if (MotionState.owner === "channel" &&
           MotionState.phase === "loading") MotionState.finish(true); }
@@ -9512,7 +9234,6 @@ function selectFeedChannel(nav, chip, fromSwipe) {
       document.body.classList.add("pager-active");
       feedEl.classList.add("pager-active");
       $("#topbar")?.classList.add("pager-active");
-      $("#pageAmbient")?.classList.add("pager-active");
       feedEl.style.transition = "none";
     }
   }, { passive: true });
@@ -9528,7 +9249,7 @@ function selectFeedChannel(nav, chip, fromSwipe) {
     if (!horizontal) {
       /* v391 partition: carousel claimed this touch first
          (its handler runs before document) — channel yields
-         silently, no cleanup, no ambient restore, no load flush */
+         silently, no cleanup, no load flush */
       if (GestureArbiter.owner && GestureArbiter.owner !== "ptr" &&
           GestureArbiter.owner !== "channel") { tracking = false; return; }
       const lock = GestureArbiter.lock(mx, my);
@@ -10039,9 +9760,9 @@ function setNavLabels() { backPill.innerHTML = ICONS.back + `<span>${T.backToPro
     const nowB = performance.now(); if (nowB > drag.lt) dragVel = (e.clientX - drag.lx) / (nowB - drag.lt); drag.lx = e.clientX; drag.lt = nowB;
     drag.dx = Math.max(0, e.clientX - drag.x0);
     if (drag.el && drag.dx > 4) {
-      /* v313 whole page follows (audit P1): view, topbar and
-         ambient move as one page, same model as channel pager */
-      for (const el of [drag.el, $("#topbar"), $("#pageAmbient")]) {
+      /* v313 whole page follows (audit P1): view and topbar
+         move as one page, same model as channel pager */
+      for (const el of [drag.el, $("#topbar")]) {
         if (!el) continue;
         el.style.transition = "none";
         el.style.transform = `translate3d(${drag.dx}px,0,0)`;
@@ -10054,7 +9775,7 @@ function setNavLabels() { backPill.innerHTML = ICONS.back + `<span>${T.backToPro
     const { dx, el } = drag; drag = null;
     if (!el) return;
     const commit = dx > 90 || (dx > 32 && dragVel > 0.45);
-    const els = [el, $("#topbar"), $("#pageAmbient")].filter(Boolean);
+    const els = [el, $("#topbar")].filter(Boolean);
     for (const x of els) {
       x.style.transition = "transform 300ms var(--ease-smooth), opacity 300ms var(--ease-smooth)";
       x.style.transform = commit ? "translate3d(100vw,0,0)" : "";
