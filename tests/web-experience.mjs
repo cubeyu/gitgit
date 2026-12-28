@@ -80,6 +80,7 @@ chip.dataset.channel="ai";
 nav.querySelector=q=>q.includes('"ai"')?chip:null;
 nav.querySelectorAll=()=>[chip];
 feed.querySelector=()=>element();
+feed.contains=target=>target.inFeed;
 const context={
   document:{body,addEventListener:(k,fn)=>handlers[k]=fn,createElement:element},
   window:{},performance:{now:()=>100},innerWidth:390,feedEl:feed,
@@ -90,7 +91,7 @@ const context={
   reducedMotion:true,channel:"recommend",feedPool:null,topicGen:0,esc:x=>x,T:{},
   MotionState:{begin(){this.owner="channel"},finish(){this.owner=null},blend(){}},
   snapshotChannel(){},hideRefreshNotice(){},bumpAuthIntent(){},showView(){},pushRoute(){},
-  moveChipIndicator(){},chanHint(){},isDesktop:()=>false,
+  moveChipIndicator(){},fitChannels(){},isDesktop:()=>false,
   loadFeed(reset,opts){assert.ok(reset && opts.restore && opts.refreshReceipt==="newOnly")}
 };
 runInNewContext(part("const GestureArbiter =", "const sheetEl =")+
@@ -100,14 +101,14 @@ const swipe=(zone,cancel=false)=>{
   // (2+ multi-slide carousel, 1 single image, 0 news cover).
   const media=typeof zone==="number"
     ? {querySelectorAll:()=>Array.from({length:zone})} : null;
-  const target={closest:q=>q==="#channels" ? zone==="#channels"
+  const target={inFeed:typeof zone==="number",closest:q=>q==="#channels" ? zone==="#channels"
     : q===".media" ? media : null};
   for(const [type,x] of [["pointerdown",320],["pointermove",297],["pointermove",80],
       [cancel?"pointercancel":"pointerup",80]])
     handlers[type]({pointerType:"touch",pointerId:1,clientX:x,clientY:200,target,
       timeStamp:350-x,getCoalescedEvents:()=>[],preventDefault(){}});
 };
-swipe(2); swipe("#channels",true);
+swipe(2); swipe("#channels",true); swipe("outside-feed");
 assert.deepEqual(switches,[],"multi-slide media must not switch channel");
 swipe("#channels");
 assert.deepEqual(switches,["ai"]);

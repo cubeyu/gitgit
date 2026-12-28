@@ -41,3 +41,13 @@ jobs:
         run: |
           npm install --ignore-scripts --no-audit --no-fund --prefix "$RUNNER_TEMP/touch" playwright-core@1.56.1
           NODE_PATH="$RUNNER_TEMP/touch/node_modules" node tests/web-touch.mjs
+
+      - name: Keep browser screenshots for visual review
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: web-visual-review
+          path: artifacts/*.png
+          if-no-files-found: warn
+          retention-days: 3
+
