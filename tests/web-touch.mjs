@@ -123,7 +123,7 @@ try {
           if(width===390){
             await page.evaluate(()=>renderDetail({name:"AutoGPT",owner:"Significant-Gravitas",
               full_name:"Significant-Gravitas/AutoGPT",description:"A toolkit for building agents.",
-              stars:189000,forks:46000,language:"Python",topics:[],media:[],avatar:""}));
+              stars:189000,forks:46000,language:"Python",topics:[],media:[],avatar:""},false,true));
             let previous;
             for(const on of [false,true]){
               await page.evaluate(on=>{
@@ -145,7 +145,8 @@ try {
               if(previous) assert.deepEqual([geometry.x,geometry.width],[previous.x,previous.width]);
               previous=geometry;
             }
-            await page.evaluate(()=>closeSheet());
+            await page.locator("#sheetClose").click();
+            await page.locator("#sheetBackdrop").waitFor({state:"hidden"});
             await page.locator("#searchBtn").click();
             await page.locator("#searchInput").waitFor();
             await capture("search");
