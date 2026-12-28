@@ -26,6 +26,11 @@ try {
         page.setDefaultTimeout(8000);
         await page.goto(origin+"/",{waitUntil:"domcontentloaded"});
         await page.waitForFunction(()=>window.__gitgitBooted && document.querySelector("#feed .card[data-full]"));
+        const capture=async name=>{
+          await page.evaluate(()=>document.fonts.ready.then(()=>true));
+          await page.waitForTimeout(600);
+          await page.screenshot({path:`artifacts/${name}-${width}-${colorScheme}-${locale}.png`});
+        };
         const active=()=>page.locator("#channels .chip.active").getAttribute("data-channel");
         if(width<1024) {
           const cdp=await ctx.newCDPSession(page);
@@ -59,9 +64,7 @@ try {
         assert.equal(await page.locator("#toast").isVisible(),false);
         const box=await receipt.boundingBox();
         assert.ok(box.x>=0 && box.x+box.width<=width,"receipt overflow");
-        await page.evaluate(()=>document.fonts.ready.then(()=>true));
-        await page.waitForTimeout(600);
-        await page.screenshot({path:`artifacts/web-${width}-${colorScheme}-${locale}.png`});
+        await capture("web");
         if(width<1024){
           const clipped=await page.evaluate(()=>{
             const nav=document.querySelector("#channels");
@@ -112,15 +115,43 @@ try {
           const retry=page.locator("#detailReadme [data-readme-retry]");
           await retry.waitFor();
           assert.equal(await page.locator("#sheetBody .gallery").first().evaluate(el=>el.offsetHeight),0);
-          await page.evaluate(()=>document.fonts.ready.then(()=>true));
-          await page.waitForTimeout(600);
-          await page.screenshot({path:`artifacts/detail-error-${width}-${colorScheme}-${locale}.png`});
+          await capture("detail-error");
           readmeAvailable=true;
           await retry.click();
           await page.locator('#detailReadme[data-readme-loaded="sample/beta"] .readme-expand').waitFor();
-          await page.evaluate(()=>document.fonts.ready.then(()=>true));
-          await page.waitForTimeout(600);
-          await page.screenshot({path:`artifacts/detail-ready-${width}-${colorScheme}-${locale}.png`});
+          await capture("detail-ready");
+          if(width===390){
+            await page.evaluate(()=>renderDetail({name:"AutoGPT",owner:"Significant-Gravitas",
+              full_name:"Significant-Gravitas/AutoGPT",description:"A toolkit for building agents.",
+              stars:189000,forks:46000,language:"Python",topics:[],media:[],avatar:""}));
+            let previous;
+            for(const on of [false,true]){
+              await page.evaluate(on=>{
+                const owner="Significant-Gravitas";
+                followingSet[on?"add":"delete"](owner.toLowerCase());
+                refreshFollowBtns(owner);
+              },on);
+              await capture(on?"following":"follow");
+              const geometry=await page.locator("#sheet .follow-pill").evaluate(btn=>{
+                const rect=btn.getBoundingClientRect(),range=document.createRange();
+                range.selectNodeContents(btn);
+                const label=range.getBoundingClientRect();
+                return {x:rect.x,width:rect.width,on:btn.classList.contains("on"),
+                  gap:rect.left-document.querySelector("#sheet .meta-author").getBoundingClientRect().right,
+                  delta:Math.abs(label.x+label.width/2-rect.x-rect.width/2)};
+              });
+              assert.equal(geometry.on,on);
+              assert.ok(geometry.delta<=1 && geometry.gap>=-1,JSON.stringify(geometry));
+              if(previous) assert.deepEqual([geometry.x,geometry.width],[previous.x,previous.width]);
+              previous=geometry;
+            }
+            await page.evaluate(()=>closeSheet());
+            await page.locator("#searchBtn").click();
+            await page.locator("#searchInput").waitFor();
+            await capture("search");
+            assert.equal(await page.locator("#search .page-shell-head button").count(),1);
+            assert.equal(await page.locator("#search .page-spacer").isVisible(),false);
+          }
         }
         console.log("Web touch/layout PASS",width,colorScheme,locale);
       } finally {await ctx.close();}
