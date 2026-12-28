@@ -3,7 +3,7 @@
    nothing is written to KV, so callback verification cannot lose a race
    against KV eventual consistency. */
 import {
-  json, REDIRECT_URI, OAUTH_SCOPE,
+  json, REDIRECT_URI, OAUTH_SCOPE, LISTS_SCOPE,
   randomToken, pkceChallenge, secretConfig,
   chargeIp, rateLimitedResponse, readOauthSlots, sealOauthSlots,
 } from "../../_lib/session.js";
@@ -24,15 +24,19 @@ export async function onRequestGet({ request, env }) {
   const slots = await readOauthSlots(env, request).catch(() => ({}));
   /* v228 15min state: CN authorize page can crawl; 10min expired
      mid-consent and callback failed as state/token confusion */
-  slots[state] = { verifier, exp: Math.floor(Date.now() / 1000) + 900 };
+  /* v416 incremental consent: ?lists=1 is the ONLY path that asks
+     for the broad `user` scope (star-list writes), and the intent
+     is sealed into this state slot so the callback can tell a
+     lists grant from a plain-login grant carrying excess `user`. */
+  const listsIntent =
+    new URL(request.url).searchParams.get("lists") === "1";
+  slots[state] = { verifier, exp: Math.floor(Date.now() / 1000) + 900,
+    ...(listsIntent ? { intent: "lists" } : {}) };
   const cookie = await sealOauthSlots(env, slots);
   const params = new URLSearchParams({
     client_id: env.GITHUB_CLIENT_ID,
     redirect_uri: REDIRECT_URI,
-    /* v402 incremental consent: ?lists=1 adds `user` for star-list
-       writes only; plain login keeps the minimal 10 scopes. */
-    scope: new URL(request.url).searchParams.get("lists") === "1"
-      ? `${OAUTH_SCOPE} user` : OAUTH_SCOPE,
+    scope: listsIntent ? `${OAUTH_SCOPE} ${LISTS_SCOPE}` : OAUTH_SCOPE,
     state,
     code_challenge: challenge,
     code_challenge_method: "S256",

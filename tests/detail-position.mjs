@@ -1,0 +1,27 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+const source=fs.readFileSync("site/app.js","utf8");
+const pending=[];
+const body={scrollTop:740,querySelector:()=>({dataset:{sheetDetail:"owner/A"}})};
+const ctx={sheetBodyEl:body,sheetScrollGen:0,sheetOpen:true,requestAnimationFrame:f=>pending.push(f)};
+vm.runInNewContext(source.slice(source.indexOf("function resetVisibleSheet("),source.indexOf("function openSheet(html,")),ctx);
+assert.equal(ctx.sameProjectScroll(body,"owner/B",true),false);
+assert.equal(ctx.sameProjectScroll(body,"owner/A",true),true);
+assert.equal(ctx.sameProjectScroll(body,"owner/A",false),false);
+ctx.resetVisibleSheet();
+assert.equal(body.scrollTop,0);
+body.scrollTop=540; // delayed position restoration after first layout
+pending.shift()();
+assert.equal(body.scrollTop,0);
+ctx.resetVisibleSheet();
+ctx.sheetScrollGen++;
+body.scrollTop=394;
+pending.shift()();
+assert.equal(body.scrollTop,394);
+ctx.resetVisibleSheet();
+ctx.sheetOpen=false;
+body.scrollTop=220;
+pending.shift()();
+assert.equal(body.scrollTop,220);
+console.log("Detail position and stale frame checks PASS");

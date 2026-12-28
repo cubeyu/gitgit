@@ -4,10 +4,15 @@
 
 ## 网页版 / Web
 
-### v402 · 2026-12-27
+### v416 · 2026-12-28
 
-一、详情页作者行对齐，星标列表同步 GitHub：点 Star 后选列表或新建，删单独按钮。
-二、Detail author row aligned; star lists sync with GitHub after starring, separate button removed.
+一、详情页作者行对齐，星标列表同步 GitHub：点 Star 后选列表或新建私有列表，删单独按钮；列表授权只在打开列表时增量申请，新列表默认私有。
+二、Detail author row aligned; star lists sync with GitHub after starring, new lists private by default, separate button removed; list access is incremental only.
+
+### v407 · 2026-12-28
+
+一、进群码换成永久码：QQ先遣队（799845369）、QQ用户群（1087351306）、抖音用户群群（496763808485）、抖音用户群（793669913088），站内群码区与下载页四码齐全、群号标清，删掉全部过期提示与到期变灰逻辑。
+二、Community codes are now permanent: QQ vanguard (799845369), QQ user group (1087351306), Douyin user-group group (496763808485) and Douyin user group (793669913088), all four on the in-app community block and the download page with group numbers labelled, and every expiry note and dim-after-date rule removed.
 
 ### v394 · 2026-12-27
 

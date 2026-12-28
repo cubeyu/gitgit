@@ -116,7 +116,8 @@ FILES = [
     "README.md", "README.zh-CN.md", "LICENSE", ".gitignore",
     "ALGORITHM.md", "ALGORITHM.zh-CN.md", "site/index.html", "site/styles.css",
     "site/app.js", "site/robots.txt", "site/favicon.svg", "site/manifest.webmanifest",
-    "site/sw.js", "site/qr.js", "site/qr-douyin-group.jpg", "site/qr-wechat-group.jpg", "site/qr-wechat-pay.jpg",
+    "site/sw.js", "site/qr.js", "site/qr-qq-vanguard-group.jpg", "site/qr-qq-user-group.jpg",
+    "site/qr-douyin-user-group-group-496763808485.jpg", "site/qr-douyin-user-group-793669913088.jpg", "site/qr-wechat-pay.jpg",
     "site/qr-wechat-friend.jpg", "site/icon-192.png", "site/icon-512.png", "site/logo.png",
     "site/og.png", "site/icon-180.png", "site/icon-maskable-512.png", "site/favicon.ico",
     "site/apple-touch-icon.png", "site/apple-touch-icon-precomposed.png", "ICON.md", 
@@ -179,6 +180,7 @@ FILES = [
 FILES = list(dict.fromkeys(FILES))
 # v181 tombstones: paths deleted locally must leave the repo too
 DELETED = list(dict.fromkeys([
+    "site/qr-douyin-group.jpg", "site/qr-wechat-group.jpg", "site/qr-wechat-user-group.jpg",
     ".github/workflows/desktop.yml",
     "tests/github-v289.mjs", "tests/github-v287.mjs", "tests/github-v286.mjs",
     "site/download/gitgit-1.0.0.apk", "site/download/gitgit-1.0.1.apk", "site/download/gitgit-1.0.2.apk", "site/download/gitgit-1.0.3.apk", "site/download/gitgit-1.0.4.apk", "site/download/gitgit-1.0.5.apk", "site/download/gitgit-1.0.6.apk", "site/download/gitgit-1.0.7.apk", "site/download/gitgit-1.0.8.apk", "site/download/gitgit-1.0.9.apk", "site/download/gitgit-1.0.10.apk", "site/download/gitgit-1.0.11.apk", "site/download/gitgit-1.0.12.apk", "site/download/gitgit-1.0.13.apk", "site/download/gitgit-1.0.14.apk", "site/download/gitgit-1.0.15.apk", "site/download/gitgit-1.0.16.apk", "site/download/gitgit-1.0.17.apk", "site/download/gitgit-1.0.18.apk", "site/download/gitgit-1.0.19.apk", "site/download/gitgit-1.0.20.apk", "site/download/gitgit-1.0.21.apk", "site/download/gitgit-1.0.22.apk", "site/download/gitgit-1.0.23.apk", "site/download/gitgit-1.0.24.apk", "site/download/gitgit-1.0.25.apk", "site/download/gitgit-1.0.26.apk", "site/download/gitgit-1.0.27.apk", "site/download/gitgit-1.0.28.apk", "site/download/gitgit-1.0.29.apk", "site/download/gitgit-1.0.30.apk", "site/download/gitgit-1.0.31.apk", "site/download/gitgit-1.0.32.apk", "site/download/gitgit-1.0.33.apk", "site/download/gitgit-1.0.34.apk", "site/download/gitgit-1.0.35.apk", "site/download/gitgit-1.0.36.apk", "site/download/gitgit-1.0.37.apk", "site/download/gitgit-1.0.38.apk", "site/download/gitgit-1.0.39.apk", "site/download/gitgit-1.0.40.apk", "site/download/gitgit-1.0.41.apk", "site/download/gitgit-1.0.42.apk", "site/download/gitgit-1.0.43.apk", "site/download/gitgit-1.0.44.apk", "site/download/gitgit-1.0.45.apk", "site/download/gitgit-1.0.46.apk", "site/download/gitgit-1.0.47.apk", "site/download/gitgit-1.0.48.apk", "site/download/gitgit-1.0.49.apk", "site/download/gitgit-1.0.50.apk", "site/download/gitgit-1.0.51.apk", "site/download/gitgit-1.0.52.apk", "site/download/gitgit-1.0.54.apk", "site/download/gitgit-1.0.55.apk", "site/download/gitgit-1.0.56.apk", "site/download/gitgit-1.0.57.apk", "site/download/gitgit-1.0.58.apk", "site/download/gitgit-1.0.59.apk", "site/download/gitgit-1.0.60.apk", "site/download/gitgit-1.0.53.apk",
@@ -432,6 +434,23 @@ remote_sha = fetch_tree_sha_map(parent_commit["tree"]["sha"], "remote")
 # privacy gate: personal or decision-private terms never ship
 # Terms are stored as hashes so the gate itself carries no
 # personal names or private account identifiers.
+def _privacy_hit(_txt, _hashes_by_len):
+    # Length keys come from a JSON-shaped dict, so they are strings;
+    # convert safely and fail closed on anything not a positive int.
+    for _len_key, _hashes in _hashes_by_len.items():
+        try:
+            _len = int(_len_key)
+        except (TypeError, ValueError):
+            raise ValueError(f"invalid privacy length key: {_len_key!r}")
+        if _len <= 0:
+            raise ValueError(f"invalid privacy length key: {_len_key!r}")
+        _want = set(_hashes)
+        for _i in range(len(_txt) - _len + 1):
+            if hashlib.sha256(_txt[_i:_i + _len].encode()).hexdigest() in _want:
+                return True
+    return False
+
+
 _PRIVACY_HASHES = {"2": ["94798541546a5d79bb8e10ed54d1d4235e75e1845fa1dda4bb69a33cf00b41e0"], "3": ["6e27d433b343af544375d2068bf0dd50291d55c9e10af3ea8beed78a34337a93"], "10": ["99fd4edb8ba8a140e737d817a060d58b29046cb6c7718944109ae37ce9bda0cc"], "11": ["aa070e83a9b446170210ae0dbf0b88672a36ba326cc5d5906376c718d827b30e"]}
 for _rel in FILES:
     if _rel.endswith((".apk", ".png", ".wasm", ".jpg")):
@@ -440,11 +459,12 @@ for _rel in FILES:
         _txt = open(_rel, encoding="utf-8", errors="ignore").read()
     except OSError:
         continue
-    for _len, _hashes in _PRIVACY_HASHES.items():
-        _want = set(_hashes)
-        for _i in range(len(_txt) - _len + 1):
-            if hashlib.sha256(_txt[_i:_i + _len].encode()).hexdigest() in _want:
-                sys.exit(f"PUSH ABORTED: privacy term in {_rel}; fail closed")
+    try:
+        _hit = _privacy_hit(_txt, _PRIVACY_HASHES)
+    except ValueError:
+        sys.exit("PUSH ABORTED: privacy gate length key invalid; fail closed")
+    if _hit:
+        sys.exit(f"PUSH ABORTED: privacy term in {_rel}; fail closed")
 _remote_extra = sorted(set(remote_sha) - set(FILES) - set(DELETED)
                        - {"site/feed.json"})
 if _remote_extra:
