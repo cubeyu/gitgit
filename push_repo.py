@@ -116,7 +116,8 @@ FILES = [
     "README.md", "README.zh-CN.md", "LICENSE", ".gitignore",
     "ALGORITHM.md", "ALGORITHM.zh-CN.md", "site/index.html", "site/styles.css",
     "site/app.js", "site/robots.txt", "site/favicon.svg", "site/manifest.webmanifest",
-    "site/sw.js", "site/qr.js", "site/qr-douyin-group.jpg", "site/qr-wechat-group.jpg", "site/qr-wechat-pay.jpg",
+    "site/sw.js", "site/qr.js", "site/qr-qq-vanguard-group.jpg", "site/qr-qq-user-group.jpg",
+    "site/qr-douyin-user-group-group-496763808485.jpg", "site/qr-douyin-user-group-793669913088.jpg", "site/qr-wechat-pay.jpg",
     "site/qr-wechat-friend.jpg", "site/icon-192.png", "site/icon-512.png", "site/logo.png",
     "site/og.png", "site/icon-180.png", "site/icon-maskable-512.png", "site/favicon.ico",
     "site/apple-touch-icon.png", "site/apple-touch-icon-precomposed.png", "ICON.md", 
@@ -179,6 +180,7 @@ FILES = [
 FILES = list(dict.fromkeys(FILES))
 # v181 tombstones: paths deleted locally must leave the repo too
 DELETED = list(dict.fromkeys([
+    "site/qr-douyin-group.jpg", "site/qr-wechat-group.jpg", "site/qr-wechat-user-group.jpg",
     ".github/workflows/desktop.yml",
     "tests/github-v289.mjs", "tests/github-v287.mjs", "tests/github-v286.mjs",
     "site/download/gitgit-1.0.0.apk", "site/download/gitgit-1.0.1.apk", "site/download/gitgit-1.0.2.apk", "site/download/gitgit-1.0.3.apk", "site/download/gitgit-1.0.4.apk", "site/download/gitgit-1.0.5.apk", "site/download/gitgit-1.0.6.apk", "site/download/gitgit-1.0.7.apk", "site/download/gitgit-1.0.8.apk", "site/download/gitgit-1.0.9.apk", "site/download/gitgit-1.0.10.apk", "site/download/gitgit-1.0.11.apk", "site/download/gitgit-1.0.12.apk", "site/download/gitgit-1.0.13.apk", "site/download/gitgit-1.0.14.apk", "site/download/gitgit-1.0.15.apk", "site/download/gitgit-1.0.16.apk", "site/download/gitgit-1.0.17.apk", "site/download/gitgit-1.0.18.apk", "site/download/gitgit-1.0.19.apk", "site/download/gitgit-1.0.20.apk", "site/download/gitgit-1.0.21.apk", "site/download/gitgit-1.0.22.apk", "site/download/gitgit-1.0.23.apk", "site/download/gitgit-1.0.24.apk", "site/download/gitgit-1.0.25.apk", "site/download/gitgit-1.0.26.apk", "site/download/gitgit-1.0.27.apk", "site/download/gitgit-1.0.28.apk", "site/download/gitgit-1.0.29.apk", "site/download/gitgit-1.0.30.apk", "site/download/gitgit-1.0.31.apk", "site/download/gitgit-1.0.32.apk", "site/download/gitgit-1.0.33.apk", "site/download/gitgit-1.0.34.apk", "site/download/gitgit-1.0.35.apk", "site/download/gitgit-1.0.36.apk", "site/download/gitgit-1.0.37.apk", "site/download/gitgit-1.0.38.apk", "site/download/gitgit-1.0.39.apk", "site/download/gitgit-1.0.40.apk", "site/download/gitgit-1.0.41.apk", "site/download/gitgit-1.0.42.apk", "site/download/gitgit-1.0.43.apk", "site/download/gitgit-1.0.44.apk", "site/download/gitgit-1.0.45.apk", "site/download/gitgit-1.0.46.apk", "site/download/gitgit-1.0.47.apk", "site/download/gitgit-1.0.48.apk", "site/download/gitgit-1.0.49.apk", "site/download/gitgit-1.0.50.apk", "site/download/gitgit-1.0.51.apk", "site/download/gitgit-1.0.52.apk", "site/download/gitgit-1.0.54.apk", "site/download/gitgit-1.0.55.apk", "site/download/gitgit-1.0.56.apk", "site/download/gitgit-1.0.57.apk", "site/download/gitgit-1.0.58.apk", "site/download/gitgit-1.0.59.apk", "site/download/gitgit-1.0.60.apk", "site/download/gitgit-1.0.53.apk",

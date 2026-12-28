@@ -118,8 +118,10 @@ globalThis.fetch = async (url) => {
 const news = await newsGet({ env, request: new Request(
   "https://gitgit.songsong.win/api/news") });
 const newsBody = await news.json();
-check("v200 news partial flagged, no internal sources fields",
-  news.status === 200 && newsBody.partial === true && !("sources_ok" in newsBody) && !("sources" in newsBody));
+check("v411 news partial flagged with explicit status fields (#96)",
+  news.status === 200 && newsBody.partial === true && newsBody.status === "partial" &&
+  Number.isInteger(newsBody.sources_ok) && Number.isInteger(newsBody.sources_total) &&
+  Number.isFinite(newsBody.updated_at) && !("sources" in newsBody));
 check("news partial short cache",
   (news.headers.get("Cache-Control") || "").includes("s-maxage=300"));
 

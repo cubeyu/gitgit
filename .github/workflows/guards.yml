@@ -14,16 +14,47 @@ jobs:
       - run: python3 -m py_compile push_repo.py scripts/deploy-serial.py
       - run: python3 tests/privacy-gate.py
       - run: node tests/guards.mjs --full
+      - run: node tests/icon-assets.mjs
       - run: node tests/static-sentinels.mjs
       - run: node tests/server-behavior.mjs
+      - run: node tests/news-lkg.mjs
       - run: node tests/feed-logic.mjs
       - run: node tests/cold-start-loading.mjs
       - run: node tests/feed-v1-client.mjs
       - run: node tests/live-feed.mjs
       # v394 refresh architecture property sequences (issue #80)
       - run: node tests/refresh-architecture.mjs
+      - run: node tests/web-experience.mjs
       - run: node tests/env-isolation.mjs
       # v193 pool CI quality: the committed pool itself must satisfy
       # the same invariants build-feed claims (unique names/ids,
       # channel floors, enrich/media ratios, state fields present).
       - run: node scripts/check-feed-pool.mjs
+
+  touch:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install Chinese fonts for browser layout checks
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y fonts-noto-cjk
+          fc-list :lang=zh | grep -F "Noto Sans CJK SC" > /dev/null
+      - name: Check touch routing and receipt layout on the runner's Chrome
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund --prefix "$RUNNER_TEMP/touch" playwright-core@1.56.1
+          NODE_PATH="$RUNNER_TEMP/touch/node_modules" node tests/web-touch.mjs
+
+      - name: Keep browser screenshots for visual review
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: web-visual-review
+          path: artifacts/*.png
+          if-no-files-found: warn
+          retention-days: 3
+

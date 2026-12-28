@@ -8,7 +8,7 @@ const OWNER_UID = 269614376; /* songoao25 */
    install copy, button and download href all derive from this one
    constant; guards lock it to AndroidManifest + app-version.json +
    push FILES + the built APK, so a stale version cannot ship. */
-const APK_VERSION = "1.0.64"; /* v293 v292 review blockers: rail clip/height + settings transform + dots opacity + span font-size cascade; CN routes + clearance sync */
+const APK_VERSION = "1.0.66"; /* v293 v292 review blockers: rail clip/height + settings transform + dots opacity + span font-size cascade; CN routes + clearance sync */
 /* v394 refresh architecture core (refresh-core.js, loaded before
    app.js): per-channel queues, dedupe/insertion rules, prefetch
    watermark and the single serial GitHub gate live there so the
@@ -59,7 +59,7 @@ const STR = {
     copied: "已复制", copyFail: "没复制上，长按选中手动复制", savedImage: "图片已保存", copy: "复制", install: "安装 / 使用",
     whoFor: "适合谁", openGithub: "去 GitHub 看", notInterested: "不感兴趣",
     notInterestedDone: "好，以后少推这类",
-    detailLoading: "正在拉详情…", noSummary: "这个仓库没写详细介绍，点下面去 GitHub 看原文。",
+    detailLoading: "正在拉详情…", noSummary: "这个仓库没写详细介绍，可打开原仓库查看。",
     shareCopied: "链接已复制",
     authOk: "登录成功，星标和复刻都是真的了", authErr: "登录没成功，再试一次", authReason: { state: "登录校验过期了，重新点一次登录就好", token: "GitHub 授权没完成，重新点一次登录", secret: "登录配置有问题，我们正在修，稍后再试", user: "没拿到你的 GitHub 资料，重新点一次登录", denied: "你取消了授权，想登录时再点一次", scope: "GitHub 返回的授权与当前权限范围不一致：请先在 GitHub 设置中撤销旧授权，再重新登录", rate: "登录的人有点多，稍等一分钟再点登录" }, authSoon: "GitHub 登录即将开放",
     logout: "退出登录", logoutFail: "退出没成功，还保持登录，再试一次", myStars: "我的星标", starsSearch: "搜我的星标", starsRecent: "最近星标", starsMost: "星标最多", starsUpdated: "最近更新", starsLogin: "登录后这里就是你在 GitHub 上的全部星标，能搜、能按语言筛、点开直接刷", starsCount: (n) => `共 ${n} 个`, starsTruncated: "只显示最近 300 个，更早的在 GitHub 上看", starsNoMatch: "没搜到，换个关键词", starLists: "存入星标列表", starListsTitle: "存入星标列表", starListsHint: "勾选要存入的列表。这里只往里加，移出列表去 GitHub 操作。", starListsEmpty: "你还没有星标列表，先去 GitHub 建一个，再回来存。", starListsCreate: "去 GitHub 建列表", starListsSave: "存入", starListsSaved: "已存入星标列表", starListsFail: "没存上，稍后再试", starListsLoadFail: "列表没加载出来，稍后再试", starListsReauth: "当前登录授权不够用星标列表，重新登录授权后再试。", starListsPrivate: "私有", starListsAlready: "已在列表里", loggedInAs: (u) => `已登录 @${u}`,
@@ -81,7 +81,7 @@ const STR = {
     evForks: (s) => `复刻 ${s}`, evPushedToday: "今天还在更新", evPushedYday: "昨天还在更新",
     evPushedDays: (d) => `${d} 天前更新`, evVelocity: (v) => `约每天 +${v} star`,
     translate: "译", translating: "翻译中…", showOriginal: "原文", showTranslation: "译文",
-    translateFail: "没译出来，网络或翻译服务忙，再点一次试试", translateAuto: "已记住，以后自动翻译简介", trSettings: "自动翻译", trTarget: "目标语言", trZh: "中文", trEn: "English", trSystem: "跟随系统", trFollowUi: "跟随界面", trMark: "译文", recTitle: "推荐偏好", topChannels: "顶栏分区", topChannelsNote: "热门、关注、资讯固定显示，其余分区自由开关；手机顶栏横滑、桌面左侧栏同步", recExplore: "探索新领域", recFresh: "新鲜度", recPersonal: "按我的口味", recLow: "少", recStd: "标准", recHigh: "多", recReset: "重置口味记录", recNote: "口味只记在这台设备上，不上传。算法全开源，见仓库 ALGORITHM.md。", comments: "评论", commentPlaceholder: "说点什么…", commentSend: "发送", commentReply: "回复", commentEmpty: "还没有评论，来抢沙发", commentHeld: "已提交审核，通过后显示", commentRate: "发太快了，稍等一下", commentReport: "举报", commentReported: "已举报，谢谢", commentDelete: "删除", commentLogin: "登录后评论", commentDraftHint: "先写下来，登录后发送", commentFail: "没发出去，再试一次", replyTo: (u) => `回复 @${u}`, reviewTitle: "待审核评论", reviewLoad: "加载待审核", reviewEmpty: "没有待审核评论", newsTag: "资讯", newsImage: "资讯配图", newsBody: "正文", newsLoading: "正在加载全文…", readOriginal: "阅读原文", newsEmpty: "资讯暂时没刷出来，稍后再试", reviewApprove: "通过", reviewReject: "拒绝", heldMine: "审核中，通过后公开显示", newsNoArticle: "全文未抓到，以下为摘要；完整内容见阅读原文", commentsTruncated: () => "更早的评论还没显示", followingPartial: "部分关注作者没刷出来，先看这些", followingNoWorks: "你关注的作者暂时没有可显示的新作，稍后再刷", followingPartialEmpty: "部分关注作者没刷出来，暂时没有可显示的新作", followingForbidden: "GitHub 没允许读取关注列表，重新登录授权后再试", followingUpstream: "关注列表没刷出来，GitHub 那边出了问题，稍后再试", followingBadData: "关注列表返回的数据不对，稍后再试", followingRate: (s) => s > 0 ? `GitHub 限流了，约 ${s} 秒后再试` : "GitHub 限流了，过一会儿再试", revokeFailed: "已退出本站，但 GitHub 授权没撤掉，去 GitHub 设置里手动撤销",
+    translateFail: "没译出来，网络或翻译服务忙，再点一次试试", translateAuto: "已记住，以后自动翻译简介", trSettings: "自动翻译", trTarget: "目标语言", trZh: "中文", trEn: "English", trSystem: "跟随系统", trFollowUi: "跟随界面", trMark: "译文", recTitle: "推荐偏好", topChannels: "顶栏分区", topChannelsNote: "热门、关注、资讯固定显示，其余分区自由开关；手机顶栏横滑、桌面左侧栏同步", recExplore: "探索新领域", recFresh: "新鲜度", recPersonal: "按我的口味", recLow: "少", recStd: "标准", recHigh: "多", recReset: "重置口味记录", recNote: "口味只记在这台设备上，不上传。算法全开源，见仓库 ALGORITHM.md。", comments: "评论", commentPlaceholder: "说点什么…", commentSend: "发送", commentReply: "回复", commentEmpty: "还没有评论，来抢沙发", commentHeld: "已提交审核，通过后显示", commentRate: "发太快了，稍等一下", commentReport: "举报", commentReported: "已举报，谢谢", commentDelete: "删除", commentLogin: "登录后评论", commentDraftHint: "先写下来，登录后发送", commentFail: "没发出去，再试一次", replyTo: (u) => `回复 @${u}`, reviewTitle: "待审核评论", reviewLoad: "加载待审核", reviewEmpty: "没有待审核评论", newsTag: "资讯", newsImage: "资讯配图", newsBody: "正文", newsLoading: "正在加载全文…", readOriginal: "阅读原文", newsEmpty: "资讯暂时没刷出来，稍后再试", newsPartial: (t) => `部分资讯源暂不可用${t ? ` · 上次完整更新 ${t}` : ""}`, newsStale: (t) => `资讯更新失败，先看${t ? ` ${t} 的内容` : "上次内容"}`, newsDone: "这一轮资讯看完了，稍后再来", reviewApprove: "通过", reviewReject: "拒绝", heldMine: "审核中，通过后公开显示", newsNoArticle: "全文未抓到，以下为摘要；完整内容见阅读原文", commentsTruncated: () => "更早的评论还没显示", followingPartial: "部分关注作者没刷出来，先看这些", followingNoWorks: "你关注的作者暂时没有可显示的新作，稍后再刷", followingPartialEmpty: "部分关注作者没刷出来，暂时没有可显示的新作", followingForbidden: "GitHub 没允许读取关注列表，重新登录授权后再试", followingUpstream: "关注列表没刷出来，GitHub 那边出了问题，稍后再试", followingBadData: "关注列表返回的数据不对，稍后再试", followingRate: (s) => s > 0 ? `GitHub 限流了，约 ${s} 秒后再试` : "GitHub 限流了，过一会儿再试", revokeFailed: "已退出本站，但 GitHub 授权没撤掉，去 GitHub 设置里手动撤销",
     addHome: "添加到主屏幕", addHomeShort: "装到桌面",
     addHomeBody: "gitgit 是网页版，把它添加到手机主屏幕，图标和打开方式就和 App 一样，还不占存储。安卓也可以直接装下面的官方 APK。",
     apkTitle: "gitgit 安卓 APK（官方）",
@@ -104,7 +104,7 @@ const STR = {
     guideStar: "点星星「星标」就是给它 Star；双击图也可以。详情里「复刻」是把仓库复制到自己账号。",
     guideAuthor: "点头像看作者主页和 TA 的全部作品；英文简介会自动译成中文。",
     guideTerms: "仓库＝一个开源项目 · 星标 Star＝存进星标列表 · 复刻 Fork＝复制一份到自己账号",
-    guideDismiss: "轻点任意处，开始刷", qrTitle: "进群一起聊", qrDouyin: "抖音群", qrWechatGroup: "微信群", qrPersonal: "个人微信", qrValid: (d) => `${d.getMonth() + 1}月${d.getDate()}日前有效`, qrSave: "长按保存图片，再扫码加入", qrExpired: "群码已过期，待更新", qrFail: "图片没加载出来，刷新试试",
+    guideDismiss: "轻点任意处，开始刷", qrTitle: "进群一起聊", qrDouyinUserGroupGroup: "抖音用户群群", qrDouyinUserGroup: "抖音用户群", qrQqUser: "QQ用户群", qrQqVanguard: "QQ先遣队", qrGroupNo: (n) => `群号 ${n}`, qrPersonal: "个人微信", qrSave: "长按保存图片，再扫码加入", qrFail: "图片没加载出来，刷新试试",
     srcMentioned: "与你相关", srcFollowing: "关注的人更新", srcRelated: "星标相关", srcLiveNew: "实时新项目", srcFresh: "实时新项目",
   },
   en: {
@@ -166,7 +166,7 @@ const STR = {
     evForks: (s) => `${s} forks`, evPushedToday: "updated today", evPushedYday: "updated yesterday",
     evPushedDays: (d) => `updated ${d}d ago`, evVelocity: (v) => `~+${v} stars/day`,
     translate: "Translate", translating: "Translating…", showOriginal: "Original", showTranslation: "Translation",
-    translateFail: "Translation failed — check your connection and tap again", translateAuto: "Saved — hooks will auto-translate", trSettings: "Auto-translate", trTarget: "Target language", trZh: "中文", trEn: "English", trSystem: "System", trFollowUi: "Match UI", trMark: "Translated", recTitle: "Recommendation", topChannels: "Top partitions", topChannelsNote: "Hot, Following and News always show; toggle the rest. Phone strip and desktop sidebar stay in sync", recExplore: "Explore new areas", recFresh: "Freshness", recPersonal: "Match my taste", recLow: "Less", recStd: "Standard", recHigh: "More", recReset: "Reset taste profile", recNote: "Taste is stored only on this device, never uploaded. The algorithm is fully open source — see ALGORITHM.md in the repo.", comments: "Comments", commentPlaceholder: "Say something…", commentSend: "Post", commentReply: "Reply", commentEmpty: "No comments yet — be the first", commentHeld: "Submitted for review", commentRate: "Too fast — wait a moment", commentReport: "Report", commentReported: "Reported, thanks", commentDelete: "Delete", commentLogin: "Sign in to comment", commentDraftHint: "Write now, sign in to post", commentFail: "Could not post, try again", replyTo: (u) => `Reply to @${u}`, reviewTitle: "Comments awaiting review", reviewLoad: "Load queue", reviewEmpty: "No comments awaiting review", newsTag: "News", newsImage: "News image", newsBody: "Article", newsLoading: "Loading full text…", readOriginal: "Read original", newsEmpty: "News unavailable right now", reviewApprove: "Approve", reviewReject: "Reject", heldMine: "In review — public after approval", newsNoArticle: "Full text unavailable — summary below; see the original for the full article", commentsTruncated: () => "Earlier comments aren't shown yet", followingPartial: "Some followed authors failed to load", followingNoWorks: "Authors you follow have nothing new to show right now", followingPartialEmpty: "Some followed authors failed to load and nothing is available to show", followingForbidden: "GitHub did not allow reading your following list — sign in again to re-authorize", followingUpstream: "Could not load your following feed — GitHub had a problem, try again later", followingBadData: "Your following feed returned unexpected data — try again later", followingRate: (s) => s > 0 ? `GitHub rate limit hit — try again in about ${s}s` : "GitHub rate limit hit — try again in a bit", revokeFailed: "Signed out here, but GitHub authorization was not revoked — revoke it in GitHub settings",
+    translateFail: "Translation failed — check your connection and tap again", translateAuto: "Saved — hooks will auto-translate", trSettings: "Auto-translate", trTarget: "Target language", trZh: "中文", trEn: "English", trSystem: "System", trFollowUi: "Match UI", trMark: "Translated", recTitle: "Recommendation", topChannels: "Top partitions", topChannelsNote: "Hot, Following and News always show; toggle the rest. Phone strip and desktop sidebar stay in sync", recExplore: "Explore new areas", recFresh: "Freshness", recPersonal: "Match my taste", recLow: "Less", recStd: "Standard", recHigh: "More", recReset: "Reset taste profile", recNote: "Taste is stored only on this device, never uploaded. The algorithm is fully open source — see ALGORITHM.md in the repo.", comments: "Comments", commentPlaceholder: "Say something…", commentSend: "Post", commentReply: "Reply", commentEmpty: "No comments yet — be the first", commentHeld: "Submitted for review", commentRate: "Too fast — wait a moment", commentReport: "Report", commentReported: "Reported, thanks", commentDelete: "Delete", commentLogin: "Sign in to comment", commentDraftHint: "Write now, sign in to post", commentFail: "Could not post, try again", replyTo: (u) => `Reply to @${u}`, reviewTitle: "Comments awaiting review", reviewLoad: "Load queue", reviewEmpty: "No comments awaiting review", newsTag: "News", newsImage: "News image", newsBody: "Article", newsLoading: "Loading full text…", readOriginal: "Read original", newsEmpty: "News unavailable right now", newsPartial: (t) => `Some news sources are unavailable${t ? ` · last full update ${t}` : ""}`, newsStale: (t) => `News update failed — showing${t ? ` the ${t} list` : " the last list"}`, newsDone: "You are caught up on news for now", reviewApprove: "Approve", reviewReject: "Reject", heldMine: "In review — public after approval", newsNoArticle: "Full text unavailable — summary below; see the original for the full article", commentsTruncated: () => "Earlier comments aren't shown yet", followingPartial: "Some followed authors failed to load", followingNoWorks: "Authors you follow have nothing new to show right now", followingPartialEmpty: "Some followed authors failed to load and nothing is available to show", followingForbidden: "GitHub did not allow reading your following list — sign in again to re-authorize", followingUpstream: "Could not load your following feed — GitHub had a problem, try again later", followingBadData: "Your following feed returned unexpected data — try again later", followingRate: (s) => s > 0 ? `GitHub rate limit hit — try again in about ${s}s` : "GitHub rate limit hit — try again in a bit", revokeFailed: "Signed out here, but GitHub authorization was not revoked — revoke it in GitHub settings",
     addHome: "Add to Home Screen", addHomeShort: "Install",
     addHomeBody: "gitgit is a web app: add it to your home screen and it opens like an app, without taking storage. On Android you can also install the official APK below.",
     apkTitle: "gitgit Android APK (official)",
@@ -189,7 +189,7 @@ const STR = {
     guideStar: "Tap the star to Star it (save it); double-tap the picture works too. Fork in detail copies it to your account.",
     guideAuthor: "Tap an avatar for the author's page and all their works; tap Translate on hooks you can't read.",
     guideTerms: "Glossary: repo = one open-source project · Star = save it · Fork = copy it to your account",
-    guideDismiss: "Tap anywhere to start swiping", qrTitle: "Join the community", qrDouyin: "Douyin group", qrWechatGroup: "WeChat group", qrPersonal: "Personal WeChat", qrValid: (d) => `Valid until ${d.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`, qrSave: "Long-press to save, then scan to join", qrExpired: "Group code expired, update pending", qrFail: "Image failed to load, try refreshing",
+    guideDismiss: "Tap anywhere to start swiping", qrTitle: "Join the community", qrDouyinUserGroupGroup: "Douyin user-group group", qrDouyinUserGroup: "Douyin user group", qrQqUser: "QQ user group", qrQqVanguard: "QQ vanguard", qrGroupNo: (n) => `Group ${n}`, qrPersonal: "Personal WeChat", qrSave: "Long-press to save, then scan to join", qrFail: "Image failed to load, try refreshing",
     srcMentioned: "For you", srcFollowing: "From people you follow", srcRelated: "Starred-related", srcLiveNew: "Live new", srcFresh: "Fresh",
   },
 };
@@ -405,7 +405,7 @@ function safeMedia(u) {
    losers are aborted — probing never blocks first paint. */
 const ROUTE_TTL_MS = 6 * 3600000;      /* remembered best expires */
 const ROUTE_STALE_MS = 30 * 60000;     /* re-probe after this */
-const ROUTE_PRIOR = { "feed-site": 350, "feed-mirror": 650,
+const ROUTE_PRIOR = { "feed-site": 350, "feed-main": 400, "feed-mirror": 650,
   "feed-raw": 1400, "feed-ghproxy": 900, "feed-jsd": 950,
   "api-direct": 800, "api-relay": 600, "raw-direct": 1000,
   "raw-proxy": 700, "raw-ghproxy": 900, "raw-jsd": 950,
@@ -1457,32 +1457,52 @@ function errorState(text, retryId) {
 /* v125 PageShell: every secondary page (profile/settings/search/ */
 function pageShell({ title, backId, actions = "", body = "", wrap = true }) {
   const head = `<div class="profile-topbar page-shell-head">
-      ${backId ? `<button class="icon-btn" id="${backId}" aria-label="${T.back}">${ICONS.back}</button>` : `<span class="icon-btn" aria-hidden="true"></span>`}
+      ${backId ? `<button class="icon-btn" id="${backId}" aria-label="${T.back}">${ICONS.back}</button>` : `<span class="page-spacer" aria-hidden="true"></span>`}
       <span class="profile-top-name page-shell-title">${esc(title)}</span>
-      <span class="profile-top-actions">${actions || `<span class="icon-btn" aria-hidden="true"></span>`}</span>
+      <span class="profile-top-actions">${actions || `<span class="page-spacer" aria-hidden="true"></span>`}</span>
     </div>`;
   return wrap ? `<div class="settings-wrap page-shell">${head}${body}</div>` : head + body;
 }
 
 /* toast / sheet ---------- */
-let toastTimer = null, toastHideTimer = null, toastGen = 0;
+// one transient surface controller for general actions and feed receipts.
+// The generation fences both the entrance frame and the two exit timers.
+let refreshNoticeTimer = null, noticeExit = null, noticeEpoch = 0, noticeActive = null;
+function dismissNotice(el = noticeActive) {
+  if (!el || el !== noticeActive) return;
+  noticeEpoch++;
+  clearTimeout(refreshNoticeTimer); clearTimeout(noticeExit);
+  el.classList.remove("show"); el.hidden = true;
+  noticeActive = null;
+}
+function presentNotice(el, label, msg, duration) {
+  if (!el || !label || !msg) return;
+  const same = noticeActive === el && label.textContent === msg;
+  if (noticeActive !== el) dismissNotice();
+  clearTimeout(refreshNoticeTimer); clearTimeout(noticeExit);
+  const epoch = ++noticeEpoch;
+  noticeActive = el;
+  if (!same) label.textContent = msg;
+  el.hidden = false;
+  requestAnimationFrame(() => {
+    if (epoch === noticeEpoch) el.classList.add("show");
+  });
+  refreshNoticeTimer = setTimeout(() => {
+    if (epoch !== noticeEpoch) return;
+    el.classList.remove("show");
+    noticeExit = setTimeout(() => {
+      if (epoch === noticeEpoch) dismissNotice(el);
+    }, reducedMotion ? 0 : 300);
+  }, duration);
+}
 function toast(msg) {
   const el = $("#toast");
-  const gen = ++toastGen;
-  /* v391 one transient surface: refresh receipt and toast share
-     the top strip; showing both stacked two pills (重影). */
-  const notice = $("#refreshNotice");
-  if (notice && !notice.hidden) { notice.classList.remove("show"); notice.hidden = true; }
-  el.classList.remove("show");
-  el.textContent = msg;
-  el.hidden = false;
-  requestAnimationFrame(() => { if (gen === toastGen) el.classList.add("show"); });
-  clearTimeout(toastTimer); clearTimeout(toastHideTimer);
-  toastTimer = setTimeout(() => {
-    if (gen !== toastGen) return;
-    el.classList.remove("show");
-    toastHideTimer = setTimeout(() => { if (gen === toastGen) el.hidden = true; }, 260);
-  }, Math.min(8000, Math.max(2600, String(msg).length * 140))); /* v257 read time */
+  msg = String(msg);
+  /* v410 #101: short receipts stay a centred capsule; long/actionable
+     copy (legacy grant) gets the compact card, never a full-width
+     pill. Repeat triggers reuse the node via presentNotice dedupe. */
+  el.classList.toggle("toast-short", msg.length <= 24);
+  presentNotice(el, el, msg, Math.min(10000, Math.max(2600, msg.length * 160)));
 }
 /* v114 gesture arbitration (one system) ---------- */
 const GestureArbiter = {
@@ -1827,8 +1847,20 @@ function setSheetFull(full) {
   sheetFull = full;
   sheetEl.classList.toggle("full", full);
 }
+function resetVisibleSheet() {
+  const gen = ++sheetScrollGen;
+  sheetBodyEl.scrollTop = 0;
+  requestAnimationFrame(() => {
+    if (sheetOpen && gen === sheetScrollGen && sheetBodyEl.scrollTop !== 0)
+      sheetBodyEl.scrollTop = 0;
+  });
+}
+function sameProjectScroll(body, fullName, keep) {
+  return !!(keep && fullName &&
+    body.querySelector("[data-sheet-detail]")?.dataset.sheetDetail === fullName);
+}
 function openSheet(html, mode = "", reopen = null, opts = {}) {
-  window.__cancelChannelPager?.(); /* v311 sheet and pager never share a frame */
+  window.__cancelChannelPager?.();
   sheetGen++; bumpAuthIntent(); /* v183 new sheet identity */
   pauseVideosOutside(sheetEl); /* v183 feed/rail video stops under sheet */
   if (sheetOpen && sheetState !== "closing" && !sheetRestoring && !opts.replace) {
@@ -1851,10 +1883,7 @@ function openSheet(html, mode = "", reopen = null, opts = {}) {
      the marker so a stale retry can never reuse this sheet. */
   delete sheetBodyEl.dataset.notifDetail;
   syncSheetLabel();
-  sheetBodyEl.scrollTop = 0;
-  const scrollGen = ++sheetScrollGen;
-  requestAnimationFrame(() => { if (scrollGen === sheetScrollGen && sheetBodyEl.scrollTop < 2) sheetBodyEl.scrollTop = 0; });
-  if (sheetOpen) { if (!opts.keepFull) setSheetFull(false); syncSheetInert(); syncCardInert(); focusSheet(); return sheetGen; } /* v185 enrich redraw keeps full */
+  if (sheetOpen) { if (!opts.keepFull) setSheetFull(false); resetVisibleSheet(); syncSheetInert(); syncCardInert(); focusSheet(); return sheetGen; } /* v185 enrich redraw keeps full */
   if (!sheetHist) {
     /* adopt a still-current marker (reopen during closing spring)
        instead of stacking one; a deferred marker removal is
@@ -1877,6 +1906,7 @@ function openSheet(html, mode = "", reopen = null, opts = {}) {
   sheetEl.style.pointerEvents = "";
   sheetEl.hidden = false;
   document.body.classList.add("sheet-open");
+  resetVisibleSheet();
   sheetHCache = 0; /* v296 new sheet content = new height */
   if (!wasClosing) applySheetY(sheetHeight()); /* closing: grab live Y */
   syncSheetInert(); syncCardInert(); /* v183 background inert */
@@ -2552,8 +2582,6 @@ function wireTranslate(textEl, original, onTranslated, prio = 3, opts = {}) {
      honest 正在翻译 placeholder, failure restores original */
   if (opts.pendingPlaceholder) textEl.textContent =
     LANG === "zh" ? "正在翻译…" : "Translating…";
-  /* v241 card summary: reserve its box, never flash English */
-  if (opts.pendingHide) textEl.style.visibility = "hidden";
   translateText(original, { prio,
     alive: () => textEl.isConnected && textEl.dataset.trGen === String(gen) })
     .then((out) => { if (textEl.dataset.trGen !== String(gen) || textEl.dataset.readmeLoaded) return;
@@ -2793,12 +2821,11 @@ function openGuide() {
    places: first-login guide sheet + settings (same block);
    states: first-login once per uid / seen never again / guest
    first-visit guide / returning users get it once after launch;
-   fallback: each group code has its own expiry (Asia/Shanghai) —
-   after it, that code renders dimmed with an expired note instead
-   of a dead code presented as live; renewal = replace that jpg
-   file and its expiry constant below, same filename;
+   fallback: the four group codes are permanent — no expiry date,
+   no dimming, no hide-after date; renewal = replace that jpg file;
    image failure marks the row (data-err="qr") with a retry note;
-   guards: no group numbers anywhere (images cropped to code only),
+   guards: every code is cropped to the code only and labelled
+   with its group number in text (QQ and Douyin alike),
    radius clips white padding only (img padding >= 8px), long-press
    save kept (-webkit-touch-callout default, no drag).
    v271 true continuous curvature: corner-shape:squircle does not
@@ -2806,8 +2833,6 @@ function openGuide() {
    card and code images get a superellipse clip-path generated from
    their real pixel size (ResizeObserver keeps it exact at every
    width); the group hairline is an SVG stroke on the same path. */
-const QR_DOUYIN_GROUP_EXPIRES = Date.parse("2027-01-01T00:00:00+08:00");
-const QR_WECHAT_GROUP_EXPIRES = Date.parse("2027-01-04T00:00:00+08:00");
 /* superellipse (exponent 4) rounded-rect path, Apple continuous
    corner: curve extent = 1.57 * radius, fuller than a circular arc
    of the same radius, tangent-continuous into both edges. */
@@ -2862,14 +2887,11 @@ function applyQrSquircle(root) {
   });
 }
 function qrBlock(showTitle = true) {
-  /* Validity copy derives from each code's own expiry constant
-     (last valid day = expiry - 1ms), never a hand-written date,
-     and one code's renewal never extends the other. */
-  const item = (src, title, expires) => {
-    const expired = Date.now() >= expires;
-    const sub = expired ? T.qrExpired : T.qrValid(new Date(expires - 1));
+  /* Permanent codes: title + group number only, nothing dates. */
+  const item = (src, title, groupNo) => {
+    const sub = T.qrGroupNo(groupNo);
     return `
-    <figure class="qr-item${expired ? " qr-expired" : ""}">
+    <figure class="qr-item">
       <img src="${src}" alt="${esc(title)}" loading="lazy" draggable="false" data-err="qr">
       <figcaption><span class="qr-name">${esc(title)}</span><span class="qr-sub">${esc(sub)}</span></figcaption>
     </figure>`;
@@ -2877,8 +2899,10 @@ function qrBlock(showTitle = true) {
   return `<div class="qr-block">
     ${showTitle ? `<div class="qr-head"><h3 class="qr-title">${esc(T.qrTitle)}</h3><p class="qr-save">${esc(T.qrSave)}</p></div>` : `<p class="qr-save qr-save-top">${esc(T.qrSave)}</p>`}
     <div class="qr-grid">
-      ${item("/qr-douyin-group.jpg", T.qrDouyin, QR_DOUYIN_GROUP_EXPIRES)}
-      ${item("/qr-wechat-group.jpg?v=388", T.qrWechatGroup, QR_WECHAT_GROUP_EXPIRES)}
+      ${item("/qr-qq-vanguard-group.jpg?v=407", T.qrQqVanguard, "799845369")}
+      ${item("/qr-qq-user-group.jpg?v=407", T.qrQqUser, "1087351306")}
+      ${item("/qr-douyin-user-group-group-496763808485.jpg?v=407", T.qrDouyinUserGroupGroup, "496763808485")}
+      ${item("/qr-douyin-user-group-793669913088.jpg?v=407", T.qrDouyinUserGroup, "793669913088")}
       <svg class="qr-outline" aria-hidden="true"><path d=""/></svg>
     </div>
   </div>`;
@@ -3025,29 +3049,44 @@ function mediaQuality(x) {
   if (x.h && x.h <= 80) return -1;
   if (x.w && x.w < 240) return -1;
   if (x.w && x.h && (x.w / x.h > 4 || x.w / x.h < 0.25)) return -1;
-  const k = mediaKindOf(x);
-  let s = x.t === "video" ? 100 : x.t === "gif" ? 90
+  const k = x.k || mediaKindOf(x);
+  let s = x.t === "video" ? 100 : x.t === "gif" ?
+    (k === "demo" || k === "shot" || x.w >= 480 ? 90 : 56)
     : k === "demo" ? 80 : k === "shot" ? 60 : k === "arch" ? 45 : 55;
   if (x.w >= 800) s += 10; else if (x.w >= 480) s += 5;
   return s;
 }
 function mediaListOf(it) {
   const list = (Array.isArray(it.media_list) ? it.media_list : [])
+    .filter(x => x && typeof x.u === "string")
     .map((x, i) => {
       const derived = mediaKindOf(x);
       /* stored demo/arch came from alt-text evidence; stored shot was */
-      const k = derived === "image" && (x.k === "demo" || x.k === "arch") ? x.k : derived;
-      return { x: { ...x, k }, i, q: mediaQuality(x) };
+      const k = derived === "image" && (x.k === "demo" || x.k === "arch" || x.k === "shot") ? x.k : derived;
+      return { x: { ...x, k }, i, q: mediaQuality({ ...x, k }) };
     })
     .filter((r) => r.q >= 0)
     .sort((a, b) => b.q - a.q || a.i - b.i).map((r) => r.x);
-  if (list.length) return list.slice(0, 6);
+  if (list.length) return list.filter((x,i) => list.findIndex(y => y.u === x.u) === i).slice(0, 6);
   if (it.media && mediaQuality({ u: it.media }) >= 0)
     return [{ t: /\.gif(\?|$)/i.test(it.media) ? "gif" : "img", u: it.media,
       k: mediaKindOf({ u: it.media }) }];
   return [];
 }
 function isGitcode(it) { return it?.source === "gitcode"; } /* v304 partition feed */
+function repositoryURL(it) {
+  if (it.kind === "news") return "";
+  if (isGitcode(it)) return safeHref(it.url);
+  const parts=String(it.full_name || "").split("/");
+  if (parts.length!==2 || parts.some(x=>!x || /^\.{1,2}$/.test(x))) return "";
+  return "https://github.com/"+parts.map(encodeURIComponent).join("/");
+}
+function repositoryLink(it) {
+  const url=repositoryURL(it);
+  if (!url) return "";
+  const label=LANG==="zh"?"原仓库":"Repository";
+  return `<a class="repo-origin" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="${label} · ${esc(it.full_name)}">${label}<span aria-hidden="true">↗</span></a>`;
+}
 function openGitcodeOriginal(it) {
   const u = safeHref(it?.url);
   if (u) window.open(u, "_blank", "noopener");
@@ -3305,6 +3344,7 @@ function authorRowHTML(it, cls = "", withFollow = true) {
     <button class="meta-author" data-author="${esc(it.owner)}"${isGitcode(it) ? ` data-gitcode-url="${esc(safeHref(it.url))}"` : ""} aria-label="${esc(it.owner)}">
       <span class="avatar-wrap"><span class="avatar-fallback">${esc((it.owner || "?")[0].toUpperCase())}</span><img src="${esc(mediaSrc(it.avatar))}" alt="" loading="lazy" data-err="remove"></span><span class="author-name">${esc(it.owner)}</span><span class="chev" aria-hidden="true">›</span>
     </button>
+    ${withFollow ? "" : repositoryLink(it)}
     ${!withFollow || self || isGitcode(it) ? "" : `<button class="follow-pill${following ? " on" : following === null ? " unknown" : ""}" data-follow="${esc(it.owner)}" aria-pressed="${following === null ? "mixed" : following}">${following ? T.followingBtn : T.follow}</button>`}
   </div>`;
 }
@@ -3470,7 +3510,7 @@ function densityClass(it) {
    second chance. No media in README = smart+OG stays. */
 const cardMediaTried = new Set();
 function enrichCardMedia(card, it) {
-  if (!card || !it || it.kind === "news" || isGitcode(it)) return;
+  if (!card?.isConnected || !it || it.kind === "news" || isGitcode(it)) return;
   if (mediaListOf(it).length || cardMediaTried.has(it.full_name)) return;
   if (document.hidden || !navigator.onLine || weakNet()) return;
   cardMediaTried.add(it.full_name);
@@ -3478,12 +3518,12 @@ function enrichCardMedia(card, it) {
     if (!got?.md || !card.isConnected) return;
     /* v391 smart-media landing must not rebuild the media DOM
        under a live swipe: retry once the gesture finishes. */
-    if (MotionState.busy()) {
+    if (MotionState.busy() || GestureArbiter.owner || card.querySelector(".dragging, .snapping")) {
       cardMediaTried.delete(it.full_name);
       setTimeout(() => enrichCardMedia(card, it), 600);
       return;
     }
-    const list = extractMediaClient(got.md, it.full_name, it.default_branch || "main");
+    const list = extractMediaClient(got.md, it.full_name, it.default_branch || "main", got.name);
     if (!list.length) return;
     it.media_list = list; it.media = list[0].u;
     const media = card.querySelector(".media");
@@ -3493,6 +3533,7 @@ function enrichCardMedia(card, it) {
       + (slides.length > 1 ? `<span class="media-badge">${esc(mediaKindLabel(slides[0]))}</span><div class="carousel-dots">${slides.map((_, i) => `<span class="dot${i === 0 ? " on" : ""}"></span>`).join("")}</div>` : "");
     card.classList.remove("cover-typo");
     wireCarousel(card, it);
+    if (card.classList.contains("settled")) resumeSettledVideo();
     ambFromCard(card);
   }).catch(() => {});
 }
@@ -3545,6 +3586,15 @@ function carouselTick() {
     kickCarousel(600);
   }, st.dwell());
 }
+function mediaDestination(start, current, width, count, velocity, cancelled) {
+  const origin = Math.round(start / width);
+  const travel = current - start;
+  // A fling chooses a direction from the origin, never adds an extra
+  // page to a drag that has already crossed the midpoint.
+  const delta = cancelled ? 0 : Math.abs(velocity) > 0.45
+    ? -Math.sign(velocity) : Math.abs(travel) >= width * 0.35 ? Math.sign(travel) : 0;
+  return Math.max(0, Math.min(count - 1, origin + delta));
+}
 function wireCarousel(card, it) {
   const media = card.querySelector(".media");
   const track = card.querySelector(".carousel");
@@ -3555,11 +3605,11 @@ function wireCarousel(card, it) {
   track.querySelectorAll("img.slide-media").forEach((img) => {
     if (!img.complete) return;
     const slide = img.closest(".slide");
-    if (img.naturalWidth) { img.classList.add("loaded"); slide.classList.add("slide-loaded"); }
+    if (img.naturalWidth) mediaLoaded({target:img});
     else slide.classList.add("slide-broken");
   });
   track.querySelectorAll("video.slide-media").forEach((vid) => {
-    if (vid.readyState >= 2) { vid.classList.add("loaded"); vid.closest(".slide").classList.add("slide-loaded"); }
+    if (vid.readyState >= 2) mediaLoaded({target:vid});
   });
   const syncBadge = (idx) => {
     if (!badge) return;
@@ -3570,11 +3620,13 @@ function wireCarousel(card, it) {
   };
   syncBadge(0);
   track.children[0]?.classList.add("slide-on"); /* v250 current covers neighbour edge */
-  track.addEventListener("load", () => {
+  const syncAsset = () => {
     const i = Math.min(slides.length - 1,
       Math.max(0, Math.round(track.scrollLeft / Math.max(1, track.clientWidth))));
     syncBadge(i); stageAspect(media, track.children[i]);
-  }, true);
+  };
+  track.addEventListener("load", syncAsset, true);
+  track.addEventListener("loadeddata", syncAsset, true);
   if (slides.length < 2) return;
   let raf = 0;
   track.addEventListener("scroll", () => {
@@ -3612,7 +3664,7 @@ function wireCarousel(card, it) {
      timer chain (28+ timers waking forever, pruned cards included
      until disconnect). Cards now only register state; ONE global
      timer drives the settled card. */
-  let pauseUntil = 0, held = false; /* v183 focus/hover hold */
+  let pauseUntil = 0, held = false, motionId = 0; /* v183 focus/hover hold */
   card.addEventListener("focusin", () => { held = true; });
   card.addEventListener("focusout", (e) => {
     if (!card.contains(e.relatedTarget)) { held = false; pauseUntil = Date.now() + 1500; }
@@ -3647,13 +3699,20 @@ function wireCarousel(card, it) {
         : x.k === "arch" ? 5200 : 3800; /* v135 dwell reads k, not t */
     },
     advance: () => {
-      const cur = curIdx();
+      const cur = curIdx(), epoch = ++motionId;
       if (cur >= slides.length - 1) { /* v205 wrap crossfades, never hard-cuts; no rewind replay */
         if (reducedMotion) track.scrollTo({ left: 0, behavior: "auto" });
         else { track.style.transition = "opacity 240ms var(--ease-smooth)";
           track.style.opacity = "0";
-          setTimeout(() => { track.scrollTo({ left: 0, behavior: "auto" });
-            track.style.opacity = ""; setTimeout(() => { track.style.transition = ""; }, 260); }, 250); } }
+          setTimeout(() => {
+            if (epoch !== motionId) return;
+            if (card._car?.canRun() && track.isConnected)
+              track.scrollTo({ left: 0, behavior: "instant" });
+            track.style.opacity = "";
+            setTimeout(() => { if (epoch === motionId) track.style.transition = ""; }, 260);
+          }, 250);
+        }
+      }
       else track.scrollTo({ left: (cur + 1) * track.clientWidth, behavior: "smooth" });
     },
   };
@@ -3661,10 +3720,17 @@ function wireCarousel(card, it) {
   /* v127 manual carousel drag (维护者: 图片滑不动): native h-scroll was */
   let drag = null;
   track.addEventListener("pointerdown", (e) => {
-    if (drag || e.pointerType === "mouse") return;
-    /* v394 gesture partition: the smart-media area belongs to image
-       switching for the whole touch, edges included — a swipe that
-       starts on the media never becomes a channel swipe. */
+    /* Single-slide media has nothing to switch: never claim the
+       touch, the channel pager owns horizontal swipes there. */
+    if (slides.length <= 1) return;
+    if (drag || e.pointerType === "mouse" || e.isPrimary === false ||
+        MotionState.owner === "channel") return;
+    motionId++;
+    track.style.opacity = ""; track.style.transition = "";
+    track.classList.remove("snapping");
+    track.scrollTo({ left: track.scrollLeft, behavior: "instant" });
+    /* Gesture partition: a multi-slide carousel belongs to image
+       switching for the whole touch, edges included. */
     pauseUntil = Date.now() + 7000;
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sl: track.scrollLeft, horiz: false, t0: performance.now(), lx: e.clientX, vel: 0, samples: [{x:e.clientX,t:performance.now()}] };
   }, { passive: true });
@@ -3675,18 +3741,17 @@ function wireCarousel(card, it) {
     if (!drag.horiz) {
       if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { drag = null; return; }
       if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(dy) * 1.15) return;
-      /* v394 direction lock never transfers: once this touch locks
-         horizontal inside the media area the carousel owns it to
-         release — first/last slide and single-slide cards rubber-
-         band in place instead of handing the same touch to the
-         channel pager (the v308 boundary hand-off is retired).
-         Channel switching lives outside the media area only. */
+      /* Direction lock never transfers: once this touch locks
+         horizontal on a multi-slide carousel it owns it to
+         release, rubber-banding at the first/last slide instead
+         of handing the same touch to the channel pager. */
       /* v391 a failed claim means another gesture owns this
          touch (channel pager): decline, never drag anyway. */
       if (!GestureArbiter.steal("carousel", drag.id)) { drag = null; return; }
       drag.horiz = true; drag.x = t.clientX; drag.sl = track.scrollLeft; /* v136 lock compensation: no jump */
       dx = 0; /* v179: dx was pre-reset — lock frame jumped a full dx then back */
       track.classList.add("dragging");
+      try { track.setPointerCapture(e.pointerId); } catch {}
     }
     e.preventDefault();
     const now = performance.now();
@@ -3703,23 +3768,35 @@ function wireCarousel(card, it) {
   const endDrag = (e) => {
     if (!drag) return;
     if (e && e.pointerId !== drag.id) return;
+    /* Real touch implicitly captures the pointer to the slide child;
+       setPointerCapture(track) then fires lostpointercapture on that
+       child and it bubbles here. That is the capture arriving, not
+       the gesture ending: only the track losing capture cancels. */
+    if (e?.type === "lostpointercapture" && e.target !== track) return;
     /* v179: held still then released must not fling on stale velocity */
-    GestureArbiter.release("carousel", drag.id); const was = drag.horiz, vel = performance.now() - drag.t0 > 80 ? 0 : drag.vel; drag = null;
-    track.classList.remove("dragging");
-    if (!was) return;
+    const { id, horiz, sl, t0: lastMove, vel: speed } = drag;
+    drag = null;
+    GestureArbiter.release("carousel", id);
+    if (!horiz) return;
+    const epoch = ++motionId;
+    const cancelled = e?.type !== "pointerup";
+    const vel = cancelled || performance.now() - lastMove > 80 ? 0 : speed;
     media.dataset.swipedAt = String(Date.now());
-    let idx = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
-    if (Math.abs(vel) > 0.45) idx += vel < 0 ? 1 : -1;
-    idx = Math.max(0, Math.min(slides.length - 1, idx));
+    const width = Math.max(1, track.clientWidth);
+    const idx = mediaDestination(sl, track.scrollLeft, width, slides.length, vel, cancelled);
+    track.classList.add("snapping");
+    track.classList.remove("dragging");
+    if (reducedMotion || !track.isConnected) {
+      track.scrollLeft = idx * width; track.classList.remove("snapping"); return;
+    }
     /* v387 apple-motion snappy, release velocity inherited
        (scrollLeft moves opposite the finger), interruptible. */
     const from = track.scrollLeft, to = idx * track.clientWidth;
     const step = springStepper("snappy", from, to,
       Math.max(-2500, Math.min(2500, -vel * 1000)));
     let last = performance.now(); const t0 = last;
-    track.classList.add("snapping");
     const tick = (now) => {
-      if (drag) { track.classList.remove("snapping"); return; }
+      if (epoch !== motionId || !track.isConnected) return;
       const dt = Math.min(0.032, (now-last)/1000); last = now;
       const {x, v} = step(dt); track.scrollLeft = x;
       if ((Math.abs(x-to)>0.5 || Math.abs(v)>8) && now-t0<900) requestAnimationFrame(tick);
@@ -3729,6 +3806,7 @@ function wireCarousel(card, it) {
   };
   track.addEventListener("pointerup", endDrag, { passive: true });
   track.addEventListener("pointercancel", endDrag, { passive: true });
+  track.addEventListener("lostpointercapture", endDrag, { passive: true });
   track.addEventListener("wheel", () => { pauseUntil = Date.now() + 7000; }, { passive: true });
 }
 function skeletonCard(hint) {
@@ -4294,8 +4372,7 @@ const observer = new IntersectionObserver((entries) => {
         if (itemByFull.get(full)?.kind === "news")
           wireNewsZh(el, el.dataset.trOriginal,
             el.classList.contains("news-summary"), i ? 1 : 0);
-        else wireTranslate(el, el.dataset.trOriginal, null, i ? 1 : 0,
-          { pendingHide: true });
+        else wireTranslate(el, el.dataset.trOriginal, null, i ? 1 : 0);
       }
     });
     /* v232 pre-translate adjacent cards at P1 (next first) and
@@ -4308,8 +4385,7 @@ const observer = new IntersectionObserver((entries) => {
           if (itemByFull.get(nFull)?.kind === "news")
             wireNewsZh(el, el.dataset.trOriginal,
               el.classList.contains("news-summary"), 1);
-          else wireTranslate(el, el.dataset.trOriginal, null, 1,
-            { pendingHide: true });
+          else wireTranslate(el, el.dataset.trOriginal, null, 1);
         }
       });
     /* v234 pre-translate detail hook/summary of settled+next into
@@ -5051,50 +5127,177 @@ async function applyReadmeLanguage(item, full) {
   return item;
 }
 /* Browser twin of enrich.js extractMediaList (detail direct chain). */
-function extractMediaClient(md, full, branch) {
-  const BAD = /(shields\.io|badge|codecov|travis|circleci|appveyor|sponsor|opencollective|star-history|contrib|avatar|favicon|\.svg([?#]|$)|actions\/workflows|wakatime|hits\.|visitor|profile-counter|readme-typing|skillicons|devicon|deploy-on|open-btn|open-in|button|scarf\.sh|buymeacoffee|ko-fi|patreon|discord\.com\/api\/guilds|pixel|tracking|analytics)/i;
-  const LOGO = /(^|[\/_-])(logo|icon|favicon|avatar|banner|header|cover|og[-_]?image)([\/_.-]|$)/i;
-  const found = []; let m, pos = 0;
-  const mdImg = /!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
-  while ((m = mdImg.exec(md)) && found.length < 40) found.push({ url: m[2], alt: m[1] || "", pos: pos++ });
-  const htmlImg = /<img[^>]+src=["']([^"']+)["'][^>]*>/gi;
-  while ((m = htmlImg.exec(md)) && found.length < 56) {
-    const w = m[0].match(/width=["']?(\d+)(?!%)/i);
-    const h = m[0].match(/height=["']?(\d+)(?!%)/i);
-    if (w && parseInt(w[1], 10) < 240) continue;
-    if (h && parseInt(h[1], 10) <= 80) continue;
-    found.push({ url: m[1], alt: "", w: w ? +w[1] : null, h: h ? +h[1] : null, pos: pos++ });
+// Browser copy of the pool extractor. tests/web-experience.mjs checks parity.
+function extractMediaClient(md, full, branch, readmeFile = "") {
+  const BAD_MEDIA = /(shields\.io|badge|codecov|travis|circleci|appveyor|sponsor|opencollective|star-history|contrib|avatar|favicon|\.svg([?#]|$)|actions\/workflows|wakatime|hits\.|visitor|profile-counter|readme-typing|skillicons|devicon|deploy-on|open-btn|open-in|button|scarf\.sh|buymeacoffee|ko-fi|patreon|discord\.com\/api\/guilds|pixel|tracking|analytics)/i;
+
+  /* v183: encode each path segment separately — a branch like
+     "feature/x" or "fix #1" must stay one logical ref in the raw URL
+     (segment-wise %XX), not break into extra path parts / a fragment. */
+  function encodePathSegments(path) {
+    return String(path || "").split("/").filter(Boolean)
+      .map((s) => encodeURIComponent(s)).join("/");
   }
-  const vid = /<(?:video|source)[^>]+src=["']([^"']+)["'][^>]*>|\[[^\]]*\]\(([^)\s]+\.(?:mp4|webm|mov)(?:\?[^)\s]*)?)\)/gi;
-  while ((m = vid.exec(md)) && found.length < 64) found.push({ url: m[1] || m[2], alt: "", pos: pos++ });
-  const seen = new Set(), scored = [];
-  for (const c of found) {
-    let u = c.url.trim();
-    if (!u || u.startsWith("data:")) continue;
-    if (!/^https?:\/\//i.test(u)) {
-      if (u.startsWith("//")) u = "https:" + u;
-      else u = `https://raw.githubusercontent.com/${full}/${branch}/${u.replace(/^\.\//, "").replace(/^\//, "")}`;
+  function rawRepoUrl(fullName, branch, path) {
+    return `https://raw.githubusercontent.com/${encodePathSegments(fullName)}/` +
+      `${encodePathSegments(branch || "main")}/${encodePathSegments(path)}`;
+  }
+  function resolveMedia(url, fullName, branch) {
+    if (!url) return null;
+    url = url.trim().replace(/^<|>$/g, "").split(/\s+/)[0];
+    if (!url || url.startsWith("data:")) return null;
+    if (/^https?:\/\//i.test(url) || url.startsWith("//")) {
+      /* v192 same host gate as news cleanNewsImg: README media is
+         handed to every visitor's browser; private/credential/
+         odd-port/IP-literal hosts are dropped, not rendered. */
+      let u;
+      try { u = new URL(url.startsWith("//") ? "https:" + url : url); }
+      catch { return null; }
+      const host = u.hostname.toLowerCase().replace(/\.$/, "");
+      if (u.protocol !== "https:" || u.username || u.password ||
+          (u.port && u.port !== "443") || !host.includes(".") ||
+          host === "localhost" || host.endsWith(".localhost") ||
+          host.endsWith(".local") || host.endsWith(".internal") ||
+          host === "metadata.google.internal" ||
+          host === "songsong.win" || host.endsWith(".songsong.win") || /* v200 own domains, same as news gate */
+          /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host) || host.includes(":"))
+        return null;
+      return u.href;
     }
-    if (seen.has(u) || BAD.test(u)) continue;
-    const isVideo = /\.(mp4|webm|mov)(\?|$)/i.test(u);
-    const isGif = /\.gif(\?|$)/i.test(u);
-    const isImg = /\.(png|jpe?g|webp|avif)(\?|$)/i.test(u) || /user-attachments|githubusercontent/i.test(u);
-    if (!isVideo && !isGif && !isImg) continue;
-    const hint = `${c.alt} ${u}`.toLowerCase();
-    const kind = mediaKindOf({ u: hint });
-    const isDemo = kind === "demo", isShot = kind === "shot", isArch = kind === "arch";
-    if (!isVideo && LOGO.test(u)) continue; /* v198 logo incl gif */
-    if (!safeMedia(u)) continue;
-    seen.add(u);
-    let score = isVideo ? 100 : isGif ? 58 : 50; /* v198 align server */
-    if (isDemo) score += 30; if (isShot) score += 22; if (isArch) score += 8;
-    if (c.w >= 800) score += 10;
-    score += Math.max(0, 12 - c.pos);
-    scored.push({ t: isVideo ? "video" : isGif ? "gif" : "img", u,
-      k: kind, _s: score, _p: c.pos });
+    // relative to repo root README
+    const clean = url.replace(/^\.\//, "").replace(/^\//, "");
+    const parts = [];
+    for (const p of clean.split("/")) {
+      if (p === "..") parts.pop();
+      else if (p && p !== ".") parts.push(p);
+    }
+    /* keep query/fragment suffixes on the file part intact-ish: only
+       the repo/branch segments are re-encoded here, file segments keep
+       their original spelling (already-encoded %XX must not double). */
+    return `https://raw.githubusercontent.com/${encodePathSegments(fullName)}/` +
+      `${encodePathSegments(branch || "main")}/${parts.join("/")}`;
   }
-  return scored.sort((a, b) => b._s - a._s || a._p - b._p).slice(0, 8)
-    .map(({ _s, _p, ...r }) => r);
+
+  /* Mine ALL valuable README media, ranked: demo video > demo GIF >
+     big screenshot > architecture diagram > other image. Badges, logos,
+     sponsor walls, avatars and tiny icons are filtered out. Each entry:
+     {t: "video"|"gif"|"img", u: url, k, w?, h?} where k is honest:
+     "demo" only on explicit demo evidence, "shot" only on explicit
+     screenshot evidence, "arch" diagram, otherwise "image" （配图） —
+     never default-label an illustration a screenshot. */
+  function mediaKind(hint) {
+    const h = String(hint || "").toLowerCase();
+    if (/(architecture|diagram|flowchart|pipeline|system[-_ ]?design|架构|流程图|原理图)/.test(h)) return "arch";
+    if (/(^|[\/_.\- ])(demo|preview|showcase|walkthrough)([\/_.\- ]|$)|in action|录屏|演示|效果图|实机/.test(h)) return "demo";
+    if (/(screenshot|screen[-_ ]?shot|screen[-_ ]?capture|screenshots|界面截图|应用截图|软件截图|(^|[\/_.\- ])screenshots?([\/_.\- ]|$)|(^|[\/_.\- ])(ui|dashboard)([\/_.\- ]|$)|界面|截图)/.test(h)) return "shot";
+    return "image";
+  }
+  const LOGO_MEDIA = /(^|[\/_-])(logo|icon|favicon|avatar|banner|header|cover|og[-_]?image|social[-_]?preview)([\/_.-]|$)/i;
+  function extractMediaList(md, fullName, branch, readmeFile) {
+    /* v183: collect in DOCUMENT order (pos = match index), filter
+       first, cap last. The old per-type caps (40 md images, then refs,
+       then html...) let a badge wall at the top exhaust the budget
+       before a demo video further down was even seen, and "earlier"
+       meant per-type order, not where it sits in the README.
+       srcKind records the embedding context: an extension-less
+       user-attachments URL is a video in <video>, an image in <img>,
+       and unknowable as a bare link (must not default to img). */
+    md = String(md || "").replace(/```[\s\S]*?```|<!--[\s\S]*?-->/g, "\n");
+    const found = []; // {url, alt, w, h, pos, srcKind}
+    let m;
+    const mdImg = /!\[([^\]]*)\]\(([^)\s]+(?:\([^)]*\))?[^)\s]*)(?:\s+"[^"]*")?\)/g; /* v181 paren URLs */
+    while ((m = mdImg.exec(md)))
+      found.push({ url: m[2], alt: m[1] || "", pos: m.index, srcKind: "img" });
+    /* v181 reference-style images ![alt][ref] + [ref]: url */
+    const refs = Object.create(null);
+    for (const rm of md.matchAll(/^\s*\[([^\]]+)\]:\s*(\S+)/gm)) refs[rm[1].toLowerCase()] = rm[2];
+    const refImg = /!\[([^\]]*)\]\[([^\]]+)\]/g;
+    while ((m = refImg.exec(md))) {
+      const u = refs[m[2].toLowerCase()];
+      if (u) found.push({ url: u, alt: m[1] || "", pos: m.index, srcKind: "img" });
+    }
+    const attr = (tag, name) => {
+      const m = new RegExp('\\s' + name + '\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\'|([^\\s>]+))', 'i').exec(tag);
+      return (m?.[1] ?? m?.[2] ?? m?.[3] ?? "").replace(/&amp;/gi, "&");
+    };
+    const pixels = (value) => /^\d+(?:px)?$/i.test(value) ? parseInt(value, 10) : null;
+    // A <picture> source is not a video. Only video descendants inherit video context.
+    let video = false;
+    const tags = /<\/?(?:img|video|source)\b[^>]*>/gi;
+    while ((m = tags.exec(md))) {
+      const tag = m[0];
+      if (/^<\/video/i.test(tag)) { video = false; continue; }
+      const image = /^<img/i.test(tag);
+      if (/^<video/i.test(tag)) video = !/\/>$/.test(tag);
+      if (!image && !video && !/^<video/i.test(tag)) continue;
+      const url = attr(tag, "src");
+      if (!url) continue;
+      const w = pixels(attr(tag, "width")), h = pixels(attr(tag, "height"));
+      if ((w !== null && w < 240) || (h !== null && h <= 80)) continue;
+      found.push({url, alt: attr(tag,"alt"), w, h, pos:m.index, srcKind:image ? "img" : "video"});
+    }
+    /* bare links: video extensions, plus extension-less
+       user-attachments assets (GitHub's uploaded-video URLs) — the
+       latter stay srcKind "link" so they are not misread as images */
+    const mdVideo = /\[[^\]]*\]\(([^)\s]+(?:\.(?:mp4|webm|mov)(?:\?[^)\s]*)?|user-attachments\/assets\/[0-9a-f-]{36}))\)/gi;
+    while ((m = mdVideo.exec(md)))
+      found.push({ url: m[1], alt: "", pos: m.index, srcKind: "link" });
+    for (const line of md.matchAll(/^\s*(https:\/\/github\.com\/user-attachments\/assets\/[0-9a-f-]{36})\s*$/gim))
+      found.push({url:line[1], alt:"", pos:line.index, srcKind:"link"});
+    found.sort((a, b) => a.pos - b.pos);
+    found.forEach((c, i) => { c.rank = i; });
+
+    const seen = new Set();
+    const scored = [];
+    for (const c of found) {
+      const relative = !/^(?:[a-z][a-z0-9+.-]*:|\/)/i.test(c.url);
+      const dir = readmeFile.slice(0, readmeFile.lastIndexOf("/") + 1);
+      const u = resolveMedia(relative ? dir + c.url : c.url, fullName, branch);
+      if (!u || seen.has(u) || BAD_MEDIA.test(u)) continue;
+      const extVideo = /\.(mp4|webm|mov)([?#]|$)/i.test(u);
+      const isGif = /\.gif([?#]|$)/i.test(u) && c.srcKind !== "video";
+      /* v183 context decides extension-less assets: <video>/bare-link
+         user-attachments = video, <img>/md-image = image; a bare
+         githubusercontent URL with no extension and no img context
+         is unknown and dropped, never guessed as an image. */
+      const isVideo = extVideo || c.srcKind === "video" ||
+        (c.srcKind === "link" && /user-attachments\/assets\//i.test(u));
+      const isImg = !isVideo && !isGif &&
+        (/\.(png|jpe?g|webp|avif)(\?|$)/i.test(u) ||
+          (c.srcKind === "img" && /user-attachments|githubusercontent/i.test(u)));
+      if (!isVideo && !isGif && !isImg) continue;
+      const hint = `${c.alt} ${u}`.toLowerCase();
+      const kind = mediaKind(hint);
+      const isDemo = kind === "demo", isShot = kind === "shot", isArch = kind === "arch";
+      if (!isVideo && LOGO_MEDIA.test(u)) continue; /* v198 logo is logo even when alt says screenshot */
+      if (c.w && c.h && (c.w / c.h > 4 || c.w / c.h < 0.25)) continue; // banner strip
+      /* v183 gif gate: a small/unknown gif (spinner, reaction, badge
+         animation) must not outrank a real screenshot. Explicit demo/
+         shot gifs and large gifs keep the high tier; the rest need
+         demo/shot evidence or width >= 480 to enter at all when the
+         README also offers stills — handled by demotion below. */
+      if (isGif && c.w && c.w < 240) continue;
+      seen.add(u);
+      let score = isVideo ? 100
+        : isGif ? (isDemo || isShot || (c.w && c.w >= 480) ? 90 : 58)
+        : 50;
+      if (isDemo) score += 30;
+      if (isShot) score += 22;
+      if (isArch) score += 8;
+      if (c.w && c.w >= 800) score += 10;
+      else if (c.w && c.w >= 480) score += 5;
+      score += Math.max(0, 12 - c.rank); // earlier in README = more central
+      scored.push({
+        t: isVideo ? "video" : isGif ? "gif" : "img",
+        u, k: kind,
+        ...(c.w ? { w: c.w } : {}), ...(c.h ? { h: c.h } : {}),
+        _s: score, _p: c.pos,
+      });
+    }
+    scored.sort((a, b) => b._s - a._s || a._p - b._p);
+    return scored.slice(0, 8).map(({ _s, _p, ...rest }) => rest); /* cap after filtering */
+  }
+  return extractMediaList(md, full, branch, readmeFile).filter(x => safeMedia(x.u));
 }
 const detailCache = new Map();
 const detailCacheKey = (full) => `${full}|${LANG}|${readmePreferredLang()}`; /* v155 no cross-language cache */
@@ -5197,30 +5400,39 @@ const FEED_URLS = [
   "/feed.json",
   "https://gitgit.pages.dev/feed.json",
   "https://raw.githubusercontent.com/songoao25/gitgit/main/site/feed.json",
+  /* v413 #55: the main domain serves the live KV pool (CORS *); the
+     pages.dev mirror is a deploy snapshot that can lag hours. Mirror
+     visitors race this line so both domains read the same pool. */
+  "https://gitgit.songsong.win/feed.json",
 ];
 let feedPool = null;       // {generated_at, items, byName}
 let v1PendingItems = [];   // v360 Feed v1 arrivals waiting for the unread area
-/* v359 pool self-heal: tab left open across hourly builds must
-   not pin a stale pool; >90min old + visible -> silent refresh
-   (v394: unhanded tail only, never a whole-feed reload jump). */
-setInterval(() => { if (feedPool && !document.hidden &&
-  Date.now() - Date.parse(feedPool.generated_at) > 90 * 60000)
-  silentPoolRefresh().catch(() => {}); }, 10 * 60000);
-let feedPoolPromise = null, feedPoolForceQueued = false;
+// The v1 sync loop handles live deltas. Revalidate the static base separately
+// after a missed build, including a long sleep or a network reconnect.
+let lastPoolCheck = -Infinity;
+function checkPoolAge() {
+  if (!feedPool || document.hidden || navigator.onLine === false ||
+      currentView !== "home" || feedMode !== "home" || sheetOpen ||
+      feedBusy() || loadByChannel.has(channel) || feedPoolPromise) return;
+  const now = Date.now();
+  if (now - lastPoolCheck < 60000 || now - Date.parse(feedPool.generated_at) < 20 * 60000) return;
+  lastPoolCheck = now;
+  silentPoolRefresh().catch(() => {});
+}
+setInterval(checkPoolAge, 5 * 60000);
+document.addEventListener("visibilitychange", checkPoolAge);
+addEventListener("online", checkPoolAge);
+let feedPoolPromise = null, forcedPool = null, fetchingFresh = false;
 async function loadFeedPool(force = false) {
   if (feedPool && !force) return feedPool;
-  /* v198 force during a plain load queues a real refresh after it
-     instead of silently returning the in-flight promise. */
   if (feedPoolPromise) {
-    if (!force) return feedPoolPromise;
-    if (!feedPoolForceQueued) {
-      feedPoolForceQueued = true;
-      feedPoolPromise.catch(() => {}).then(() => {
-        feedPoolForceQueued = false; loadFeedPool(true).catch(() => {});
-      });
-    }
-    return feedPoolPromise;
+    if (!force || fetchingFresh) return feedPoolPromise;
+    // Join one real revalidation behind initial cache hydration.
+    if (!forcedPool) forcedPool = feedPoolPromise.catch(() => null)
+      .then(() => loadFeedPool(true)).finally(() => { forcedPool = null; });
+    return forcedPool;
   }
+  fetchingFresh = force;
   feedPoolPromise = (async () => {
     /* v183 sequential sources: raw first (hourly pool, usually
        freshest); the ~600KB site copy is downloaded ONLY when raw
@@ -5272,6 +5484,9 @@ async function loadFeedPool(force = false) {
       return validateFeed(await res.json());
     };
     const applyPool = (data, feedLine) => {
+      // A slower cache or an old raw upgrade must not roll back the winner.
+      if (feedPool && Date.parse(data.generated_at) < Date.parse(feedPool.generated_at))
+        return feedPool;
       /* auditB P0-1: winning line decides trust — third-party
          mirror pools render downgraded (sanitizePoolItem strips
          install/deploy/homepage); own/GitHub lines keep fields.
@@ -5304,6 +5519,7 @@ async function loadFeedPool(force = false) {
       "feed-site": FEED_URLS[0],
       "feed-mirror": FEED_URLS[1],
       "feed-raw": FEED_URLS[2],
+      "feed-main": FEED_URLS[3],
       "feed-ghproxy": MIRROR_PREFIXES[0] + FEED_URLS[2],
       "feed-jsd":
         "https://fastly.jsdelivr.net/gh/songoao25/gitgit@main/site/feed.json",
@@ -5322,9 +5538,15 @@ async function loadFeedPool(force = false) {
       } catch { /* cache read never blocks the pool */ }
     }
     const pref = netRoutePref();
+    /* v413 #55: on the mirror, same-origin IS the stale snapshot and
+       feed-mirror would duplicate it; the live main-domain pool takes
+       that slot. On the main domain same-origin already is the KV pool
+       and the mirror stays the second own line. */
+    const onMirror = globalThis.location?.hostname === "gitgit.pages.dev";
+    const secondOwn = onMirror ? "feed-main" : "feed-mirror";
     const order = pref === "global"
-      ? ["feed-raw", "feed-site", "feed-mirror"]
-      : ["feed-site", "feed-mirror",
+      ? ["feed-raw", "feed-site", secondOwn]
+      : ["feed-site", secondOwn,
          ...routeRank(["feed-raw", "feed-ghproxy", "feed-jsd"])];
     const { value: data, id: feedLine } = await hedgeRace(
       order.map((id) => ({ id,
@@ -5334,8 +5556,18 @@ async function loadFeedPool(force = false) {
            than 2h must not beat own lines (measured jsDelivr
            serving a 3h-old pool); if every line is stale/failed
            the freshest rejected pool still renders, no blank. */
-        accept: (d, id) => !THIRD_PARTY_FEED_LINES.has(id) ||
-          Date.now() - Date.parse(d.generated_at) < 2 * 3600000,
+        accept: (d, id) => {
+          const age = Date.now() - Date.parse(d.generated_at);
+          if (THIRD_PARTY_FEED_LINES.has(id)) return age < 2 * 3600000;
+          /* v413 #55 freshness over identity: an own snapshot line
+             older than 90min must not win on speed alone while a
+             fresher own/raw line is still racing. Rejected pools are
+             kept by fallback(), so if every line is stale or down
+             the freshest one still renders — never a blank feed. */
+          if ((id === "feed-site" || id === "feed-mirror") &&
+              age > 90 * 60000) return false;
+          return true;
+        },
         fallback: (rej) => {
           const pools = rej.filter((x) => x.value?.items);
           if (!pools.length) throw new Error("feed failed");
@@ -5349,16 +5581,29 @@ async function loadFeedPool(force = false) {
        raw pool between deploys; if >90min old, fetch raw behind the
        already-rendered first screen and swap the pool for the next
        channel/refresh. Never blocks, never throws. */
-    if (Date.now() - Date.parse(data.generated_at) > 90 * 60000) { /* v257 any age upgrades */
-      fetchFeed(FEED_URLS[2]).then((raw) => {
-        if (Date.parse(raw.generated_at) > Date.parse(pool.generated_at))
-          applyPool(raw);
-      }).catch(() => {});
+    if (feedLine !== "feed-raw" && Date.now() - Date.parse(data.generated_at) > 20 * 60000) {
+      /* v413 #55: upgrade via the live main-domain pool first (the
+         mirror snapshot case), then raw; first newer pool swaps in
+         for the next channel/refresh, never blocking first paint. */
+      (async () => {
+        for (const id of ["feed-main", "feed-raw"]) {
+          if (id === feedLine) continue;
+          if (id === "feed-main" &&
+              globalThis.location?.hostname === "gitgit.songsong.win") continue;
+          try {
+            const d = await fetchFeed(feedLines[id]);
+            if (Date.parse(d.generated_at) > Date.parse(pool.generated_at)) {
+              applyPool(d, id);
+              return;
+            }
+          } catch { /* next line; stale pool keeps rendering */ }
+        }
+      })();
     }
     return pool;
   })();
   try { return await feedPoolPromise; }
-  finally { feedPoolPromise = null; }
+  finally { feedPoolPromise = null; fetchingFresh = false; }
 }
 function hashNum(str) {
   let h = 2166136261;
@@ -6027,6 +6272,8 @@ async function loadFeed(reset, opts = {}) {
   const chan = channel;
   const st = queueState(chan);
   const keepCards = !!(opts.keep && feedEl.querySelector(".card[data-full]"));
+  const previousNames = reset && opts.refreshReceipt === "always"
+    ? new Set([...feedEl.querySelectorAll(".card[data-full]")].map(c => c.dataset.full)) : null;
   /* v394 channel switch is a pointer switch: a channel with handed
      items restores instantly from its own queue, even while another
      channel is still loading in the background. */
@@ -6180,8 +6427,20 @@ async function loadFeed(reset, opts = {}) {
       if (bailIfStale(items, hasMore)) return;
       if (!items.length && reset) {
         feedEl.querySelectorAll(".skeleton").forEach((x) => x.remove());
-        clearFeedCards(); feedEl.innerHTML = emptyState(ICONS.compass, T.newsEmpty);
-        loadOk = true; return true; /* v203 empty is a result */
+        clearFeedCards();
+        /* v411 (#96): a failed/empty fetch with no last-known-good is
+           an error with retry, never a fake "no news" result. But a
+           non-empty list filtered to nothing (all seen / not
+           interested) is "caught up", not a network failure. */
+        if (all.length) {
+          feedEl.innerHTML = emptyState(ICONS.compass, T.newsDone);
+          loadOk = true; return true;
+        }
+        feedEl.innerHTML = emptyState(ICONS.compass, T.newsEmpty, T.retry, "newsRetry");
+        $("#newsRetry")?.addEventListener("click", () => {
+          newsFailAt = 0; newsCacheAt = 0; newsForce = true; loadFeed(true);
+        });
+        loadOk = false; return true;
       }
     } else if (chan === "following") {
       const res = await fetchTimeout("/api/following-feed", {}, 9000);
@@ -6291,7 +6550,10 @@ async function loadFeed(reset, opts = {}) {
          The v300 legacy fresh/live chain remains as a fallback when v1 is
          unavailable. */
       let v1Mode = false, v1New = [], v1Failed = false, v1Disc = [], v1DiscFailed = false;
-      if (reset && opts.refreshReceipt && window.GitGitFeedV1) {
+      // Navigation reads the warm queue. Only an explicit pull or re-tap
+      // should wait for the delta followed by live discovery.
+      const manual = reset && opts.refreshReceipt === "always";
+      if (manual && window.GitGitFeedV1) {
         const knownIds = new Set((feedPool?.items || []).map((it) => String(it.id)));
         const vr = await window.GitGitFeedV1.refreshNow({ timeoutMs: 5000, knownIds });
         if (bailIfStale()) return;
@@ -6306,7 +6568,7 @@ async function loadFeed(reset, opts = {}) {
                fill the rest of the batch from the next discovery page. */
             const deltaN = v1FilterForChannel(v1New, chan).slice(0, NEW_DRAIN_MAX).length;
             const need = Math.max(0, NEW_DRAIN_MAX - deltaN);
-            if (need > 0) {
+            if (need > 0 && auth.user) {
               /* v367 internet mode: pull live from GitHub on every refresh;
                  never replay a preloaded corpus as the refresh result. */
               const dr = await livePullBatch(chan, need, 4800, { proxyFirst: netRoutePref() === "cn" });
@@ -6315,15 +6577,13 @@ async function loadFeed(reset, opts = {}) {
                 v1Disc = dr.items;
                 v1MergeIntoPool(v1Disc);
               }
-              if (!dr || !dr.ok || !(dr.items && dr.items.length)) {
+              if (!dr || (!dr.ok && dr.error !== "empty")) {
                 v1DiscFailed = true;
                 if (dr && dr.rateLimited) { liveRateLimited = true; liveRetryAfter = dr.retryAfterSec || 30; }
               }
             }
           }
-        } else {
-          supplementFailed = true; /* fall through to the legacy supplement */
-        }
+        } // Unsupported v1 delegates the result to the legacy request.
       }
       if (v1Mode) {
         const loadedNews = newsP ? await raceMs(newsP, 900, []) : [];
@@ -6371,19 +6631,20 @@ async function loadFeed(reset, opts = {}) {
           }
         }
       } else {
-        let liveConsumed = false, liveTimedOut = false;
+        let liveConsumed = false, liveTimedOut = false, liveFailed = false;
         const liveRawP = (reset &&
           ["recommend", "today", "new"].includes(chan) &&
           (auth.user || opts.refreshReceipt))
           ? (async () => {
               const res = await fetchTimeout(
                 auth.user ? "/api/live-feed" : "/api/fresh", {}, 6000);
-              if (!res.ok) return [];
+              if (!res.ok) throw new Error("live feed unavailable");
               const data = await res.json();
-              const all = (data.items || []).map(borrowFromPool);
+              if (!Array.isArray(data.items)) throw new Error("invalid live feed");
+              const all = data.items.map(borrowFromPool);
               return auth.user ? all
                 : all.filter((it) => !feedPool?.byName.has(it.full_name));
-            })().catch(() => [])
+            })().catch(() => { liveFailed = true; return []; })
           : Promise.resolve([]);
         liveRawP.then((all) => {
           if (!liveConsumed && all.length) queueNewItems(all);
@@ -6391,20 +6652,19 @@ async function loadFeed(reset, opts = {}) {
         /* v394 only a manual refresh (old cards held) waits on
            supplements; first paint / channel switch renders the
            pool batch and late arrivals queue silently. */
-        const liveBudget = opts.refreshReceipt === "always" ? 4500
-          : opts.refreshReceipt ? 2500 : 0;
+        const liveBudget = manual ? 4500 : 0;
         const liveP = Promise.race([
           liveRawP.then((all) => { if (all.length) liveConsumed = true; return all; }),
           new Promise((r) => setTimeout(() => { liveTimedOut = true; r([]); }, liveBudget)),
         ]);
         let liveAll, loadedNews;
         [liveAll, loadedNews] = await Promise.all([
-          liveP, newsP ? raceMs(newsP, opts.refreshReceipt ? 900 : 0, [])
+          liveP, newsP ? raceMs(newsP, manual ? 900 : 0, [])
             : Promise.resolve([])]);
         if (bailIfStale()) return;
         if (opts.refreshReceipt && liveAll.length)
           queueNewItems(liveAll); /* head via drain, no 1:3 mix */
-        else if (opts.refreshReceipt && liveTimedOut) {
+        else if (manual && (liveTimedOut || liveFailed)) {
           supplementFailed = true;
         } else {
           const live = liveAll.filter((it) =>
@@ -6465,6 +6725,13 @@ async function loadFeed(reset, opts = {}) {
       if (!items.length && reset) throw new Error("pool exhausted");
     }
     if (bailIfStale(items, hasMore)) return;
+    if (supplementFailed && keepCards && opts.refreshReceipt === "always" && !liveRateLimited) {
+      // Preserve the currently readable batch on an actual transport failure.
+      // PTR owns its own error receipt. A re-tap needs one here.
+      const failure = new Error("manual refresh unavailable");
+      if (refreshLoaderCount) failure.userMessage = T.refreshFail;
+      throw failure;
+    }
     /* v302 refresh drain: silent arrivals head the refreshed
        batch directly (Douyin calibre), counted for the receipt
        shown only after this render lands. */
@@ -6520,7 +6787,11 @@ async function loadFeed(reset, opts = {}) {
           else toast(T.refreshFail);
         }
       } else {
-        showRefreshNotice(drainedNew + v1HeadCount, opts.refreshReceipt);
+        const newCount = previousNames
+          ? new Set(items.filter(it => it.full_name && !previousNames.has(it.full_name) &&
+              !seen.has(it.full_name) && it.kind !== "news").map(it => it.full_name)).size
+          : drainedNew + v1HeadCount;
+        showRefreshNotice(newCount, opts.refreshReceipt);
       }
     }
   } catch (e) {
@@ -7045,6 +7316,7 @@ function renderDetailRail(it) {
     rail.innerHTML = `<div class="detail-rail${railSwap ? " rail-enter" : ""}">
       ${authorRowHTML(d, "detail-rail-head")}
       <h2 class="detail-rail-title">${esc(d.owner)} / ${esc(d.name)}</h2>
+      ${repositoryLink(d)}
       <p class="detail-rail-hook">${esc(hookPaint(d))}</p>
       <div class="stats"><span class="stat-star">${ICONS.star}<span data-star-count="${esc(d.full_name)}">${fmt(d.stars)}</span></span>
         <span>${T.fork} <span data-fork-count="${esc(d.full_name)}">${fmt(d.forks)}</span></span>${d.language ? `<span><span class="lang-dot"></span>${esc(d.language)}</span>` : ""}
@@ -7067,7 +7339,6 @@ function renderDetailRail(it) {
       ${installCmd(d) ? `<div class="detail-rail-sec"><h4>${T.install}</h4>
         <div class="install-row"><code data-install-cmd>${cmdTokensHTML(installCmd(d))}</code>${copyBtnHTML('id="drCopy"')}</div></div>` : ""}
       <div class="detail-links">
-        <a class="topic topic-link" href="https://github.com/${esc(d.full_name)}" target="_blank" rel="noopener">${T.openGithub}</a>
         ${safeHref(d.homepage) ? `<a class="topic topic-link" href="${esc(safeHref(d.homepage))}" target="_blank" rel="noopener">${homepageLabel(d.homepage)}</a>` : ""}
         ${(d.deploy || []).filter((x) => safeHref(x.url)).map((x) => `<a class="topic topic-link" href="${esc(safeHref(x.url))}" target="_blank" rel="noopener">${esc(x.label)}</a>`).join("")}
       </div>
@@ -7076,7 +7347,6 @@ function renderDetailRail(it) {
         <span><kbd>S</kbd>${T.save}</span><span><kbd>F</kbd>${T.fork}</span>
         <span><kbd>L</kbd>${T.later}</span><span><kbd>/</kbd>${T.search}</span></div>
     </div>`;
-    rail.scrollTop = prevScroll; /* v179 enriched repaint must not yank scroll */
     const card = feedEl.querySelector(`.card[data-full="${CSS.escape(d.full_name)}"]`);
     wireAuthorRow(rail);
     rail.querySelector("#drStar").addEventListener("click", () => toggleStar(d, card));
@@ -7092,11 +7362,11 @@ function renderDetailRail(it) {
       wireSummaryRows(rail.querySelector("#drSummary")); /* v261 per-row */
       if (!wirePretranslated(rail.querySelector(".detail-rail-hook"),
             shortHook(d), poolZh(d, "hook_zh")))
-        wireTranslate(rail.querySelector(".detail-rail-hook"), shortHook(d), null, 0,
-          { pendingPlaceholder: true });
+        wireTranslate(rail.querySelector(".detail-rail-hook"), shortHook(d), null, 0);
       loadReadmeInto(rail.querySelector("#drReadme"), d);
       /* v242 summary + structured README together, full on tap */
     }
+    rail.scrollTop = prevScroll; // Restore only after reattaching the full README.
     if (prevFocusId) rail.querySelector(`#${CSS.escape(prevFocusId)}`)?.focus({ preventScroll: true });
     const cp = rail.querySelector("#drCopy");
     if (cp) cp.addEventListener("click", () => copyWithFeedback(cp, installCmd(d)));
@@ -7226,66 +7496,27 @@ for (const ev of ["pointerup", "pointercancel", "touchend", "touchcancel"])
       GestureArbiter.release(GestureArbiter.owner, id);
   }, { passive: true, capture: true });
 /* Channel tabs (v42 text tabs + sliding underline, free scroll; */
-function chanHint() { /* v127: no arrow, no fade mask — tabs plain */ }
 function fitChannels() {
   const nav = $("#channels");
-  if (!nav) return;
-  nav.style.width = "";
-  const chips = [...nav.querySelectorAll(".chip")];
-  for (const c of chips) { c.style.width = ""; c.style.minWidth = ""; }
-  /* v236 resting strip never half-cuts a chip (next chip fully
-     hidden until swipe), all phone/tablet widths/locales.
-     v307 floating capsule: snapping the strip to the last whole
-     chip left a dead hole inside the glass shell (360px: strip
-     ended 202, search at 243, the hidden AI chip's layout box
-     sat 0.5px from the search circle). Instead the whole chips
-     grow proportionally to fill the capsule exactly — same
-     whole-chip rest state, no hole, no贴边. The visible count
-     is chosen so the scale stays in [0.9, 1.3] (a chip may
-     shrink a touch to rest whole instead of half-cut, v308
-     apk pill crowding); if no count fits that band, fall back
-     to the v236 snapped strip (never half-cut). */
-  if (innerWidth < 1024 && chips.length) {
-    const nr = nav.getBoundingClientRect();
-    const avail = nr.width;
-    const naturals = chips.map((c) => {
-      const r = c.getBoundingClientRect();
-      return { w: r.width, right: r.right - nr.left + nav.scrollLeft };
-    });
-    let whole = 0, wholeRight = 0;
-    for (const n of naturals) {
-      if (n.right <= avail + 1) { whole++; wholeRight = n.right; }
-      else break;
-    }
-    let best = null;
-    for (let k = Math.max(1, whole - 1); k <= Math.min(chips.length, whole + 1); k++) {
-      const sum = naturals.slice(0, k).reduce((s, n) => s + n.w, 0);
-      const fixed = naturals[k - 1].right - sum; /* padding + gaps */
-      const scale = (avail - fixed) / sum;
-      if (scale >= 0.9 && scale <= 1.3 &&
-          (!best || Math.abs(scale - 1) < Math.abs(best.scale - 1))) {
-        best = { k, scale };
-      }
-    }
-    if (best) {
-      chips.forEach((c, i) => {
-        const w = (naturals[i].w * best.scale).toFixed(2) + "px";
-        c.style.width = w;
-        c.style.minWidth = w; /* tier min-width must not block shrink-to-fit */
-      });
-    } else if (wholeRight > 0) {
-      nav.style.width = Math.ceil(wholeRight) + "px";
-    }
-  }
-  chanHint();
+  if (!nav || !nav.clientWidth || document.body.classList.contains("pager-active")) return;
+  const chips = Array.from(nav.querySelectorAll(".chip"));
+  const active = chips.findIndex(c => c.classList.contains("active"));
+  if (active < 0) return;
+  chips.forEach(c => c.classList.remove("outside-strip"));
+  if (isDesktop()) return;
+  // Keep natural label widths and a stable layout for the swipe animation.
+  const width = nav.clientWidth;
+  const current = chips[active];
+  let start = active;
+  while (start > 0 && current.offsetLeft + current.offsetWidth - chips[start-1].offsetLeft <= width-2) start--;
+  nav.scrollLeft = chips[start].offsetLeft;
+  const frame = nav.getBoundingClientRect();
+  const clipped = chips.map(c => {
+    const r = c.getBoundingClientRect();
+    return c !== current && (r.left < frame.left-0.5 || r.right > frame.right+0.5);
+  });
+  chips.forEach((c,i) => c.classList.toggle("outside-strip",clipped[i]));
 }
-$("#channels")?.addEventListener("scroll", chanHint, { passive: true });
-/* v122 fade semantics: initial position shows tabs complete, no */
-for (const ev of ["touchmove", "wheel", "pointerdown"])
-  $("#channels")?.addEventListener(ev, (e) => {
-    if (ev === "pointerdown" && e.pointerType === "mouse" && e.button !== 0) return;
-    e.currentTarget.dataset.userScrolled = "1";
-  }, { passive: true });
 let railResizeT = 0, lastFeedH = 0;
 addEventListener("resize", () => {
   fitChannels();
@@ -7504,8 +7735,7 @@ function smartSummaryText(d) {
   const zh = contentLang() === "zh";
   return summaryRows(d).map(([k, v]) => `${k}${zh ? "：" : ": "}${v}`).join("\n");
 }
-function smartSummaryHTML(d) {
-  const rows = summaryRows(d);
+function smartSummaryHTML(d, rows = summaryRows(d)) {
   if (!rows.length) return `<p class="sum-empty">${esc(T.noSummary)}</p>`;
   return rows.map(([k, v, kind]) => `<div class="sum-row"><span class="sum-label">${esc(k)}</span><span class="sum-text${kind === "code" ? " sum-code" : ""}"${kind === "code" ? " data-no-tr" : ""}>${esc(v)}</span></div>`).join("");
 }
@@ -7724,7 +7954,7 @@ function mdInline(t, detail) {
            .replace(/&lt;br\s*\/?&gt;/gi, "<br>");
   /* v154 GitHub autolinks: emoji, mentions, issues, commits, video */
   out = out.replace(/:([a-z0-9_+-]+):/gi, (m, name) => MD_EMOJI[name.toLowerCase()] || m);
-  out = out.replace(/(^|[\s(])((?:https?:\/\/[^\s<]+?\.(?:mp4|webm|mov)(?:\?[^\s<]*)?))/gi,
+  out = out.replace(/(^|[\s(])((?:https?:\/\/[^\s<]+?\.(?:mp4|webm|mov)(?:\?[^\s<]*)?|https:\/\/github\.com\/user-attachments\/assets\/[a-f0-9-]{36}))/gi,
     (m, pre, url) => { const safeSrc = mediaSrc(url.replace(/[.,;:!?]+$/, ""));
       return safeSrc ? `${pre}${seal(`<video class="md-video" src="${esc(safeSrc)}" controls preload="metadata" playsinline></video>`)}` : m; });
   out = out.replace(/(^|[\s(])([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)#(\d+)\b/g,
@@ -7885,7 +8115,7 @@ function renderMarkdown(md, detail, nested = false) {
       const tag=(joined.match(/<video\b[^>]*>/i)||[""])[0];
       const src=mdAttr(tag,"src")||mdAttr((joined.match(/<source\b[^>]*>/i)||[""])[0],"src");
       const poster=mdAttr(tag,"poster");
-      const safe=mediaSrc(readmeResolve(src,detail));
+      const safe=src && safeMedia(readmeResolve(src,detail)) ? mediaSrc(readmeResolve(src,detail)) : "";
       const posterAttr=poster?' poster="'+esc(mediaSrc(readmeResolve(poster,detail)))+'"':""; // README video poster (v39 guard is carousel-only)
       if (safe) html.push(`<video class="md-video" src="${esc(safe)}"${posterAttr} controls preload="metadata" playsinline></video>`);
       continue; }
@@ -8225,12 +8455,13 @@ async function loadReadmeInto(el, detail) {
   if (!got) {
     if (el.querySelector(".readme-digest")) return; /* v305 cached glance stays */
     el.innerHTML = `<p class="readme-empty">${LANG === "zh"
-      ? "README 暂时没加载出来，智能总结在上面。"
-      : "README could not load right now; the summary above still works."}</p>
+      ? "README 暂时无法加载。可重试或打开原仓库。"
+      : "Unable to load the README. Retry or open the repository."}</p>
       <button class="readme-expand" type="button" data-readme-retry>${
         LANG === "zh" ? "重试" : "Retry"}</button>`;
     el.querySelector("[data-readme-retry]")?.addEventListener("click", () => {
       readmeCache.delete(`${detail.full_name}|${detail.default_branch || "main"}|${readmePreferredLang()}`);
+      el.setAttribute("aria-busy", "true");
       el.innerHTML = `<div class="rd-skel"><span></span><span></span><span></span></div>`;
       loadReadmeInto(el, detail);
     });
@@ -8491,25 +8722,28 @@ function wireGalleryImages(scope, selector = ".gallery-item img") {
   });
 }
 function renderDetail(detail, keepScroll = false, replace = false) {
+  const rows = summaryRows(detail);
+  keepScroll = sameProjectScroll(sheetBodyEl, detail.full_name, keepScroll);
   const scroll = keepScroll ? sheetBodyEl.scrollTop : 0;
-  const focusCap = replace ? captureFocus(sheetBodyEl) : null; /* v185 */
+  const focusCap = replace && keepScroll ? captureFocus(sheetBodyEl) : null; /* v185 */
   openSheet(`
-    <h2 class="detail-title" data-sheet-detail="${esc(detail.full_name)}">${esc(detail.name)}</h2>
+    <div class="repo-heading"><h2 class="detail-title" data-sheet-detail="${esc(detail.full_name)}">${esc(detail.name)}</h2>
+    ${repositoryLink(detail)}</div>
     <p class="detail-hook">${esc(hookPaint(detail))}</p>
     ${whyRecommended(detail) ? `<p class="why-rec">${esc(whyRecommended(detail))}</p>` : ""}
-    <p class="detail-meta"><span class="detail-repo">${esc(detail.owner)} / ${esc(detail.name)}</span><span class="stat-star">${ICONS.star}<span data-star-count="${esc(detail.full_name)}">${fmt(detail.stars)}</span></span><span>${T.fork} <span data-fork-count="${esc(detail.full_name)}">${fmt(detail.forks)}</span></span>${detail.language ? `<span>${esc(detail.language)}</span>` : ""}${detail.license ? `<span>${esc(detail.license)}</span>` : ""}${trToggleHTML()}</p>
+    <p class="detail-meta"><span class="stat-star">${ICONS.star}<span data-star-count="${esc(detail.full_name)}">${fmt(detail.stars)}</span></span><span>${T.fork} <span data-fork-count="${esc(detail.full_name)}">${fmt(detail.forks)}</span></span>${detail.language ? `<span>${esc(detail.language)}</span>` : ""}${detail.license ? `<span>${esc(detail.license)}</span>` : ""}${trToggleHTML()}</p>
     ${authorRowHTML(detail, "author-card")}
     ${(() => { const slides = carouselSlides(detail).filter((x) => x.u); return `
     <p class="sheet-label gallery-label">${T.gallery}</p>
     <div class="gallery">${slides.map((x) => `
       <figure class="gallery-item${x.k === "og" ? " slide-og" : ""}">
         ${x.t === "video"
-          ? `<video src="${esc(mediaSrc(x.u))}" muted loop playsinline preload="none" data-autoplay-video data-load="gallery" data-err="gallery"></video>`
-          : `<img src="${esc(mediaSrc(x.u))}" alt="" loading="lazy" decoding="async" data-load="gallery" data-err="gallery">`}
+          ? `<video src="${esc(mediaSrc(x.u))}" muted loop playsinline preload="metadata" data-autoplay-video data-load="gallery" data-err="gallery"></video>`
+          : `<img src="${esc(mediaSrc(x.u))}" alt="" loading="eager" decoding="async" data-load="gallery" data-err="gallery">`}
         <figcaption>${esc(mediaKindLabel(x))}</figcaption>
       </figure>`).join("")}</div>`; })()}
-    <p class="sheet-label">${LANG === "zh" ? "智能总结" : "Summary"}</p>
-    <div id="detailSummary" class="readme-summary">${smartSummaryHTML(detail)}</div>
+    ${rows.length ? `<p class="sheet-label">${LANG === "zh" ? "智能总结" : "Summary"}</p>
+    <div id="detailSummary" class="readme-summary">${smartSummaryHTML(detail, rows)}</div>` : ""}
     <p class="sheet-label">README ${LANG === "zh" ? "结构速览" : "at a glance"} ${readmeLabelHtml(detail)}</p>
     <div id="detailReadme" class="readme-box" aria-busy="true"><div class="rd-skel"><span></span><span></span><span></span></div></div>
     ${displayTopics(detail, smartTagEntries(detail).map((x) => x.key)).length ? `<p class="sheet-label">${T.searchTopics}</p><div class="who-tags">${displayTopics(detail, smartTagEntries(detail).map((x) => x.key)).slice(0, 8).map((t) =>
@@ -8542,12 +8776,11 @@ function renderDetail(detail, keepScroll = false, replace = false) {
   loadReadmeInto(sheetBodyEl.querySelector("#detailReadme"), detail);
   /* v242 summary + structured README together, full on tap */
   /* v233 detail hook translation + v234 detail opens already Chinese: pool summary_zh/hook_zh
-     first frame; else P0 translate with honest pending placeholder */
+     first frame; keep original text readable until translation resolves */
   wireSummaryRows(sheetBodyEl.querySelector("#detailSummary")); /* v261 per-row */
   if (!wirePretranslated(sheetBodyEl.querySelector(".detail-hook"),
         shortHook(detail), poolZh(detail, "hook_zh")))
-    wireTranslate(sheetBodyEl.querySelector(".detail-hook"), shortHook(detail), null, 0,
-      { pendingPlaceholder: true });
+    wireTranslate(sheetBodyEl.querySelector(".detail-hook"), shortHook(detail), null, 0);
   wireAuthorRow(sheetBodyEl);
   sheetBodyEl.querySelector("#detailStar").addEventListener("click", () => toggleStar(detail, card));
   sheetBodyEl.querySelector("#detailFork").addEventListener("click", () => openForkSheet(detail));
@@ -8653,13 +8886,11 @@ function wireCard(card, it) {
   });
   wireAuthorRow(card);
   if (!wirePretranslated(card.querySelector(".hook"), shortHook(it), poolZh(it, "hook_zh")))
-    wireTranslate(card.querySelector(".hook"), shortHook(it), null, 3,
-      { pendingHide: true }); /* reserve exact box, no English flash */
+    wireTranslate(card.querySelector(".hook"), shortHook(it), null, 3);
   if (!wirePretranslated(card.querySelector(".card-summary"),
         (() => { const c = summarySources(it).find((x) => x && textLang(String(x)) !== "zh"); return c ? cleanSummary(c).slice(0, 420) : cardSummary(it); })(),
         poolZh(it, "summary_zh") && textLang(cardSummary(it)) === "zh" ? cardSummary(it) : ""))
-    wireTranslate(card.querySelector(".card-summary"), cardSummary(it), null, 3,
-      { pendingHide: true });
+    wireTranslate(card.querySelector(".card-summary"), cardSummary(it), null, 3);
   /* v304 GitCode rail counts are the source's; taps open the
      original instead of firing GitHub star/fork on a namesake */
   card.querySelector(".act-star").addEventListener("click", () =>
@@ -8715,21 +8946,26 @@ function renderChannels() {
   nav.innerHTML = `<span class="chip-indicator" aria-hidden="true"></span>` +
     ids.map((id) =>
     `<button class="chip${id === channel ? " active" : ""}" data-channel="${id}" aria-pressed="${id === channel}">${esc(T.channels[id] || id)}</button>`).join("");
-  /* Position synchronously first — rAF can be throttled on iOS when the */
-  /* v48 safe zone: the active label + underline must rest fully */
-  const activeChip = nav.querySelector(".chip.active");
-  if (activeChip && !isDesktop()) {
-    const lo = activeChip.offsetLeft - 6;
-    const hi = activeChip.offsetLeft + activeChip.offsetWidth + 60 - nav.clientWidth;
-    if (nav.scrollLeft > lo) nav.scrollLeft = Math.max(0, lo);
-    else if (nav.scrollLeft < hi) nav.scrollLeft = Math.max(0, hi);
-  }
   fitChannels();
   moveChipIndicator(nav, false);
   requestAnimationFrame(() => { fitChannels(); moveChipIndicator(nav, false); });
   document.fonts?.ready.then(() => moveChipIndicator(nav, false));
   if (!nav.dataset.indicatorWatch) {
     nav.dataset.indicatorWatch = "1";
+    nav.addEventListener("keydown", e => {
+      if (!e.target.matches(".chip") || !["ArrowLeft","ArrowRight","Home","End"].includes(e.key)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const items = Array.from(nav.querySelectorAll(".chip"));
+      const i = items.indexOf(e.target);
+      const next = items[e.key==="Home"?0:e.key==="End"?items.length-1:i+(e.key==="ArrowRight"?1:-1)];
+      if (!next || next===e.target) return;
+      next.click();
+      next.focus({preventScroll:true});
+    });
+    const refit = () => { fitChannels(); moveChipIndicator(nav, false); };
+    if (typeof ResizeObserver === "function") new ResizeObserver(refit).observe(nav);
+    document.fonts?.addEventListener("loadingdone",refit);
     let indRaf = 0;
     nav.addEventListener("scroll", () => {
       /* F3: paint() scrolls the strip itself mid-swipe; this
@@ -8737,7 +8973,10 @@ function renderChannels() {
          in the same gesture, so it stopped following the finger. */
       if (document.body.classList.contains("pager-active")) return;
       if (indRaf) return;
-      indRaf = requestAnimationFrame(() => { indRaf = 0; moveChipIndicator(nav, false); });
+      indRaf = requestAnimationFrame(() => {
+        indRaf = 0;
+        if (!document.body.classList.contains("pager-active")) moveChipIndicator(nav, false);
+      });
     }, { passive: true });
     addEventListener("resize", () => moveChipIndicator(nav, false));
     addEventListener("orientationchange", () =>
@@ -8746,45 +8985,44 @@ function renderChannels() {
   requestAnimationFrame(fitChannels);
   document.fonts?.ready.then(fitChannels);
   nav.querySelectorAll(".chip").forEach((chip) => {
-    chip.addEventListener("click", () => {
-      /* v391 tab-strip swipe switches channel; its trailing
-         click must not also tap-switch/refresh */
-      if (performance.now() - (window.__chanSwipedAt || 0) < 350) return;
-      if (chip.dataset.channel === channel && feedMode === "home" && currentView === "home") {
-        /* v302 Douyin calibre: tap the active channel = refresh.
-           Silent arrivals drain to the head, receipt after render. */
-        freshSeed();
-        showRefreshLoader();
-        Promise.resolve(loadFeed(true, { keep: true, refreshReceipt: "always" }))
-          .catch(() => {}).finally(hideRefreshLoader);
-        return;
-      }
-      /* v394 pointer switch: snapshot the channel being left into
-         its own queue, keep the seed, restore the target channel
-         at its own position instead of rebuilding it from zero. */
-      if (feedMode === "home") snapshotChannel(channel);
-      channel = chip.dataset.channel;
-      channelQueues.switchTo(channel);
-      feedMode = "home";
-      topicGen++; /* v190 channel switch is navigation: late topic must not hijack */
-      bumpAuthIntent(); /* v183 */
-      showView("home");
-      pushRoute("/");
-      nav.querySelectorAll(".chip").forEach((c) => {
-        const on = c.dataset.channel === channel;
-        c.classList.toggle("active", on);
-        c.setAttribute("aria-pressed", String(on)); /* v183 */
-      });
-      moveChipIndicator(nav);
-      chanHint();
-      const sl = nav.scrollLeft, vw = nav.clientWidth;
-      const fullyVisible = chip.offsetLeft >= sl + 6 && chip.offsetLeft + chip.offsetWidth <= sl + vw - 60;
-      if (!fullyVisible) nav.scrollTo({
-        left: Math.max(0, chip.offsetLeft + chip.offsetWidth + 60 - vw),
-        behavior: reducedMotion ? "auto" : "smooth" });
-      loadFeed(true, { restore: true, refreshReceipt: "newOnly" }); /* v302+v394 */
+    chip.addEventListener("click", (e) => {
+      // Suppress only the compatibility click after a real drag.
+      if (e.detail && window.__chanSwipedAt != null &&
+          performance.now() - window.__chanSwipedAt < 350) return;
+      selectFeedChannel(nav, chip, false);
     });
   });
+}
+function selectFeedChannel(nav, chip, fromSwipe) {
+  if (chip.dataset.channel === channel && feedMode === "home" && currentView === "home") {
+    /* v302 Douyin calibre: tap the active channel = refresh.
+       Silent arrivals drain to the head, receipt after render. */
+    freshSeed();
+    showRefreshLoader();
+    Promise.resolve(loadFeed(true, { keep: true, refreshReceipt: "always" }))
+      .catch(() => {}).finally(hideRefreshLoader);
+    return;
+  }
+  /* v394 pointer switch: snapshot the channel being left into
+     its own queue, keep the seed, restore the target channel
+     at its own position instead of rebuilding it from zero. */
+  hideRefreshNotice();
+  if (feedMode === "home") snapshotChannel(channel);
+  channel = chip.dataset.channel;
+  channelQueues.switchTo(channel);
+  feedMode = "home";
+  topicGen++; /* v190 channel switch is navigation: late topic must not hijack */
+  bumpAuthIntent(); /* v183 */
+  showView("home");
+  pushRoute("/");
+  nav.querySelectorAll(".chip").forEach((c) => {
+    const on = c.dataset.channel === channel;
+    c.classList.toggle("active", on);
+    c.setAttribute("aria-pressed", String(on)); /* v183 */
+  });
+  fitChannels();
+  moveChipIndicator(nav, !fromSwipe);
+  loadFeed(true, { restore: true, refreshReceipt: "newOnly" }); /* v302+v394 */
 }
 /* v308 whole-page pager (维护者真机: 手势体系有但画面没跟上, 只有
    部分元素在动): the WHOLE page follows the finger as one sheet —
@@ -8830,7 +9068,7 @@ function renderChannels() {
     }
     if (next === "news") return newsCache?.[0] || null;
     if (["following", "gitcode"].includes(next) || !feedPool) return null;
-    const key = next + ":" + sessionSeed;
+    const key = next + ":" + sessionSeed + ":" + feedPool.generated_at;
     if (!headCache.has(key)) {
       if (headCache.size > 24) headCache.clear();
       headCache.set(key,
@@ -8875,10 +9113,10 @@ function renderChannels() {
     el.appendChild(feed);
     return { el, item, key: previewKey(next) };
   };
-  const previewKey = (next) => next + ":" + sessionSeed + ":" +
+  const previewKey = (next) => next + ":" + sessionSeed + ":" + (feedPool?.generated_at || "") + ":" +
     (channelQueues.peek(next)?.anchor || "");
   const prewarm = () => {
-    if (tracking || committing || feedMode !== "home") return;
+    if (tracking || settling || committing || document.hidden || feedMode !== "home") return;
     for (const dir of [-1, 1]) {
       const next = neighbour(dir);
       if (!next) continue;
@@ -8903,7 +9141,7 @@ function renderChannels() {
     if (previewFor === next && preview) return preview;
     dropPreview();
     let hit = previewCache.get(next);
-    if (!hit) { hit = buildPreview(next); previewCache.set(next, hit); }
+    if (!hit || hit.key !== previewKey(next)) { hit = buildPreview(next); previewCache.set(next, hit); }
     preview = hit.el; previewFor = next; previewItem = hit.item;
     document.body.appendChild(preview);
     return preview;
@@ -9038,27 +9276,34 @@ function renderChannels() {
       /* commit: underline already rests on the target chip; the
          chip click animates from there. Resetting to the old
          channel here was the label twitch on landing. */
-      if (!keepPreview) moveChipIndicator(nav, false);
+      if (!keepPreview) { fitChannels(); moveChipIndicator(nav, false); }
     }
     geo = null;
     schedulePrewarm();
   };
   document.addEventListener("pointerdown", (e) => {
-    if (e.pointerType === "mouse" || tracking) return;
-    if (feedMode !== "home") return;
+    if (e.pointerType === "mouse" || e.isPrimary === false || tracking) return;
+    if (feedMode !== "home" || currentView !== "home") return;
     if (sheetOpen || sheetState !== "closed") return;
     const x = e.clientX, edge = x < 28 || x > innerWidth - 28;
-    /* v394 gesture partition: inside the smart-media area a
-       horizontal swipe only switches images (carousel owns it,
-       rubber-banding at the ends); outside it — tab strip and the
-       rest of the page — a horizontal swipe only switches channel.
-       Direction lock never transfers between the two, so the pager
-       does not even track a media-origin touch. A mid-settle grab
-       (offset already moving) still belongs to the pager. */
+    /* Gesture partition by actual capability: a multi-slide
+       carousel switches images; everywhere else — tab strip,
+       single image, news cover, card text — a horizontal swipe
+       switches channel. Direction lock never transfers, so the
+       pager does not track a multi-slide-origin touch. A
+       mid-settle grab still belongs to the pager. */
     const inTabs = !!e.target.closest("#channels");
-    mediaOrigin = !inTabs && !!e.target.closest(".media");
-    if (mediaOrigin && Math.abs(offset) <= 2) return;
-    if (!edge && !inTabs && e.target.closest(".topic-row, .rail-actions, button, a, input, textarea, select, #sheet, [data-no-swipe]")) return;
+    /* Only an actually switchable multi-slide carousel owns the
+       horizontal swipe. A single project image and a news cover
+       (.media.news-media, no carousel track) belong to the channel
+       pager — excluding every .media made those areas a dead zone
+       where no swipe could leave AI/News (maintainer iOS report). */
+    const mediaEl = inTabs ? null : e.target.closest(".media");
+    mediaOrigin = !!mediaEl &&
+      mediaEl.querySelectorAll(".carousel > .slide").length > 1;
+    if (mediaOrigin || (settling && Math.abs(offset) <= 2)) return;
+    if (!inTabs && (edge || !feedEl.contains(e.target))) return;
+    if (!inTabs && e.target.closest(".topic-row, .rail-actions, button, a, input, textarea, select, #sheet, [data-no-swipe]")) return;
     if (GestureArbiter.owner && GestureArbiter.owner !== "ptr") return;
     settleAnim++; settling = false; /* grab mid-settle: offset+velocity carry over */
     /* v390 loading never steals the gesture: grabbing during a
@@ -9080,7 +9325,7 @@ function renderChannels() {
     samples = [{ x, t: performance.now() }];
     tracking = true; horizontal = Math.abs(offset) > 2;
     begun = false;
-    cacheGeo();
+    if (horizontal) cacheGeo();
     /* v391 tentative until horizontal lock: beginning the
        motion machine on every touch froze carousel advance
        and deferred loads even for image swipes and vertical
@@ -9099,7 +9344,8 @@ function renderChannels() {
   }, { passive: true });
   document.addEventListener("pointermove", (e) => {
     if (!tracking || e.pointerId !== chanId) return;
-    const evs = e.getCoalescedEvents?.() || [e];
+    const batch = e.getCoalescedEvents?.();
+    const evs = batch?.length ? batch : [e];
     for (const ev of evs)
       samples.push({ x: ev.clientX, t: ev.timeStamp || performance.now() });
     while (samples.length > 2 &&
@@ -9112,8 +9358,7 @@ function renderChannels() {
       if (GestureArbiter.owner && GestureArbiter.owner !== "ptr" &&
           GestureArbiter.owner !== "channel") { tracking = false; return; }
       const lock = GestureArbiter.lock(mx, my);
-      if (lock === "y" && Math.abs(my) > 24 &&
-          Math.abs(my) > Math.abs(mx) * 1.5) {
+      if (lock === "y") {
         tracking = false; if (begun) cleanup(); return;
       }
       if (lock === "x" && Math.abs(mx) > 8) {
@@ -9121,6 +9366,7 @@ function renderChannels() {
           tracking = false; if (begun) cleanup(); return;
         }
         horizontal = true; lockX = e.clientX; baseOffset = offset;
+        cacheGeo();
         if (!begun) {
           begun = true;
           MotionState.begin("channel");
@@ -9161,7 +9407,7 @@ function renderChannels() {
     const dir = offset < 0 ? 1 : -1;
     const next = neighbour(dir);
     const projected = offset + vel * 0.16;
-    const commit = next && (Math.abs(projected) > W() / 4 ||
+    const commit = next && Math.abs(offset) > 2 && (projected * -dir > W() / 4 ||
       (Math.abs(vel) > 350 && Math.sign(vel) === Math.sign(offset) &&
        Math.abs(offset) > 16));
     if (!commit) { settle(0, vel, cleanup); return; }
@@ -9181,8 +9427,14 @@ function renderChannels() {
       window.__pagerHeadItem = item || null;
       if (currentView !== "home") showView("home");
       cleanup(true);
-      document.querySelector(
-        `#channels .chip[data-channel="${next}"]`)?.click();
+      const nav = $("#channels");
+      const chip = nav?.querySelector(`.chip[data-channel="${next}"]`);
+      if (!chip) {
+        committing = false; window.__pagerLoading = false;
+        window.__pagerHeadItem = null;
+        MotionState.finish(false); dropPreview(); return;
+      }
+      selectFeedChannel(nav, chip, true);
       previewCache.delete(next);
       const gen = ++commitGen;
       if (!pv) { committing = false; window.__pagerLoading = false;
@@ -9224,12 +9476,15 @@ function renderChannels() {
     { passive: true });
   window.__cancelChannelPager = () => {
     tracking = false; horizontal = false; committing = false;
+    if (chanId != null) GestureArbiter.release("channel", chanId);
+    chanId = null;
     settling = false; commitGen++; window.__pagerLoading = false;
     window.__pagerHeadItem = null;
     cleanup();
   };
   const sweep = () => {
-    if (!tracking && !committing && !settling) cleanup();
+    if (tracking) end(true);
+    else if (!committing && !settling && offset !== 0) cleanup();
   };
   setInterval(() => {
     /* watchdog: only a settle stuck past its 900ms cap (plus
@@ -9386,7 +9641,7 @@ document.addEventListener("keydown", (e) => {
   if (k === "s" && it && it.kind !== "news") { toggleStar(it, card); return; }
   if (k === "f" && it && it.kind !== "news") { openForkSheet(it); return; }
   if (k === "l" && it) { toggleLater(it); return; }
-  if (k === "o" && it) { window.open(it.kind === "news" ? safeHref(it.url) : "https://github.com/" + it.full_name, "_blank", "noopener"); return; }
+  if (k === "o" && it) { const url=it.kind==="news"?safeHref(it.url):repositoryURL(it); if(url) window.open(url,"_blank","noopener"); return; }
   if (e.key === "/") { e.preventDefault(); openSearch(); return; }
   if (e.key === "?") { openGuide(); return; }
   if (!["ArrowDown", "ArrowUp", " ", "j", "k"].includes(e.key) && k !== "j" && k !== "k") return;
@@ -10392,8 +10647,17 @@ function applyTheme(pref) {
   e.style.colorScheme = dark ? "dark" : "light";
   syncThemeColor(); /* v171 chrome follows manual theme */
 }
-matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => {
-  if (themePref() === "system") applyTheme("system");
+/* v412 (#107): iOS Safari/WKWebView — older WebKit only has
+   MediaQueryList.addListener; system scheme can also change while
+   backgrounded or restored from BFCache without a change event, so
+   recheck on pageshow and when visible again. */
+const schemeMq = matchMedia("(prefers-color-scheme: dark)");
+const onSchemeChange = () => { if (themePref() === "system") applyTheme("system"); };
+if (schemeMq.addEventListener) schemeMq.addEventListener("change", onSchemeChange);
+else if (schemeMq.addListener) schemeMq.addListener(onSchemeChange);
+addEventListener("pageshow", onSchemeChange);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") onSchemeChange();
 });
 /* v157 cross-tab sync: theme/language changed in another tab applies
    here too — theme instantly, language via reload (LANG is boot-time). */
@@ -10960,21 +11224,70 @@ const newsArticleUrl = (it) =>
 const newsArtCache=new Map();
 function fetchNewsArticle(it){const u=newsArticleUrl(it);if(!newsArtCache.has(u)){const p=fetchTimeout(u,{},10000).then(r=>{if(!r.ok)throw new Error("article "+r.status);return r.json();});newsArtCache.set(u,p);p.catch(()=>newsArtCache.delete(u));if(newsArtCache.size>40)newsArtCache.delete(newsArtCache.keys().next().value);}return newsArtCache.get(u);}
 let newsFailAt = 0, newsPromise = null; /* v183 negative cache + single-flight */
-async function loadNews() {
-  /* v191 partial list (some sources down) caches 60s, not 15min */
-  if (newsCache && Date.now() - newsCacheAt < (newsCachePartial ? 60000 : 900000))
-    return newsCache;
-  /* v183 a failing /api/news must not be re-hit on every feed page:
-     serve stale/empty for 60s after a failure. */
-  if (newsFailAt && Date.now() - newsFailAt < 60000) return newsCache || [];
+let newsState = { kind: "idle", at: 0 }; /* v411 ok|partial|stale|error */
+let newsFullAt = 0, newsForce = false, newsNoticeKey = "";
+/* v411 (#96): last-known-good survives reloads. Only a non-empty
+   success replaces it; empty/partial/error responses keep serving
+   the previous list instead of blanking the channel. */
+function hydrateNewsLkg() {
+  if (newsCache) return;
+  const saved = store.getObject("newsLkg");
+  if (Array.isArray(saved.items) && saved.items.length &&
+      saved.items.every((n) => n && n.kind === "news" &&
+        typeof n.url === "string" && safeHref(n.url) &&
+        typeof n.title === "string" && n.title.trim())) {
+    newsCache = saved.items.slice(0, 48);
+    newsCacheAt = Number.isFinite(saved.at) ? saved.at : 0;
+    newsFullAt = Number.isFinite(saved.fullAt) ? saved.fullAt
+      : (saved.partial === true ? 0 : newsCacheAt);
+    newsCachePartial = saved.partial === true;
+    newsState = { kind: "stale", at: newsFullAt || newsCacheAt };
+  }
+}
+/* Partial merge by source coverage, not by list length: fresh
+   items win, previous items from sources absent in this response
+   (the unavailable ones) are kept, deduped, newest first, capped.
+   Equal-size or larger partial responses must not drop them. */
+function mergeNewsPartial(fresh, prev) {
+  const freshSources = new Set(fresh.map((n) => n.source || n.owner));
+  const seen = new Set(fresh.map((n) => n.full_name));
+  const kept = (prev || [])
+    .filter((n) => !seen.has(n.full_name) &&
+      !freshSources.has(n.source || n.owner))
+    .sort((a, b) => (b.published || 0) - (a.published || 0));
+  return [...fresh, ...kept].slice(0, 48);
+}
+function newsClock(at) {
+  if (!at) return "";
+  const d = new Date(at), today = new Date();
+  const hm = d.toLocaleTimeString(LANG === "zh" ? "zh-CN" : "en-US",
+    { hour: "2-digit", minute: "2-digit", hour12: false });
+  return d.toDateString() === today.toDateString() ? hm
+    : `${d.toLocaleDateString(LANG === "zh" ? "zh-CN" : "en-US")} ${hm}`;
+}
+/* Stale/partial is visible, once per state, only on the news
+   channel: a short non-blocking notice, never a body-wide pill.
+   The time shown is the last FULL update, so a mixed partial
+   list never masquerades as fresh. */
+function showNewsStateNotice() {
+  if (channel !== "news") return;
+  const { kind, at } = newsState;
+  if (kind !== "partial" && kind !== "stale") return;
+  const key = `${kind}:${at}`;
+  if (key === newsNoticeKey) return;
+  newsNoticeKey = key;
+  toast(kind === "partial" ? T.newsPartial(newsClock(at))
+    : T.newsStale(newsClock(at)));
+}
+function revalidateNews() {
   if (newsPromise) return newsPromise;
   newsPromise = (async () => {
     try {
       const res = await fetchTimeout("/api/news", {}, 10000);
-      if (!res.ok) throw new Error("news failed");
+      if (!res.ok) throw new Error("news failed " + res.status);
       const data = await res.json();
       if (!data || !Array.isArray(data.items)) throw new Error("news invalid");
-      newsCache = data.items
+      const fresh = data.items
         .filter((n) => n && typeof n.url === "string" && safeHref(n.url) &&
           typeof n.title === "string" && n.title.trim() &&
           typeof n.source === "string" && n.source.trim())
@@ -10986,17 +11299,52 @@ async function loadNews() {
           summary: cleanNewsSummary(n.summary), image: n.image, published: n.published,
           stars: 0, forks: 0, topics: [], channels: ["news"],
         }));
+      if (!fresh.length) throw new Error("news empty"); /* keep LKG */
+      const partial = data.partial === true;
+      newsCache = partial ? mergeNewsPartial(fresh, newsCache) : fresh;
       newsCacheAt = Date.now();
-      newsCachePartial = data.partial === true; /* v191 */
+      if (!partial) newsFullAt = newsCacheAt;
+      newsCachePartial = partial; /* v191 */
       newsFailAt = 0;
+      newsState = { kind: partial ? "partial" : "ok",
+        at: partial ? newsFullAt : newsCacheAt };
+      store.set("newsLkg", { at: newsCacheAt, fullAt: newsFullAt,
+        partial: newsCachePartial, items: newsCache });
     } catch {
       newsFailAt = Date.now();
+      newsState = { kind: newsCache?.length ? "stale" : "error",
+        at: newsFullAt || newsCacheAt };
       newsCache = newsCache || [];
     }
+    showNewsStateNotice();
     return newsCache;
   })();
-  try { return await newsPromise; }
-  finally { newsPromise = null; }
+  return newsPromise.finally(() => { newsPromise = null; });
+}
+async function loadNews() {
+  hydrateNewsLkg();
+  const force = newsForce; newsForce = false;
+  /* v191 partial list (some sources down) caches 60s, not 15min */
+  if (!force && newsCache?.length &&
+      Date.now() - newsCacheAt < (newsCachePartial ? 60000 : 900000)) {
+    showNewsStateNotice();
+    return newsCache;
+  }
+  /* v183 a failing /api/news must not be re-hit on every feed page:
+     serve stale/empty for 60s after a failure. */
+  if (!force && newsFailAt && Date.now() - newsFailAt < 60000) {
+    showNewsStateNotice();
+    return newsCache || [];
+  }
+  /* Expired LKG paints immediately; revalidation runs behind it
+     and failure never clears the screen. Only a cold start (no
+     LKG) or an explicit retry waits on the network. */
+  if (!force && newsCache?.length) {
+    showNewsStateNotice();
+    revalidateNews();
+    return newsCache;
+  }
+  return revalidateNews();
 }
 function newsCardHTML(it) {
   const ageH = it.published ? Math.max(0, (Date.now() - it.published) / 3600000) : null;
@@ -11053,7 +11401,6 @@ function openNewsPost(it) {
       <a class="news-read-small" href="${esc(safeHref(it.url))}" target="_blank" rel="noopener">${T.readOriginal}<span aria-hidden="true">›</span></a>
     </div>`, "detail");
   /* v209 news opens half-sheet detent v210 like project detail like project detail; drag up expands full, pull down collapses/closes */
-  requestAnimationFrame(() => { sheetBodyEl.scrollTop = 0; });
   /* v232 carry the card's finished translation into detail */
   const cardEl = feedEl.querySelector(`.card[data-full="${CSS.escape(it.full_name)}"]`);
   const carry = (sel, el) => { const src = cardEl?.querySelector(sel);
@@ -11856,6 +12203,11 @@ async function openGitcodeFeed(topic) {
 function paintSearchResults(data, tab, q) {
   const box = $("#searchResults");
   if (!box) return;
+  const editQuery=()=>emptyState(ICONS.search,T.searchEmpty,LANG==="zh"?"修改搜索词":"Edit search","editSearchQuery");
+  const wireEdit=()=>box.querySelector("#editSearchQuery")?.addEventListener("click",()=>{
+    const input=$("#searchInput");
+    input?.focus(); input?.select();
+  });
   const searchNote = (shown) => data.incomplete
     ? `<p class="list-note">${T.searchIncomplete}</p>`
     : Number.isFinite(data.total) && data.total > shown
@@ -11865,8 +12217,9 @@ function paintSearchResults(data, tab, q) {
       <button class="author-row" data-login="${esc(u.login)}">
         <img src="${esc(mediaSrc(u.avatar))}" alt="" loading="lazy" data-err="hide">
         <span class="author-main"><b>@${esc(u.login)}</b><small>${esc(u.type || "")}</small></span>
-      </button>`).join("") || emptyState(ICONS.search, T.searchEmpty)) +
+      </button>`).join("") || editQuery()) +
       searchNote((data.users || []).length);
+    wireEdit();
     box.querySelectorAll(".author-row").forEach((row) =>
       row.addEventListener("click", () => openProfile(row.dataset.login)));
     return;
@@ -11883,12 +12236,10 @@ function paintSearchResults(data, tab, q) {
     ${gc.has_more ? `<button class="btn ghost library-more" id="gitcodeMore">${T.loadMore}</button>` : ""}` : "";
   box.innerHTML = topicChips + (items.length
     ? `<div class="work-grid search-grid">${items.map(workTile).join("")}</div>`
-    : topicChips || gcHTML ? "" : emptyState(ICONS.search,
-        (data.items || []).length ? T.searchBlockedAll : T.searchEmpty) +
-        ((data.items || []).length ? "" : `<div class="discover-channels">${[...new Set(q.split(/[\s/:]+/).filter((t) => t.length > 1))].slice(0, 4).map((t) => `<button class="chip discover-chip" data-search-suggest="${esc(t)}">${esc(t)}</button>`).join("")}</div>`)) +
+    : topicChips || gcHTML ? "" : (data.items || []).length
+      ? emptyState(ICONS.search,T.searchBlockedAll) : editQuery()) +
     searchNote((data.items || []).length) + (allItems.length > shownN ? `<button class="btn ghost library-more" id="searchMoreLocal">${T.loadMore}</button>` : "") + gcHTML;
-  box.querySelectorAll("[data-search-suggest]").forEach((chip) =>
-    chip.addEventListener("click", () => { searchQuery = chip.dataset.searchSuggest; renderSearch(); runSearch(searchQuery); }));
+  wireEdit();
   box.querySelectorAll("[data-search-topic]").forEach((chip) =>
     chip.addEventListener("click", () => openTopicFeed(chip.dataset.searchTopic)));
   wireWorkTiles(box, items);
@@ -12960,7 +13311,7 @@ function renderNotifList() {
 /* #28: boot routes synchronously (cold /settings, pending
    notifications) into showView -> hideRefreshNotice, which reads
    these timers; they must initialize before boot runs, not after. */
-let refreshNoticeTimer = null, refreshNoticeHideTimer = null;
+
 (async function boot() {
   let pending = readPending();
   /* Claim write intents synchronously, before auth/feed waits:
@@ -13602,7 +13953,9 @@ function drainNewQueue(chan, batch) {
    untouched — no flash, no jump, no repeat. Failure keeps the old
    queue exactly as it was. */
 async function silentPoolRefresh() {
+  const requested = channel;
   const pool = await loadFeedPool(true).catch(() => null);
+  if (channel !== requested || feedBusy() || document.hidden || sheetOpen) return;
   if (!pool || feedMode !== "home" || currentView !== "home") return;
   const chan = channel;
   if (["news", "following", "gitcode"].includes(chan)) return;
@@ -13634,12 +13987,7 @@ function hideRefreshLoader() {
   }
 }
 function hideRefreshNotice() {
-  /* v308: a feed receipt belongs to the home feed only. Leaving
-     for History/any secondary page kills it instantly — it must
-     never ride along and overlap that page's header/tabs. */
-  clearTimeout(refreshNoticeTimer); clearTimeout(refreshNoticeHideTimer);
-  const el = $("#refreshNotice");
-  if (el) { el.classList.remove("show"); el.hidden = true; }
+  dismissNotice($("#refreshNotice"));
 }
 function showRefreshNotice(count, mode) {
   /* v302 receipt AFTER refresh renders, never during browsing.
@@ -13656,23 +14004,18 @@ function showRefreshNotice(count, mode) {
      PTR settling ring + receipt pill overlapped as ghost. */
   refreshLoaderCount = 0; hideRefreshLoader();
   MotionState.releaseIndicator("ptr");
-  const t = $("#toast");
-  if (t && !t.hidden) { t.classList.remove("show"); t.hidden = true; }
-  el.querySelector(".refresh-notice-text").textContent = count > 0
-    ? (LANG === "zh" ? `为你更新了 ${count} 个新项目`
-       : `${count} new project${count === 1 ? "" : "s"} for you`)
-    : (LANG === "zh" ? "这次没拉到新项目，再刷一次" : "Nothing new this pull — pull again");
-  el.hidden = false;
-  requestAnimationFrame(() => el.classList.add("show"));
-  clearTimeout(refreshNoticeTimer); clearTimeout(refreshNoticeHideTimer);
-  refreshNoticeTimer = setTimeout(() => {
-    el.classList.remove("show");
-    refreshNoticeHideTimer = setTimeout(() => { el.hidden = true; }, 300);
-  }, 2200);
+  // Automatic receipts never overwrite an action result.
+  if (noticeActive && noticeActive !== el && mode === "newOnly") return;
+  const msg = channel === "news" ? (LANG === "zh" ? "资讯已刷新" : "News refreshed") : count > 0
+    ? (LANG === "zh" ? `新增 ${count} 个项目` : `${count} new project${count === 1 ? "" : "s"}`)
+    : (LANG === "zh" ? "暂时没有新项目" : "No new projects yet");
+  el.querySelector(".refresh-notice-ic").hidden = count <= 0;
+  presentNotice(el, el.querySelector(".refresh-notice-text"), msg, 2400);
 }
 let realtimeBusy = false;
 async function realtimeTick() {
-  if (window.GitGitFeedV1) return; /* v360: Feed v1 sync owns realtime */
+  if (window.GitGitFeedV1 && window.GitGitFeedV1.getState()?.supported !== false) return;
+  if (feedBusy() || sheetOpen || currentView !== "home") return;
   if (realtimeBusy || document.hidden || !navigator.onLine ||
       weakNet() || feedMode !== "home") return;
   realtimeBusy = true;
