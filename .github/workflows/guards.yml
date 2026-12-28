@@ -12,6 +12,7 @@ jobs:
           persist-credentials: false
       - run: for f in scripts/build-feed.mjs scripts/feed-logic.mjs scripts/check-feed-pool.mjs tests/feed-logic.mjs site/app.js site/feed-v1.js site/live-feed.js site/refresh-core.js site/sw.js site/qr.js $(find site/functions -name '*.js'); do node --check "$f" || exit 1; done
       - run: python3 -m py_compile push_repo.py scripts/deploy-serial.py
+      - run: python3 tests/privacy-gate.py
       - run: node tests/guards.mjs --full
       - run: node tests/icon-assets.mjs
       - run: node tests/static-sentinels.mjs

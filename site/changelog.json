@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-28",
+          "version": "v414",
+          "items": {
+            "zh": [
+              "修复发布隐私检查在长度键为字符串时崩溃的问题，异常键直接拦截并新增回归测试。"
+            ],
+            "en": [
+              "Fixed the release privacy gate crashing on string length keys; invalid keys now fail closed, with a regression test added."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-28",
           "version": "v413",
           "items": {
             "zh": [
