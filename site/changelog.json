@@ -5,13 +5,25 @@
       "entries": [
         {
           "date": "2026-12-29",
-          "version": "v421",
+          "version": "v422",
           "items": {
             "zh": [
               "取消实时混色：界面背景不再随项目封面、频道或横滑进度变色，统一为纯白/纯黑两套外观，跟随系统、浅色、深色三种模式保持不变，换卡和切频道不再有突兀的背景色变化。"
             ],
             "en": [
               "Ambient colour removed: the background no longer tints with project covers, channels or swipe progress. Appearance is flat pure white / pure black, with System, Light and Dark modes unchanged, so switching cards or channels no longer shifts the background colour."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-29",
+          "version": "v421",
+          "items": {
+            "zh": [
+              "资讯中文占比修复，中文源不再被误限四条。"
+            ],
+            "en": [
+              "News Chinese share fixed; Chinese sources are no longer capped at four."
             ]
           }
         },

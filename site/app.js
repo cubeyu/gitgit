@@ -3882,7 +3882,7 @@ function feedErrorCard(message) {
 }
 
 
-/* v421 (#120): content-driven ambient colour removed. The page
+/* v422 (#120): content-driven ambient colour removed. The page
    ground is the flat semantic theme surface (pure white / pure
    black via --amb-* fixed in CSS); nothing samples cover media,
    blends palettes or writes background colours per frame.

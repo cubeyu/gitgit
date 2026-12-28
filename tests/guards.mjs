@@ -212,7 +212,7 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
 // v390 unified motion state: one progress drives pager and
 // loading; cancel ends the machine, held preview leaves on load
 // landing not a fixed timer, feed-enter not replayed on commit.
-// v421 (#120): no content-driven ambient colour anywhere — no
+// v422 (#120): no content-driven ambient colour anywhere — no
 // palette sampling/blending/per-frame background writes, ground
 // tokens fixed pure black (dark) / pure white (light), manual
 // theme never overridden by an OS media query.
