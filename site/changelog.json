@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-28",
+          "version": "v415",
+          "items": {
+            "zh": [
+              "快速连续横滑修复：手势一开始的位移不再被吞，抬手位置计入判定，已决定切换的频道立即生效，连续快滑不再卡住或漏切。"
+            ],
+            "en": [
+              "Fast consecutive swipes fixed: early finger movement is no longer dropped, the release position counts, and a decided channel switch takes effect immediately."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-28",
           "version": "v414",
           "items": {
             "zh": [

@@ -6296,7 +6296,15 @@ async function loadFeed(reset, opts = {}) {
   const inFlight = loadByChannel.get(chan);
   if (inFlight) {
     if (!reset) return inFlight.promise;
-    const sameChanRefresh = feedMode === "home" && !!opts.refreshReceipt;
+    /* v398 #94 a channel switch back (restore) is not a same-channel
+       refresh even though it carries a receipt: joining the earlier
+       in-flight load left the restored previous channel on screen,
+       and that load then appended its batch under it (24 cards,
+       first card from the channel just left). Queue a reload
+       instead — gen++ makes the in-flight batch stash into its own
+       queue, and the queued restore renders only this channel. */
+    const sameChanRefresh = feedMode === "home" && !!opts.refreshReceipt &&
+      !opts.restore;
     if (sameChanRefresh) return inFlight.promise;
     st.gen++; feedGen++;
     let queued = reloadQueuedByChannel.get(chan);
@@ -6746,6 +6754,11 @@ async function loadFeed(reset, opts = {}) {
     /* v391 atomic render: build the whole batch off-DOM, then
        skeleton-out + cards-in in one synchronous commit — no
        frame ever shows a half-built card or a vanished title */
+    /* v398 #94 a reset commit replaces the feed atomically, never
+       appends onto whatever is on screen now: the DOM may have been
+       rebuilt for another channel while this load waited out a
+       swipe, and appending under it mixed two channels in one feed. */
+    if (reset) { resetFeedWindow(); clearFeedCards(); rendered.clear(); }
     const frag = document.createDocumentFragment();
     for (const it of items) {
       rendered.add(it.full_name);
@@ -6753,7 +6766,6 @@ async function loadFeed(reset, opts = {}) {
       frag.appendChild(makeCard(it));
     }
     feedEl.querySelectorAll(".skeleton").forEach((x) => x.remove());
-    if (keepCards) { resetFeedWindow(); clearFeedCards(); } /* v183+v189 */
     feedEl.appendChild(frag);
     /* v260 dead rightRail removed (hidden, never shown) */
     if (!feedEl.querySelector(".card[data-full]")) feedEl.appendChild(skeletonCard($("#loadingText").textContent));
@@ -9050,6 +9062,7 @@ function selectFeedChannel(nav, chip, fromSwipe) {
       settleAnim = 0, settleVel = 0, geo = null, samples = [],
       committing = false, commitGen = 0, settling = false, settleSince = 0,
       begun = false, mediaOrigin = false, /* v391 gesture partition */
+      pendingCommit = null, /* v398 #94 decided switch, animation pending */
       lastAmb = "";
   const W = () => innerWidth;
   const neighbour = (dir) => {
@@ -9080,8 +9093,8 @@ function selectFeedChannel(nav, chip, fromSwipe) {
   /* prebuilt neighbour pages: construction (cardHTML, image
      decode kickoff) happens at idle, gesture only appends. */
   const previewCache = new Map();
-  const buildPreview = (next) => {
-    const item = headItemFor(next);
+  const buildPreview = (next, shellOnly = false) => {
+    const item = shellOnly ? null : headItemFor(next);
     const el = document.createElement("div");
     el.className = "chan-preview";
     el.setAttribute("aria-hidden", "true");
@@ -9141,7 +9154,11 @@ function selectFeedChannel(nav, chip, fromSwipe) {
     if (previewFor === next && preview) return preview;
     dropPreview();
     let hit = previewCache.get(next);
-    if (!hit || hit.key !== previewKey(next)) { hit = buildPreview(next); previewCache.set(next, hit); }
+    /* v398 #94 cache miss mid-drag: stable loading shell only.
+       Building the real card (cardHTML, scoring, palette) inside
+       pointermove paint was a frame-budget hole on fast swipes;
+       key stays stale so idle prewarm rebuilds the real page. */
+    if (!hit || hit.key !== previewKey(next)) { hit = buildPreview(next, true); hit.key = ""; previewCache.set(next, hit); }
     preview = hit.el; previewFor = next; previewItem = hit.item;
     document.body.appendChild(preview);
     return preview;
@@ -9254,6 +9271,11 @@ function selectFeedChannel(nav, chip, fromSwipe) {
     requestAnimationFrame(frame);
   };
   const cleanup = (keepPreview = false) => {
+    /* v398 #94 invariant: pendingCommit is flushed synchronously by
+       pointerdown/__cancelChannelPager/watchdog/sweep before cleanup;
+       clearing here is the last resort so a decided switch can never
+       fire deferred on a later unrelated touch. */
+    if (!keepPreview) pendingCommit = null;
     settleAnim++; settleVel = 0; settling = false; begun = false;
     /* v390 cancel/settle-back: ambient returns to the frozen
        origin endpoint exactly. Commit (keepPreview) keeps the
@@ -9281,6 +9303,79 @@ function selectFeedChannel(nav, chip, fromSwipe) {
     geo = null;
     schedulePrewarm();
   };
+  /* v398 #94 one drag-position function for lock, move and the
+     final pointerup sample, so a fast flick that delivers a
+     single coalesced move (or none) still lands at the finger's
+     real end position instead of offset 0. */
+  const applyDrag = (clientX) => {
+    let dx = baseOffset + (clientX - lockX);
+    const dir = dx < 0 ? 1 : -1;
+    if (!neighbour(dir)) {
+      const a = Math.abs(dx), cap = W() * 0.25;
+      dx = Math.sign(dx) * cap * (1 - Math.exp(-a / cap));
+    } else dx = Math.max(-W(), Math.min(W(), dx));
+    paint(dx);
+  };
+  const finalizeCommit = (next, dir) => {
+      const pv = preview, item = previewItem;
+      committing = true;
+      MotionState.phase = "loading";
+      MotionState.progress = -dir;
+      window.__pagerLoading = true;
+      feedEl.classList.remove("feed-enter");
+      if (pv) { pv.classList.add("chan-preview-committed");
+        pv.style.transform = "translate3d(0,0,0)"; }
+      window.__pagerHeadItem = item || null;
+      if (currentView !== "home") showView("home");
+      cleanup(true);
+      const nav = $("#channels");
+      const chip = nav?.querySelector(`.chip[data-channel="${next}"]`);
+      if (!chip) {
+        committing = false; window.__pagerLoading = false;
+        window.__pagerHeadItem = null;
+        MotionState.finish(false); dropPreview(); return;
+      }
+      selectFeedChannel(nav, chip, true);
+      previewCache.delete(next);
+      const gen = ++commitGen;
+      if (!pv) { committing = false; window.__pagerLoading = false;
+        MotionState.finish(true); schedulePrewarm(); return; }
+      const drop = () => {
+        if (gen !== commitGen) return;
+        committing = false; window.__pagerLoading = false;
+        MotionState.finish(true);
+        pv.remove();
+        pv.classList.remove("chan-preview-committed");
+        if (preview === pv) { preview = null; previewFor = null;
+          previewItem = null; }
+        schedulePrewarm(); };
+      const rendered = () => feedEl.querySelector(
+        ".card[data-full], .empty-state, .feed-error, .login-prompt");
+      if (rendered()) { drop(); return; }
+      const mo = new MutationObserver(() => {
+        if (rendered()) { mo.disconnect(); drop(); }
+      });
+      mo.observe(feedEl, { childList: true, subtree: true });
+      const t0 = Date.now();
+      const poll = () => {
+        if (gen !== commitGen) { mo.disconnect(); return; }
+        if (rendered() || (!loadingFeed && Date.now() - t0 > 600)
+            || Date.now() - t0 > 20000) { mo.disconnect(); drop(); return; }
+        setTimeout(poll, 200);
+      };
+      setTimeout(poll, 200);
+  };
+  /* v398 #94 a past-threshold switch is already decided: any path that
+     interrupts the settle animation (new touch, sheet open, watchdog,
+     blur/resize/tab click) lands it synchronously instead of leaving
+     it to fire on the next unrelated touch. */
+  const flushPendingCommit = () => {
+    if (!pendingCommit) return false;
+    const p = pendingCommit; pendingCommit = null;
+    settleAnim++; settling = false; paint(-p.dir * W());
+    finalizeCommit(p.next, p.dir);
+    return true;
+  };
   document.addEventListener("pointerdown", (e) => {
     if (e.pointerType === "mouse" || e.isPrimary === false || tracking) return;
     if (feedMode !== "home" || currentView !== "home") return;
@@ -9301,10 +9396,29 @@ function selectFeedChannel(nav, chip, fromSwipe) {
     const mediaEl = inTabs ? null : e.target.closest(".media");
     mediaOrigin = !!mediaEl &&
       mediaEl.querySelectorAll(".carousel > .slide").length > 1;
+    /* v398 #98 mid-settle/commit grab belongs to the pager no
+       matter what slid under the finger: a fast reverse swipe
+       starts on the outgoing page's rail buttons (or its media)
+       while the sheet is still moving, and the idle exclusions
+       below returned before flushPendingCommit, swallowing the
+       whole gesture (QAQ: ai next -> 40/80ms prev lost 6/6).
+       Idle taps on rail/buttons/carousel keep their exclusion.
+       pagerBusy is decided before the main pointerdown guard so
+       a busy pager also bypasses feedEl.contains (the touch can
+       land on body/preview mid-settle), while the edge exclusion
+       and the settling-at-rest guard from main stay in force. */
+    const pagerBusy = !!(pendingCommit || settling || committing);
+    if (pagerBusy) mediaOrigin = false; /* carousel already declines while channel owns motion */
     if (mediaOrigin || (settling && Math.abs(offset) <= 2)) return;
-    if (!inTabs && (edge || !feedEl.contains(e.target))) return;
-    if (!inTabs && e.target.closest(".topic-row, .rail-actions, button, a, input, textarea, select, #sheet, [data-no-swipe]")) return;
+    if (!inTabs && (edge || (!pagerBusy && !feedEl.contains(e.target)))) return;
+    if (!pagerBusy && !edge && !inTabs && e.target.closest(".topic-row, .rail-actions, button, a, input, textarea, select, #sheet, [data-no-swipe]")) return;
     if (GestureArbiter.owner && GestureArbiter.owner !== "ptr") return;
+    /* v398 #94 a switch already decided at pointerup is final:
+       grabbing mid-settle completes it instantly (logical channel
+       moves now) instead of cancelling the animation and letting
+       the next drag compute its neighbour from the old channel,
+       which swallowed fast consecutive swipes. */
+    flushPendingCommit();
     settleAnim++; settling = false; /* grab mid-settle: offset+velocity carry over */
     /* v390 loading never steals the gesture: grabbing during a
        commit-load drops the held preview and starts a fresh drag
@@ -9365,7 +9479,7 @@ function selectFeedChannel(nav, chip, fromSwipe) {
         if (!GestureArbiter.steal("channel", chanId)) {
           tracking = false; if (begun) cleanup(); return;
         }
-        horizontal = true; lockX = e.clientX; baseOffset = offset;
+        horizontal = true; lockX = sx; baseOffset = offset; /* v398 #94 keep pre-lock displacement */
         cacheGeo();
         if (!begun) {
           begun = true;
@@ -9374,24 +9488,35 @@ function selectFeedChannel(nav, chip, fromSwipe) {
           feedEl.classList.add("pager-active");
           feedEl.style.transition = "none";
         }
-        paint(offset);
+        applyDrag(e.clientX);
       }
       return;
     }
     e.preventDefault();
-    /* 1:1: page offset moves exactly with the finger from lock */
-    let dx = baseOffset + (e.clientX - lockX);
-    const dir = dx < 0 ? 1 : -1;
-    if (!neighbour(dir)) {
-      const a = Math.abs(dx), cap = W() * 0.25;
-      dx = Math.sign(dx) * cap * (1 - Math.exp(-a / cap));
-    } else {
-      dx = Math.max(-W(), Math.min(W(), dx));
-    }
-    paint(dx);
+    /* 1:1: page offset moves exactly with the finger from start */
+    applyDrag(e.clientX);
   }, { passive: false });
   const end = (cancelled, e) => {
     if (!tracking || (e && e.pointerId !== chanId)) return;
+    /* v398 #94 pointerup is a real sample: fast flicks may deliver
+       zero/one moves, so decide from the finger's end position and
+       velocity, not from wherever the last move happened to land. */
+    if (!cancelled && e && !mediaOrigin) {
+      samples.push({ x: e.clientX, t: e.timeStamp || performance.now() });
+      const mx = e.clientX - sx, my = e.clientY - sy;
+      if (!horizontal && Math.abs(mx) > 24 &&
+          Math.abs(mx) > Math.abs(my) * 1.5 &&
+          !(GestureArbiter.owner && GestureArbiter.owner !== "ptr" &&
+            GestureArbiter.owner !== "channel") &&
+          GestureArbiter.steal("channel", chanId)) {
+        horizontal = true; lockX = sx; baseOffset = offset; cacheGeo();
+        if (!begun) { begun = true; MotionState.begin("channel");
+          document.body.classList.add("pager-active");
+          feedEl.classList.add("pager-active");
+          feedEl.style.transition = "none"; }
+      }
+      if (horizontal) applyDrag(e.clientX);
+    }
     tracking = false;
     GestureArbiter.release("channel", chanId); chanId = null;
     if (horizontal) window.__chanSwipedAt = performance.now();
@@ -9411,63 +9536,14 @@ function selectFeedChannel(nav, chip, fromSwipe) {
       (Math.abs(vel) > 350 && Math.sign(vel) === Math.sign(offset) &&
        Math.abs(offset) > 16));
     if (!commit) { settle(0, vel, cleanup); return; }
+    /* v398 #94 decide now, animate after: pendingCommit is the
+       logical switch; a new touch during the settle finalizes it
+       immediately (see pointerdown) instead of swallowing it. */
+    pendingCommit = { next, dir };
     settle(-dir * W(), vel, () => {
-      const pv = preview, item = previewItem;
-      committing = true;
-      /* v390 settling hands over to loading in the same machine:
-         progress rests at ±1, ambient rests at the target
-         endpoint, and loadFeed must not replay feed-enter or
-         flash a skeleton over the held preview */
-      MotionState.phase = "loading";
-      MotionState.progress = -dir;
-      window.__pagerLoading = true;
-      feedEl.classList.remove("feed-enter"); /* F1, see loadFeed */
-      if (pv) { pv.classList.add("chan-preview-committed");
-        pv.style.transform = "translate3d(0,0,0)"; }
-      window.__pagerHeadItem = item || null;
-      if (currentView !== "home") showView("home");
-      cleanup(true);
-      const nav = $("#channels");
-      const chip = nav?.querySelector(`.chip[data-channel="${next}"]`);
-      if (!chip) {
-        committing = false; window.__pagerLoading = false;
-        window.__pagerHeadItem = null;
-        MotionState.finish(false); dropPreview(); return;
-      }
-      selectFeedChannel(nav, chip, true);
-      previewCache.delete(next);
-      const gen = ++commitGen;
-      if (!pv) { committing = false; window.__pagerLoading = false;
-        MotionState.finish(true); schedulePrewarm(); return; }
-      const drop = () => {
-        if (gen !== commitGen) return; /* grabbed mid-load */
-        committing = false; window.__pagerLoading = false;
-        MotionState.finish(true);
-        pv.remove();
-        pv.classList.remove("chan-preview-committed");
-        if (preview === pv) { preview = null; previewFor = null;
-          previewItem = null; }
-        schedulePrewarm(); };
-      const rendered = () => feedEl.querySelector(
-        ".card[data-full], .empty-state, .feed-error, .login-prompt");
-      if (rendered()) { drop(); return; }
-      const mo = new MutationObserver(() => {
-        if (rendered()) { mo.disconnect(); drop(); }
-      });
-      mo.observe(feedEl, { childList: true, subtree: true });
-      /* v390 the held preview leaves when the load lands, not on
-         a 500ms timer: a slow channel used to drop the preview
-         onto a skeleton (hard cut), a fast one held a stale page
-         over real cards. Poll the load state; cap only as a
-         stuck-load escape. */
-      const t0 = Date.now();
-      const poll = () => {
-        if (gen !== commitGen) { mo.disconnect(); return; }
-        if (rendered() || (!loadingFeed && Date.now() - t0 > 600)
-            || Date.now() - t0 > 20000) { mo.disconnect(); drop(); return; }
-        setTimeout(poll, 200);
-      };
-      setTimeout(poll, 200);
+      if (!pendingCommit || pendingCommit.next !== next) return;
+      pendingCommit = null;
+      finalizeCommit(next, dir);
     });
   };
   document.addEventListener("pointerup", (e) => end(false, e),
@@ -9475,21 +9551,29 @@ function selectFeedChannel(nav, chip, fromSwipe) {
   document.addEventListener("pointercancel", (e) => end(true, e),
     { passive: true });
   window.__cancelChannelPager = () => {
-    tracking = false; horizontal = false; committing = false;
+    tracking = false; horizontal = false;
     if (chanId != null) GestureArbiter.release("channel", chanId);
     chanId = null;
+    /* Sheet opening cancels the animation, not the decided switch:
+       land it now and keep its commit generation alive so the
+       committed preview still drops when the new channel renders. */
+    if (flushPendingCommit()) return;
+    committing = false;
     settling = false; commitGen++; window.__pagerLoading = false;
     window.__pagerHeadItem = null;
     cleanup();
   };
   const sweep = () => {
     if (tracking) end(true);
-    else if (!committing && !settling && offset !== 0) cleanup();
+    else if (!flushPendingCommit() && !committing && !settling &&
+        offset !== 0) cleanup();
   };
   setInterval(() => {
     /* watchdog: only a settle stuck past its 900ms cap (plus
        slack) is dead; a live settle must land untouched. */
-    if (settling && performance.now() - settleSince > 1500) cleanup();
+    if (settling && performance.now() - settleSince > 1500) {
+      if (!flushPendingCommit()) cleanup();
+    }
     else if (!tracking && !committing && !settling && offset !== 0)
       cleanup();
     else schedulePrewarm();

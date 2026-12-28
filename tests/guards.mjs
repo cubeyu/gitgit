@@ -140,8 +140,13 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
   check("pager pointer events", pager.includes('addEventListener("pointerdown"')
     && pager.includes('addEventListener("pointermove"')
     && !pager.includes("touchstart") && !pager.includes("touchmove"));
-  check("pager 1:1 no slop debt", pager.includes("baseOffset + (e.clientX - lockX)")
-    && !pager.includes("paintRaf"));
+  check("pager 1:1 from touch start (#94)", pager.includes("baseOffset + (clientX - lockX)")
+    && pager.includes("lockX = sx") && !pager.includes("paintRaf"));
+  check("pager fast flick cannot be swallowed (#94)",
+    pager.includes("pendingCommit = { next, dir }")
+    && pager.includes("finalizeCommit(p.next, p.dir)")
+    && pager.includes("applyDrag(e.clientX)")
+    && pager.includes("buildPreview(next, true)"));
   check("pager neighbours prebuilt", pager.includes("previewCache")
     && pager.includes("requestIdleCallback"));
   check("pager velocity inherited", pager.includes("velocityX(samples)")
@@ -149,6 +154,14 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
   check("carousel pointer + spring", app.includes('track.addEventListener("pointermove"')
     && !app.includes('track.addEventListener("touchmove"'));
   check("feed touch-action pan-y", css.includes("#feed { touch-action: pan-y; }"));
+  check("pager surface touch-action pan-y mid-settle",
+    css.includes("body.pager-active,body:has(>.chan-preview-committed){touch-action:pan-y}"));
+  check("channel restore never joins in-flight load",
+    app.includes("!opts.restore") && app.includes("if (reset) { resetFeedWindow(); clearFeedCards(); rendered.clear(); }"));
+  check("pager mid-settle grab beats rail/button exclusion (#98)",
+    pager.includes("const pagerBusy = !!(pendingCommit || settling || committing)")
+    && pager.includes("if (!pagerBusy && !edge && !inTabs && e.target.closest(\".topic-row, .rail-actions, button")
+    && pager.includes("if (pagerBusy) mediaOrigin = false"));
   check("pager watchdog spares live settle",
     pager.includes("settling = true; settleSince = performance.now()")
     && pager.includes("!tracking && !committing && !settling")
