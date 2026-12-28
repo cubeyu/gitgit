@@ -5730,7 +5730,11 @@ html[lang^="en"] .news-actions { grid-template-columns: 1.25fr 1fr 1.25fr; }
 #sheetBody .detail-meta { flex-wrap: wrap; height: auto; row-gap: var(--sp-6); }
 #sheetBody .detail-meta .detail-repo { flex: 0 1 auto; min-width: 0; }
 #sheetBody .sheet-actions { position: static; margin-top: auto; padding-top: var(--sp-16); }
-#sheetBody .gallery { margin-bottom: var(--sp-16); }
+#sheetBody .gallery { margin-bottom: 0; }
+#sheetBody .gallery-label + .gallery:not(:has(.gallery-item.loaded)) {
+  margin:0; padding:0; min-height:0; height:0; overflow:hidden;
+}
+#sheetBody .detail-hook:empty { display:none; }
 #sheetBody .gallery-item img, #sheetBody .gallery-item video { max-height: 46vh;max-height: 46dvh; object-fit: contain; }
 .readme-fold { margin-top: var(--sp-14); border-top: 1px solid var(--border); padding-top: var(--sp-12); }
 .readme-fold > summary { cursor: pointer; font-weight: var(--fw-700); font-size: var(--fs-14); min-height: var(--sp-44); display: flex; align-items: center; list-style: none; }
@@ -6424,7 +6428,7 @@ body{line-height:var(--lh-1-5)}
 .slide-fallback{container-type:inline-size}
 .info-label{font-size:var(--fs-14);min-height:34px}
 .info-hook p,.info-stat-grid b,.slide-fallback .fb-name{
-  font-size:var(--smart-display);line-height:var(--lh-1-22);font-weight:var(--fw-750)}
+  font-size:var(--smart-display);line-height:var(--lh-1-3);font-weight:var(--fw-750)}
 .info-stat-grid{grid-template-columns:1fr 1fr;gap:var(--sp-24)}
 .info-stat-grid small{font-size:var(--fs-14);letter-spacing:var(--ls-0-04e)}
 .info-meta-row{font-size:var(--fs-15);gap:var(--sp-16);line-height:var(--lh-1-5)}
@@ -6587,6 +6591,8 @@ body:not(.view-switching) .settings-wrap{animation:none}
   .topbar-shell .brand{display:flex;align-items:center;height:44px;
     padding:0 var(--sp-3);line-height:var(--lh-1)}
   #channels{padding-bottom:0;align-items:center}
+  #channels .chip[data-channel]{flex:none;width:max-content;max-width:100%;line-height:1.4}
+  body:not(.pager-active) #channels .chip.outside-strip{visibility:hidden}
   #channels .chip{display:flex;align-items:center;height:44px}
   .topbar-shell .topbar-actions{align-items:center}
 }

@@ -60,7 +60,26 @@ try {
         const box=await receipt.boundingBox();
         assert.ok(box.x>=0 && box.x+box.width<=width,"receipt overflow");
         await page.screenshot({path:`artifacts/web-${width}-${colorScheme}-${locale}.png`});
+        if(width<1024){
+          const clipped=await page.evaluate(()=>{
+            const nav=document.querySelector("#channels");
+            const frame=nav.getBoundingClientRect();
+            return [...nav.querySelectorAll(".chip")].filter(el=>{
+              const rect=el.getBoundingClientRect();
+              if(getComputedStyle(el).visibility==="hidden") return el.classList.contains("active");
+              return rect.left<frame.left-1 || rect.right>frame.right+1 || el.scrollWidth>el.clientWidth+1;
+            }).map(el=>el.textContent);
+          });
+          assert.deepEqual(clipped,[],"clipped channel labels");
+        }
         if(width===390 || width===1440){
+          let readmeAvailable=false;
+          await page.route("**/*",route=>{
+            const url=decodeURIComponent(route.request().url());
+            if (!url.includes("sample/beta") || !url.toLowerCase().includes("readme")) return route.fallback();
+            return route.fulfill({status:readmeAvailable?200:404,contentType:"text/plain",
+              body:readmeAvailable?"# Beta\n\n## Usage\n\nThis example explains how to open a new project and keep the previous project separate from the current view.":"Missing"});
+          });
           const result=await page.evaluate(async()=>{
             const frame=()=>new Promise(resolve=>requestAnimationFrame(()=>resolve()));
             const example={owner:"sample",description:"Project",stars:1,forks:1,topics:[],media:[],avatar:""};
@@ -88,6 +107,14 @@ try {
           assert.equal(result.top,0);
           assert.equal(result.url,"https://github.com/sample/beta");
           assert.ok(result.visible && result.center<=1,JSON.stringify(result));
+          const retry=page.locator("#detailReadme [data-readme-retry]");
+          await retry.waitFor();
+          assert.equal(await page.locator("#sheetBody .gallery").first().evaluate(el=>el.offsetHeight),0);
+          await page.screenshot({path:`artifacts/detail-error-${width}-${colorScheme}-${locale}.png`});
+          readmeAvailable=true;
+          await retry.click();
+          await page.locator('#detailReadme[data-readme-loaded="sample/beta"] .readme-expand').waitFor();
+          await page.screenshot({path:`artifacts/detail-ready-${width}-${colorScheme}-${locale}.png`});
         }
         console.log("Web touch/layout PASS",width,colorScheme,locale);
       } finally {await ctx.close();}

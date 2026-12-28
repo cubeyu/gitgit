@@ -7311,8 +7311,7 @@ function renderDetailRail(it) {
       wireSummaryRows(rail.querySelector("#drSummary")); /* v261 per-row */
       if (!wirePretranslated(rail.querySelector(".detail-rail-hook"),
             shortHook(d), poolZh(d, "hook_zh")))
-        wireTranslate(rail.querySelector(".detail-rail-hook"), shortHook(d), null, 0,
-          { pendingPlaceholder: true });
+        wireTranslate(rail.querySelector(".detail-rail-hook"), shortHook(d), null, 0);
       loadReadmeInto(rail.querySelector("#drReadme"), d);
       /* v242 summary + structured README together, full on tap */
     }
@@ -7446,66 +7445,27 @@ for (const ev of ["pointerup", "pointercancel", "touchend", "touchcancel"])
       GestureArbiter.release(GestureArbiter.owner, id);
   }, { passive: true, capture: true });
 /* Channel tabs (v42 text tabs + sliding underline, free scroll; */
-function chanHint() { /* v127: no arrow, no fade mask — tabs plain */ }
 function fitChannels() {
   const nav = $("#channels");
-  if (!nav) return;
-  nav.style.width = "";
-  const chips = [...nav.querySelectorAll(".chip")];
-  for (const c of chips) { c.style.width = ""; c.style.minWidth = ""; }
-  /* v236 resting strip never half-cuts a chip (next chip fully
-     hidden until swipe), all phone/tablet widths/locales.
-     v307 floating capsule: snapping the strip to the last whole
-     chip left a dead hole inside the glass shell (360px: strip
-     ended 202, search at 243, the hidden AI chip's layout box
-     sat 0.5px from the search circle). Instead the whole chips
-     grow proportionally to fill the capsule exactly — same
-     whole-chip rest state, no hole, no贴边. The visible count
-     is chosen so the scale stays in [0.9, 1.3] (a chip may
-     shrink a touch to rest whole instead of half-cut, v308
-     apk pill crowding); if no count fits that band, fall back
-     to the v236 snapped strip (never half-cut). */
-  if (innerWidth < 1024 && chips.length) {
-    const nr = nav.getBoundingClientRect();
-    const avail = nr.width;
-    const naturals = chips.map((c) => {
-      const r = c.getBoundingClientRect();
-      return { w: r.width, right: r.right - nr.left + nav.scrollLeft };
-    });
-    let whole = 0, wholeRight = 0;
-    for (const n of naturals) {
-      if (n.right <= avail + 1) { whole++; wholeRight = n.right; }
-      else break;
-    }
-    let best = null;
-    for (let k = Math.max(1, whole - 1); k <= Math.min(chips.length, whole + 1); k++) {
-      const sum = naturals.slice(0, k).reduce((s, n) => s + n.w, 0);
-      const fixed = naturals[k - 1].right - sum; /* padding + gaps */
-      const scale = (avail - fixed) / sum;
-      if (scale >= 0.9 && scale <= 1.3 &&
-          (!best || Math.abs(scale - 1) < Math.abs(best.scale - 1))) {
-        best = { k, scale };
-      }
-    }
-    if (best) {
-      chips.forEach((c, i) => {
-        const w = (naturals[i].w * best.scale).toFixed(2) + "px";
-        c.style.width = w;
-        c.style.minWidth = w; /* tier min-width must not block shrink-to-fit */
-      });
-    } else if (wholeRight > 0) {
-      nav.style.width = Math.ceil(wholeRight) + "px";
-    }
-  }
-  chanHint();
+  if (!nav || !nav.clientWidth || document.body.classList.contains("pager-active")) return;
+  const chips = Array.from(nav.querySelectorAll(".chip"));
+  const active = chips.findIndex(c => c.classList.contains("active"));
+  if (active < 0) return;
+  chips.forEach(c => c.classList.remove("outside-strip"));
+  if (isDesktop()) return;
+  // Keep natural label widths and a stable layout for the swipe animation.
+  const width = nav.clientWidth;
+  const current = chips[active];
+  let start = active;
+  while (start > 0 && current.offsetLeft + current.offsetWidth - chips[start-1].offsetLeft <= width-2) start--;
+  nav.scrollLeft = chips[start].offsetLeft;
+  const frame = nav.getBoundingClientRect();
+  const clipped = chips.map(c => {
+    const r = c.getBoundingClientRect();
+    return c !== current && (r.left < frame.left-0.5 || r.right > frame.right+0.5);
+  });
+  chips.forEach((c,i) => c.classList.toggle("outside-strip",clipped[i]));
 }
-$("#channels")?.addEventListener("scroll", chanHint, { passive: true });
-/* v122 fade semantics: initial position shows tabs complete, no */
-for (const ev of ["touchmove", "wheel", "pointerdown"])
-  $("#channels")?.addEventListener(ev, (e) => {
-    if (ev === "pointerdown" && e.pointerType === "mouse" && e.button !== 0) return;
-    e.currentTarget.dataset.userScrolled = "1";
-  }, { passive: true });
 let railResizeT = 0, lastFeedH = 0;
 addEventListener("resize", () => {
   fitChannels();
@@ -7724,8 +7684,7 @@ function smartSummaryText(d) {
   const zh = contentLang() === "zh";
   return summaryRows(d).map(([k, v]) => `${k}${zh ? "：" : ": "}${v}`).join("\n");
 }
-function smartSummaryHTML(d) {
-  const rows = summaryRows(d);
+function smartSummaryHTML(d, rows = summaryRows(d)) {
   if (!rows.length) return `<p class="sum-empty">${esc(T.noSummary)}</p>`;
   return rows.map(([k, v, kind]) => `<div class="sum-row"><span class="sum-label">${esc(k)}</span><span class="sum-text${kind === "code" ? " sum-code" : ""}"${kind === "code" ? " data-no-tr" : ""}>${esc(v)}</span></div>`).join("");
 }
@@ -8445,12 +8404,13 @@ async function loadReadmeInto(el, detail) {
   if (!got) {
     if (el.querySelector(".readme-digest")) return; /* v305 cached glance stays */
     el.innerHTML = `<p class="readme-empty">${LANG === "zh"
-      ? "README 暂时没加载出来，智能总结在上面。"
-      : "README could not load right now; the summary above still works."}</p>
+      ? "README 暂时无法加载。可重试或打开原仓库。"
+      : "Unable to load the README. Retry or open the repository."}</p>
       <button class="readme-expand" type="button" data-readme-retry>${
         LANG === "zh" ? "重试" : "Retry"}</button>`;
     el.querySelector("[data-readme-retry]")?.addEventListener("click", () => {
       readmeCache.delete(`${detail.full_name}|${detail.default_branch || "main"}|${readmePreferredLang()}`);
+      el.setAttribute("aria-busy", "true");
       el.innerHTML = `<div class="rd-skel"><span></span><span></span><span></span></div>`;
       loadReadmeInto(el, detail);
     });
@@ -8711,6 +8671,7 @@ function wireGalleryImages(scope, selector = ".gallery-item img") {
   });
 }
 function renderDetail(detail, keepScroll = false, replace = false) {
+  const rows = summaryRows(detail);
   keepScroll = sameProjectScroll(sheetBodyEl, detail.full_name, keepScroll);
   const scroll = keepScroll ? sheetBodyEl.scrollTop : 0;
   const focusCap = replace && keepScroll ? captureFocus(sheetBodyEl) : null; /* v185 */
@@ -8719,19 +8680,19 @@ function renderDetail(detail, keepScroll = false, replace = false) {
     ${repositoryLink(detail)}</div>
     <p class="detail-hook">${esc(hookPaint(detail))}</p>
     ${whyRecommended(detail) ? `<p class="why-rec">${esc(whyRecommended(detail))}</p>` : ""}
-    <p class="detail-meta"><span class="detail-repo">${esc(detail.owner)} / ${esc(detail.name)}</span><span class="stat-star">${ICONS.star}<span data-star-count="${esc(detail.full_name)}">${fmt(detail.stars)}</span></span><span>${T.fork} <span data-fork-count="${esc(detail.full_name)}">${fmt(detail.forks)}</span></span>${detail.language ? `<span>${esc(detail.language)}</span>` : ""}${detail.license ? `<span>${esc(detail.license)}</span>` : ""}${trToggleHTML()}</p>
+    <p class="detail-meta"><span class="stat-star">${ICONS.star}<span data-star-count="${esc(detail.full_name)}">${fmt(detail.stars)}</span></span><span>${T.fork} <span data-fork-count="${esc(detail.full_name)}">${fmt(detail.forks)}</span></span>${detail.language ? `<span>${esc(detail.language)}</span>` : ""}${detail.license ? `<span>${esc(detail.license)}</span>` : ""}${trToggleHTML()}</p>
     ${authorRowHTML(detail, "author-card")}
     ${(() => { const slides = carouselSlides(detail).filter((x) => x.u); return `
     <p class="sheet-label gallery-label">${T.gallery}</p>
     <div class="gallery">${slides.map((x) => `
       <figure class="gallery-item${x.k === "og" ? " slide-og" : ""}">
         ${x.t === "video"
-          ? `<video src="${esc(mediaSrc(x.u))}" muted loop playsinline preload="none" data-autoplay-video data-load="gallery" data-err="gallery"></video>`
-          : `<img src="${esc(mediaSrc(x.u))}" alt="" loading="lazy" decoding="async" data-load="gallery" data-err="gallery">`}
+          ? `<video src="${esc(mediaSrc(x.u))}" muted loop playsinline preload="metadata" data-autoplay-video data-load="gallery" data-err="gallery"></video>`
+          : `<img src="${esc(mediaSrc(x.u))}" alt="" loading="eager" decoding="async" data-load="gallery" data-err="gallery">`}
         <figcaption>${esc(mediaKindLabel(x))}</figcaption>
       </figure>`).join("")}</div>`; })()}
-    <p class="sheet-label">${LANG === "zh" ? "智能总结" : "Summary"}</p>
-    <div id="detailSummary" class="readme-summary">${smartSummaryHTML(detail)}</div>
+    ${rows.length ? `<p class="sheet-label">${LANG === "zh" ? "智能总结" : "Summary"}</p>
+    <div id="detailSummary" class="readme-summary">${smartSummaryHTML(detail, rows)}</div>` : ""}
     <p class="sheet-label">README ${LANG === "zh" ? "结构速览" : "at a glance"} ${readmeLabelHtml(detail)}</p>
     <div id="detailReadme" class="readme-box" aria-busy="true"><div class="rd-skel"><span></span><span></span><span></span></div></div>
     ${displayTopics(detail, smartTagEntries(detail).map((x) => x.key)).length ? `<p class="sheet-label">${T.searchTopics}</p><div class="who-tags">${displayTopics(detail, smartTagEntries(detail).map((x) => x.key)).slice(0, 8).map((t) =>
@@ -8764,12 +8725,11 @@ function renderDetail(detail, keepScroll = false, replace = false) {
   loadReadmeInto(sheetBodyEl.querySelector("#detailReadme"), detail);
   /* v242 summary + structured README together, full on tap */
   /* v233 detail hook translation + v234 detail opens already Chinese: pool summary_zh/hook_zh
-     first frame; else P0 translate with honest pending placeholder */
+     first frame; keep original text readable until translation resolves */
   wireSummaryRows(sheetBodyEl.querySelector("#detailSummary")); /* v261 per-row */
   if (!wirePretranslated(sheetBodyEl.querySelector(".detail-hook"),
         shortHook(detail), poolZh(detail, "hook_zh")))
-    wireTranslate(sheetBodyEl.querySelector(".detail-hook"), shortHook(detail), null, 0,
-      { pendingPlaceholder: true });
+    wireTranslate(sheetBodyEl.querySelector(".detail-hook"), shortHook(detail), null, 0);
   wireAuthorRow(sheetBodyEl);
   sheetBodyEl.querySelector("#detailStar").addEventListener("click", () => toggleStar(detail, card));
   sheetBodyEl.querySelector("#detailFork").addEventListener("click", () => openForkSheet(detail));
@@ -8935,21 +8895,26 @@ function renderChannels() {
   nav.innerHTML = `<span class="chip-indicator" aria-hidden="true"></span>` +
     ids.map((id) =>
     `<button class="chip${id === channel ? " active" : ""}" data-channel="${id}" aria-pressed="${id === channel}">${esc(T.channels[id] || id)}</button>`).join("");
-  /* Position synchronously first — rAF can be throttled on iOS when the */
-  /* v48 safe zone: the active label + underline must rest fully */
-  const activeChip = nav.querySelector(".chip.active");
-  if (activeChip && !isDesktop()) {
-    const lo = activeChip.offsetLeft - 6;
-    const hi = activeChip.offsetLeft + activeChip.offsetWidth + 60 - nav.clientWidth;
-    if (nav.scrollLeft > lo) nav.scrollLeft = Math.max(0, lo);
-    else if (nav.scrollLeft < hi) nav.scrollLeft = Math.max(0, hi);
-  }
   fitChannels();
   moveChipIndicator(nav, false);
   requestAnimationFrame(() => { fitChannels(); moveChipIndicator(nav, false); });
   document.fonts?.ready.then(() => moveChipIndicator(nav, false));
   if (!nav.dataset.indicatorWatch) {
     nav.dataset.indicatorWatch = "1";
+    nav.addEventListener("keydown", e => {
+      if (!e.target.matches(".chip") || !["ArrowLeft","ArrowRight","Home","End"].includes(e.key)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const items = Array.from(nav.querySelectorAll(".chip"));
+      const i = items.indexOf(e.target);
+      const next = items[e.key==="Home"?0:e.key==="End"?items.length-1:i+(e.key==="ArrowRight"?1:-1)];
+      if (!next || next===e.target) return;
+      next.click();
+      next.focus({preventScroll:true});
+    });
+    const refit = () => { fitChannels(); moveChipIndicator(nav, false); };
+    if (typeof ResizeObserver === "function") new ResizeObserver(refit).observe(nav);
+    document.fonts?.addEventListener("loadingdone",refit);
     let indRaf = 0;
     nav.addEventListener("scroll", () => {
       /* F3: paint() scrolls the strip itself mid-swipe; this
@@ -9004,13 +8969,8 @@ function selectFeedChannel(nav, chip, fromSwipe) {
     c.classList.toggle("active", on);
     c.setAttribute("aria-pressed", String(on)); /* v183 */
   });
+  fitChannels();
   moveChipIndicator(nav, !fromSwipe);
-  chanHint();
-  const sl = nav.scrollLeft, vw = nav.clientWidth;
-  const fullyVisible = chip.offsetLeft >= sl + 6 && chip.offsetLeft + chip.offsetWidth <= sl + vw - 60;
-  if (!fullyVisible && !fromSwipe) nav.scrollTo({
-    left: Math.max(0, chip.offsetLeft + chip.offsetWidth + 60 - vw),
-    behavior: reducedMotion ? "auto" : "smooth" });
   loadFeed(true, { restore: true, refreshReceipt: "newOnly" }); /* v302+v394 */
 }
 /* v308 whole-page pager (维护者真机: 手势体系有但画面没跟上, 只有
@@ -9265,14 +9225,14 @@ function selectFeedChannel(nav, chip, fromSwipe) {
       /* commit: underline already rests on the target chip; the
          chip click animates from there. Resetting to the old
          channel here was the label twitch on landing. */
-      if (!keepPreview) moveChipIndicator(nav, false);
+      if (!keepPreview) { fitChannels(); moveChipIndicator(nav, false); }
     }
     geo = null;
     schedulePrewarm();
   };
   document.addEventListener("pointerdown", (e) => {
     if (e.pointerType === "mouse" || e.isPrimary === false || tracking) return;
-    if (feedMode !== "home") return;
+    if (feedMode !== "home" || currentView !== "home") return;
     if (sheetOpen || sheetState !== "closed") return;
     const x = e.clientX, edge = x < 28 || x > innerWidth - 28;
     /* Gesture partition by actual capability: a multi-slide
@@ -9291,7 +9251,8 @@ function selectFeedChannel(nav, chip, fromSwipe) {
     mediaOrigin = !!mediaEl &&
       mediaEl.querySelectorAll(".carousel > .slide").length > 1;
     if (mediaOrigin || (settling && Math.abs(offset) <= 2)) return;
-    if (!edge && !inTabs && e.target.closest(".topic-row, .rail-actions, button, a, input, textarea, select, #sheet, [data-no-swipe]")) return;
+    if (!inTabs && (edge || !feedEl.contains(e.target))) return;
+    if (!inTabs && e.target.closest(".topic-row, .rail-actions, button, a, input, textarea, select, #sheet, [data-no-swipe]")) return;
     if (GestureArbiter.owner && GestureArbiter.owner !== "ptr") return;
     settleAnim++; settling = false; /* grab mid-settle: offset+velocity carry over */
     /* v390 loading never steals the gesture: grabbing during a
