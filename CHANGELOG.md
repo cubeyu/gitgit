@@ -4,6 +4,11 @@
 
 ## 网页版 / Web
 
+### v420 · 2026-12-29
+
+一、资讯体系扩源：新增 IT之家、开源中国、InfoQ 中文、36氪、少数派、V2EX 六个中文源与 TechCrunch、The Verge、Apple 官方及 VS Code/Zed/uv 发布源，按科技/开源/产品更新/社区分类、中文优先均衡混排、跨源去重；新源只展示摘要与原文链接，社区类不混入热门，慢源不拖住资讯。
+二、News expanded: six Chinese sources (IT Home, OSChina, InfoQ China, 36Kr, SSPAI, V2EX) plus TechCrunch, The Verge, Apple official feeds and VS Code/Zed/uv releases, categorised as tech/open source/product/community with Chinese-first balanced mixing and cross-source dedupe; new sources show summary plus original link only, community stays out of Hot, and slow sources never block News.
+
 ### v419 · 2026-12-29
 
 一、修复已登录偶发掉线：多标签/多设备同时刷新令牌时竞态输家不再打成登出，先复核再重试；短暂网络故障不误判会话失效。

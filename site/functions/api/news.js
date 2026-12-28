@@ -4,14 +4,35 @@
 import { json, strictQuery, makeDeadline, HANDLER_BUDGET_MS, chargeIp, rateLimitedResponse } from "../_lib/session.js";
 import { filterSensitiveNews, sensitiveLevel } from "../_lib/sensitive.js";
 
+/* v420 (#97) source registry: category/lang/cap/fulltext are the
+   admission record. New sources are summary+original-link only
+   (fulltext:false) until a licence for in-site full text is
+   verified per source; readable RSS is not a reprint licence.
+   Welfare has no admitted source yet (no verified official feed),
+   so no welfare items are fabricated or scraped around blocks.
+   X has no admitted source either: official read API is paid and
+   unbudgeted, cookie/mirror routes are never used. */
 const FEEDS = [
-  { source: "Hacker News", url: "https://hnrss.org/frontpage?points=100", filter: true },
-  { source: "The Verge AI", url: "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml" },
-  { source: "TechCrunch AI", url: "https://techcrunch.com/category/artificial-intelligence/feed/" },
-  { source: "OpenAI", url: "https://openai.com/news/rss.xml" },
-  { source: "Hugging Face", url: "https://huggingface.co/blog/feed.xml" },
-  { source: "GitHub Blog", url: "https://github.blog/feed/" },
-  { source: "arXiv cs.AI", url: "https://rss.arxiv.org/rss/cs.AI" },
+  { source: "IT之家", url: "https://www.ithome.com/rss/", category: "tech", lang: "zh", cap: 6 },
+  { source: "开源中国", url: "https://www.oschina.net/news/rss", category: "opensource", lang: "zh", cap: 6 },
+  { source: "InfoQ 中文", url: "https://www.infoq.cn/feed", category: "opensource", lang: "zh", cap: 5 },
+  { source: "36氪", url: "https://www.36kr.com/feed", category: "tech", lang: "zh", cap: 5 },
+  { source: "少数派", url: "https://sspai.com/feed", category: "tech", lang: "zh", cap: 4 },
+  { source: "V2EX", url: "https://www.v2ex.com/feed/tab/tech.xml", category: "community", lang: "zh", cap: 4 },
+  { source: "Hacker News", url: "https://hnrss.org/frontpage?points=100", category: "community", lang: "en", cap: 4, filter: true, fulltext: true },
+  { source: "The Verge AI", url: "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml", category: "tech", lang: "en", cap: 4, fulltext: true },
+  { source: "TechCrunch AI", url: "https://techcrunch.com/category/artificial-intelligence/feed/", category: "tech", lang: "en", cap: 4, fulltext: true },
+  { source: "OpenAI", url: "https://openai.com/news/rss.xml", category: "product", lang: "en", cap: 4, fulltext: true },
+  { source: "Hugging Face", url: "https://huggingface.co/blog/feed.xml", category: "opensource", lang: "en", cap: 4, fulltext: true },
+  { source: "GitHub Blog", url: "https://github.blog/feed/", category: "opensource", lang: "en", cap: 4, fulltext: true },
+  { source: "arXiv cs.AI", url: "https://rss.arxiv.org/rss/cs.AI", category: "opensource", lang: "en", cap: 3, fulltext: true },
+  { source: "TechCrunch", url: "https://techcrunch.com/feed/", category: "tech", lang: "en", cap: 3 },
+  { source: "The Verge", url: "https://www.theverge.com/rss/index.xml", category: "tech", lang: "en", cap: 3 },
+  { source: "Apple Developer", url: "https://developer.apple.com/news/rss/", category: "product", lang: "en", cap: 3 },
+  { source: "Apple Newsroom", url: "https://www.apple.com/newsroom/rss-feed.rss", category: "product", lang: "en", cap: 3 },
+  { source: "VS Code Releases", url: "https://github.com/microsoft/vscode/releases.atom", category: "product", lang: "en", cap: 2 },
+  { source: "Zed Releases", url: "https://github.com/zed-industries/zed/releases.atom", category: "product", lang: "en", cap: 2 },
+  { source: "uv Releases", url: "https://github.com/astral-sh/uv/releases.atom", category: "product", lang: "en", cap: 2 },
 ];
 const TECH_RE = /\b(ai|llm|gpt|claude|gemini|model|agent|openai|anthropic|google|meta|microsoft|apple|nvidia|chip|gpu|robot|software|developer|programming|open.?source|github|startup|tech|computer|data|security|cloud|app)\b/i;
 
@@ -303,7 +324,7 @@ async function fillArticleImages(items, budgetMs = 3500) {
      them server-side bypasses the signed-article gate and can hit
      one-shot/state-changing GETs or our own services. Only known
      publisher feeds get cover auto-fetch; own domains never. */
-  const missing = items.filter((it) => !it.image &&
+  const missing = items.filter((it) => !it.image && it.fulltext &&
     it.source !== "Hacker News" &&
     !/(^|\.)songsong\.win$/i.test((() => { try { return new URL(it.url).hostname; } catch { return ""; } })()));
   let i = 0;
@@ -317,7 +338,8 @@ async function fillArticleImages(items, budgetMs = 3500) {
   }));
   return items;
 }
-function parseFeed(xml, source, filter) {
+function parseFeed(xml, feed) {
+  const { source, filter } = feed;
   const items = [];
   const rawBlocks = [...extractBlocks(xml, "item", 25),
     ...extractBlocks(xml, "entry", 25)];
@@ -333,13 +355,16 @@ function parseFeed(xml, source, filter) {
       link = m ? decode(m[1]).trim() : "";
     }
     const safeLink = safePublicHttpUrl(link);
-    if (!title || title.length < 12 || !safeLink) continue;
+    /* v420 (#97): CJK titles carry more meaning per character;
+       the old length<12 rule silently dropped Chinese headlines. */
+    const cjk = (title.match(/[\u3400-\u9fff]/g) || []).length;
+    if (!title || (cjk < 4 && title.length < 12) || !safeLink) continue;
     link = safeLink.href;
     const summary = stripHtml(tag(b, "description") || tag(b, "summary") || tag(b, "content"))
       .replace(/Article URL:\s*\S+/gi, " ").replace(/Comments URL:\s*\S+/gi, " ")
       .replace(/#?\s*Comments:\s*\d+/gi, " ").replace(/Points:\s*\d+/gi, " ")
       .replace(/https?:\/\/\S+/g, " ")
-      .replace(/\s*\[(?:\.\.\.|…)\]\s*$/, "").replace(/\s+/g, " ").trim().slice(0, 420);
+      .replace(/\s*\[(?:\.\.\.|…)\]\s*$/, "").replace(/\s+/g, " ").trim().slice(0, feed.fulltext ? 420 : 280);
     if (filter && !TECH_RE.test(title + " " + summary)) continue;
     /* RSS-carried image first (media/enclosure/content img, largest
        srcset candidate); article og:image fills the rest later. */
@@ -363,7 +388,8 @@ function parseFeed(xml, source, filter) {
     const rawDate = Date.parse(tag(b, "pubDate") || tag(b, "published") || tag(b, "updated"));
     const date = Number.isFinite(rawDate)
       ? Math.min(Math.max(rawDate, 0), Date.now()) : 0;
-    items.push({ title, url: link, summary, image: img, source, published: date });
+    items.push({ title, url: link, summary, image: img, source, published: date,
+      category: feed.category, lang: feed.lang, fulltext: !!feed.fulltext });
   }
   /* v191 rawBlocks distinguishes a healthy feed whose items all
      filtered out (HN) from a 200 maintenance page with no entries
@@ -515,7 +541,9 @@ async function signNewsItems(env, items) {
   const exp = Math.floor(Date.now() / 86400000) * 86400 + ARTICLE_SIG_TTL;
   for (const it of items) {
     /* only https items can pass the article fetch gate */
-    it.article_ok = !!secret && !!safePublicHttpsUrl(it.url); /* v192 own-domain excluded too */
+    /* v420: only licence-admitted sources get signed full text;
+       summary-only sources never reach the article fetcher. */
+    it.article_ok = !!secret && it.fulltext && !!safePublicHttpsUrl(it.url);
     if (it.article_ok) {
       it.exp = exp;
       it.sig = await articleSig(secret, it.url, exp);
@@ -555,6 +583,68 @@ function coalesceNews(key, producer) {
     newsFlights.set(key, p);
   }
   return p.then((r) => r.clone());
+}
+
+/* v420 (#97) canonical dedupe + balanced selection. Tracking
+   params and www/trailing-slash variants of one story collapse;
+   identical normalised titles across sources collapse too.
+   Selection round-robins sources, Chinese first, so no single
+   source or language floods the list; community is capped and
+   welfare (unadmitted) can never appear. */
+const TRACKING_PARAMS = /^(utm_|spm|from|ref|source|share|fbclid|gclid)/i;
+function canonicalNewsKey(raw) {
+  try {
+    const u = new URL(raw);
+    u.hostname = u.hostname.replace(/^www\./, "");
+    for (const k of [...u.searchParams.keys()])
+      if (TRACKING_PARAMS.test(k)) u.searchParams.delete(k);
+    u.hash = "";
+    return (u.hostname + u.pathname.replace(/\/$/, "") +
+      (u.searchParams.toString() ? "?" + u.searchParams.toString() : "")).toLowerCase();
+  } catch { return String(raw || "").toLowerCase(); }
+}
+function newsTitleKey(title) {
+  return String(title || "").toLowerCase()
+    .replace(/[\s\p{P}\p{S}]+/gu, "").slice(0, 80);
+}
+function selectBalancedNews(items, total = 48) {
+  const seenUrl = new Set(), seenTitle = new Set(), deduped = [];
+  for (const it of [...items].sort((a, b) => b.published - a.published)) {
+    const uk = canonicalNewsKey(it.url), tk = newsTitleKey(it.title);
+    if (seenUrl.has(uk) || (tk && seenTitle.has(tk))) continue;
+    seenUrl.add(uk); if (tk) seenTitle.add(tk);
+    deduped.push(it);
+  }
+  const queues = new Map();
+  for (const it of deduped) {
+    if (!queues.has(it.source)) queues.set(it.source, []);
+    queues.get(it.source).push(it);
+  }
+  const caps = new Map(FEEDS.map((f) => [f.source, f.cap || 4]));
+  const zh = FEEDS.filter((f) => f.lang === "zh").map((f) => f.source);
+  const en = FEEDS.filter((f) => f.lang !== "zh").map((f) => f.source);
+  const taken = new Map(), out = [];
+  let community = 0;
+  const takeFrom = (sources) => {
+    let progressed = false;
+    for (const s of sources) {
+      if (out.length >= total) break;
+      const q = queues.get(s) || [];
+      const n = taken.get(s) || 0;
+      if (n >= Math.min(caps.get(s) || 4, q.length)) continue;
+      const it = q[n];
+      if (it.category === "community" && community >= 8) continue;
+      if (it.category === "welfare") continue;
+      taken.set(s, n + 1);
+      if (it.category === "community") community++;
+      out.push(it); progressed = true;
+    }
+    return progressed;
+  };
+  while (out.length < total && (takeFrom(zh) || takeFrom(en))) {
+    if (out.length < total) takeFrom(en);
+  }
+  return out.sort((a, b) => b.published - a.published);
 }
 export async function onRequestGet(ctx) {
   /* v218 rate charge OUTSIDE the coalesce producer, per request:
@@ -635,28 +725,21 @@ async function newsGet({ request, env }, precharged = false) {
        cache. The parameterless list URL's s-maxage already
        shields origin; regeneration fetches 7 feeds per colo. */
     const got = await fetchPublicHttps(f.url, {
-      signal: AbortSignal.timeout(Math.max(50, Math.min(5000, deadline.remaining()))),
+      signal: AbortSignal.timeout(Math.max(50, Math.min(4500, deadline.remaining() - 1500))), /* v420 slow source never eats image/sign reserve */
       headers: { "User-Agent": "gitgit (gitgit.songsong.win)", Accept: "application/rss+xml, application/atom+xml, text/xml" },
     });
     if (!got || !got.res.ok) throw new Error(String(got?.res.status || "blocked"));
-    return parseFeed(await readBoundedText(got.res, 2000000), f.source, f.filter);
+    return parseFeed(await readBoundedText(got.res, 2000000), f);
   }));
-  const seen = new Set();
-  const items = settled
-    .flatMap((r) => (r.status === "fulfilled" ? r.value.items : []))
-    .filter((it) => {
-      const k = it.url.split("?")[0];
-      if (seen.has(k)) return false;
-      seen.add(k);
-      return true;
-    })
-    .sort((a, b) => b.published - a.published);
-  const perSource = {};
+  const items = settled.flatMap((r) =>
+    (r.status === "fulfilled" ? r.value.items : []));
   const cleanItems = filterSensitiveNews(items); /* v218 per-field */
-  const capped = cleanItems.filter((it) => {
-    perSource[it.source] = (perSource[it.source] || 0) + 1;
-    return perSource[it.source] <= 8;
-  }).slice(0, 48);
+  const capped = selectBalancedNews(cleanItems, 48); /* v420 */
+  const sourceHealth = FEEDS.map((f, i) => ({
+    source: f.source, category: f.category, lang: f.lang,
+    ok: settled[i].status === "fulfilled" && settled[i].value.rawBlocks > 0,
+    count: capped.filter((it) => it.source === f.source).length,
+  }));
   /* v191 cover budget = remaining handler budget minus signing/
      serialize headroom, not a fixed 3.5s after an 8s RSS stage */
   await fillArticleImages(capped, Math.max(0, deadline.remaining() - 500));
@@ -681,10 +764,10 @@ async function newsGet({ request, env }, precharged = false) {
       sources_ok: 0, sources_total: FEEDS.length,
       updated_at: Date.now() }, 502, {
       "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=300" });
-  return json({ items: capped, partial,
+  return json({ items: capped.map(({ fulltext, ...rest }) => rest), partial,
     status: partial ? "partial" : "ok",
     sources_ok: sourcesOk, sources_total: FEEDS.length,
-    updated_at: Date.now() }, 200, {
+    sources: sourceHealth, updated_at: Date.now() }, 200, {
     "Cache-Control": capped.length && !partial
       ? "public, max-age=900, s-maxage=1800, stale-while-revalidate=3600"
       : "public, max-age=60, s-maxage=300, stale-while-revalidate=300",

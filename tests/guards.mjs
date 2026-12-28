@@ -455,6 +455,12 @@ check("v410 notice compact card not full-width pill (#101)",
     app.includes("T.newsDone") && app.includes("if (all.length) {"));
   check("news failure is error+retry, not fake empty",
     app.includes('"newsRetry"') && app.includes("newsForce = true; loadFeed(true)"));
+  check("news v420 source layers + summary-only admission (#97)",
+    newsFn.includes('source: "IT之家"') && newsFn.includes('source: "开源中国"') &&
+    newsFn.includes('source: "V2EX"') && newsFn.includes("selectBalancedNews") &&
+    newsFn.includes("canonicalNewsKey") && newsFn.includes("cjk < 4") &&
+    newsFn.includes("it.fulltext && !!safePublicHttpsUrl") &&
+    app.includes('it.category !== "community"'));
   check("news API status fields + all-fail 502",
     newsFn.includes('status: "error"') && newsFn.includes("sources_ok: sourcesOk") &&
     newsFn.includes("updated_at: Date.now()") && newsFn.includes("}, 502, {"));

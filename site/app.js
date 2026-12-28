@@ -6653,6 +6653,7 @@ async function loadFeed(reset, opts = {}) {
         /* small news share mixed into Hot, ratio adapts to dwell */
         if (chan === "recommend") {
           const news = loadedNews.filter((it) =>
+            it.category !== "community" && it.category !== "welfare" &&
             !rendered.has(it.full_name) && !notInterested.has(it.full_name) &&
             !items.some((x) => x.full_name === it.full_name));
           if (news.length) {
@@ -6723,6 +6724,7 @@ async function loadFeed(reset, opts = {}) {
         /* small news share mixed into Hot, ratio adapts to dwell */
         if (chan === "recommend") {
           const news = loadedNews.filter((it) =>
+            it.category !== "community" && it.category !== "welfare" &&
             !rendered.has(it.full_name) && !notInterested.has(it.full_name) &&
             !items.some((x) => x.full_name === it.full_name)); /* v293 A20 */
           if (news.length) {
@@ -11509,6 +11511,8 @@ function revalidateNews() {
           url: n.url, sig: n.sig || "", exp: n.exp || 0, /* v178 signed article fetch */
           article_ok: n.article_ok !== false, /* v184 consume article_ok */
           summary: cleanNewsSummary(n.summary), image: n.image, published: n.published,
+          category: ["tech","opensource","product","community","welfare"].includes(n.category) ? n.category : "tech",
+          lang: n.lang === "zh" ? "zh" : "en",
           stars: 0, forks: 0, topics: [], channels: ["news"],
         }));
       if (!fresh.length) throw new Error("news empty"); /* keep LKG */
@@ -11558,6 +11562,9 @@ async function loadNews() {
   }
   return revalidateNews();
 }
+const NEWS_CAT = { tech: ["科技","Tech"], opensource: ["开源","Open source"],
+  product: ["产品更新","Product"], community: ["社区","Community"], welfare: ["福利","Deals"] };
+const newsCatLabel = (it) => (NEWS_CAT[it.category] || NEWS_CAT.tech)[LANG === "zh" ? 0 : 1];
 function newsCardHTML(it) {
   const ageH = it.published ? Math.max(0, (Date.now() - it.published) / 3600000) : null;
   const when = ageH === null ? "" : ageH < 1
@@ -11574,7 +11581,7 @@ function newsCardHTML(it) {
     <div class="card-info news-info">
       <div class="meta-author news-source">
         <span class="avatar-wrap"><span class="avatar-fallback">${esc((it.source || "?")[0].toUpperCase())}</span></span>
-        <span>${esc(it.source)}</span><span class="news-when">${esc(when)}</span>
+        <span>${esc(it.source)}</span><span class="news-when">${esc(newsCatLabel(it))}${when ? " · " + esc(when) : ""}</span>
         ${trToggleHTML()}
       </div>
       <h2 class="repo-title news-title" data-act="news" role="button" tabindex="0">${esc(it.title)}</h2>
@@ -11597,7 +11604,7 @@ function openNewsPost(it) {
       <figcaption>${imgLabel}</figcaption></figure>`).join("")}</div>` : "";
   openSheet(`
     <h2 class="detail-title" id="newsTitle">${esc(it.title)}</h2>
-    <p class="detail-meta"><span class="detail-repo">${esc(it.source)}</span><span>${esc(T.newsTag)}</span>${it.published ? `<span>${esc(relTime(it.published))}</span>` : ""}${trToggleHTML()}</p>
+    <p class="detail-meta"><span class="detail-repo">${esc(it.source)}</span><span>${esc(newsCatLabel(it))}</span>${it.published ? `<span>${esc(relTime(it.published))}</span>` : ""}${trToggleHTML()}</p>
     <div id="newsGallery">${galleryHTML(it.image ? [it.image] : [])}</div>
     <p class="sheet-label" id="newsBodyLabel">${esc(LANG === "zh" ? "摘要" : "Summary")}</p>
     <div class="news-body" id="newsBody">
