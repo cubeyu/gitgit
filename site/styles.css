@@ -8700,3 +8700,4 @@ body:not(.is-android) #apkTopBtn{display:none!important}
 .star-list-create .btn { flex: none; height: var(--sp-48); padding: 0 var(--sp-16); }
 /* v416 Follow optical center: hidden check must take no width */
 .follow-pill:not(.on)::before { width: 0; margin-right: 0; }
+/* v417 payment entry copy: WeChat merchant QR is the only crowdfunding/purchase channel (#109). */

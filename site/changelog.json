@@ -5,6 +5,14 @@
       "entries": [
         {
           "date": "2026-12-28",
+          "version": "v417",
+          "items": {
+            "zh": ["创始众筹与软件购买统一走微信经营扫码收款，付款时留下认领邮箱；支付宝口令仅为自愿支持作者，不兑换会员权益。"],
+            "en": ["Founder crowdfunding and software purchases now use only the WeChat merchant QR, with a claim email left when paying; the Alipay passphrase is voluntary author support only and does not convert to membership."]
+          }
+        },
+        {
+          "date": "2026-12-28",
           "version": "v416",
           "items": {
             "zh": ["详情页作者行对齐，星标列表同步 GitHub：点 Star 后选列表或新建私有列表，不再单独放按钮。列表授权只在打开列表时增量申请。"],
