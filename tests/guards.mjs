@@ -408,6 +408,11 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
 }
 
 check("v409 fallback whole-line budget", css.includes(".slide-fallback > * { flex: none; }") && css.includes("@container (max-height: 210px)") && css.includes(".slide-fallback .fb-lang { display: none; }") && css.includes("@container (max-height: 60px)") && css.includes(".cover-typo .slide-fallback .fb-name,") && css.includes(".slide-fallback, .cover-typo .slide-fallback { gap: var(--sp-8);") && css.includes(".slide-fallback .fb-name, .cover-typo .slide-fallback .fb-name { font-size: clamp(24px, 6.4cqw, 30px);") && css.includes(".slide-fallback .fb-hook, .cover-typo .slide-fallback .fb-hook { font-size: var(--fs-15);") && css.includes(".slide-fallback, .cover-typo .slide-fallback { gap: var(--sp-6);") && css.includes(".slide-fallback .fb-name, .cover-typo .slide-fallback .fb-name { font-size: clamp(22px, 5.8cqw, 26px);") && css.includes(".slide-fallback .fb-hook, .cover-typo .slide-fallback .fb-hook { font-size: var(--fs-14);") && !css.includes(".slide-fallback > * { display: none; }"));
+check("v410 notice compact card not full-width pill (#101)",
+  css.includes("#toast{max-width:min(400px,") &&
+  css.includes("#toast.toast-short{text-align:center") &&
+  css.includes("@media (min-width:1024px){#toast{left:auto;right:") &&
+  app.includes('el.classList.toggle("toast-short", msg.length <= 24)'));
 console.log(`guards: ${total - fails}/${total} PASS`);
 process.exit(fails ? 1 : 0);
 

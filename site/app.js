@@ -1497,7 +1497,12 @@ function presentNotice(el, label, msg, duration) {
 }
 function toast(msg) {
   const el = $("#toast");
-  presentNotice(el, el, msg, Math.min(8000, Math.max(2600, String(msg).length * 140)));
+  msg = String(msg);
+  /* v410 #101: short receipts stay a centred capsule; long/actionable
+     copy (legacy grant) gets the compact card, never a full-width
+     pill. Repeat triggers reuse the node via presentNotice dedupe. */
+  el.classList.toggle("toast-short", msg.length <= 24);
+  presentNotice(el, el, msg, Math.min(10000, Math.max(2600, msg.length * 160)));
 }
 /* v114 gesture arbitration (one system) ---------- */
 const GestureArbiter = {
