@@ -59,7 +59,7 @@ const STR = {
     copied: "已复制", copyFail: "没复制上，长按选中手动复制", savedImage: "图片已保存", copy: "复制", install: "安装 / 使用",
     whoFor: "适合谁", openGithub: "去 GitHub 看", notInterested: "不感兴趣",
     notInterestedDone: "好，以后少推这类",
-    detailLoading: "正在拉详情…", noSummary: "这个仓库没写详细介绍，点下面去 GitHub 看原文。",
+    detailLoading: "正在拉详情…", noSummary: "这个仓库没写详细介绍，可打开原仓库查看。",
     shareCopied: "链接已复制",
     authOk: "登录成功，星标和复刻都是真的了", authErr: "登录没成功，再试一次", authReason: { state: "登录校验过期了，重新点一次登录就好", token: "GitHub 授权没完成，重新点一次登录", secret: "登录配置有问题，我们正在修，稍后再试", user: "没拿到你的 GitHub 资料，重新点一次登录", denied: "你取消了授权，想登录时再点一次", scope: "GitHub 返回的授权与当前权限范围不一致：请先在 GitHub 设置中撤销旧授权，再重新登录", rate: "登录的人有点多，稍等一分钟再点登录" }, authSoon: "GitHub 登录即将开放",
     logout: "退出登录", logoutFail: "退出没成功，还保持登录，再试一次", myStars: "我的星标", starsSearch: "搜我的星标", starsRecent: "最近星标", starsMost: "星标最多", starsUpdated: "最近更新", starsLogin: "登录后这里就是你在 GitHub 上的全部星标，能搜、能按语言筛、点开直接刷", starsCount: (n) => `共 ${n} 个`, starsTruncated: "只显示最近 300 个，更早的在 GitHub 上看", starsNoMatch: "没搜到，换个关键词", starLists: "存入星标列表", starListsTitle: "存入星标列表", starListsHint: "勾选要存入的列表。这里只往里加，移出列表去 GitHub 操作。", starListsEmpty: "你还没有星标列表，先去 GitHub 建一个，再回来存。", starListsCreate: "去 GitHub 建列表", starListsSave: "存入", starListsSaved: "已存入星标列表", starListsFail: "没存上，稍后再试", starListsLoadFail: "列表没加载出来，稍后再试", starListsReauth: "当前登录授权不够用星标列表，重新登录授权后再试。", starListsPrivate: "私有", starListsAlready: "已在列表里", loggedInAs: (u) => `已登录 @${u}`,
@@ -1457,9 +1457,9 @@ function errorState(text, retryId) {
 /* v125 PageShell: every secondary page (profile/settings/search/ */
 function pageShell({ title, backId, actions = "", body = "", wrap = true }) {
   const head = `<div class="profile-topbar page-shell-head">
-      ${backId ? `<button class="icon-btn" id="${backId}" aria-label="${T.back}">${ICONS.back}</button>` : `<span class="icon-btn" aria-hidden="true"></span>`}
+      ${backId ? `<button class="icon-btn" id="${backId}" aria-label="${T.back}">${ICONS.back}</button>` : `<span class="page-spacer" aria-hidden="true"></span>`}
       <span class="profile-top-name page-shell-title">${esc(title)}</span>
-      <span class="profile-top-actions">${actions || `<span class="icon-btn" aria-hidden="true"></span>`}</span>
+      <span class="profile-top-actions">${actions || `<span class="page-spacer" aria-hidden="true"></span>`}</span>
     </div>`;
   return wrap ? `<div class="settings-wrap page-shell">${head}${body}</div>` : head + body;
 }
@@ -1842,8 +1842,20 @@ function setSheetFull(full) {
   sheetFull = full;
   sheetEl.classList.toggle("full", full);
 }
+function resetVisibleSheet() {
+  const gen = ++sheetScrollGen;
+  sheetBodyEl.scrollTop = 0;
+  requestAnimationFrame(() => {
+    if (sheetOpen && gen === sheetScrollGen && sheetBodyEl.scrollTop !== 0)
+      sheetBodyEl.scrollTop = 0;
+  });
+}
+function sameProjectScroll(body, fullName, keep) {
+  return !!(keep && fullName &&
+    body.querySelector("[data-sheet-detail]")?.dataset.sheetDetail === fullName);
+}
 function openSheet(html, mode = "", reopen = null, opts = {}) {
-  window.__cancelChannelPager?.(); /* v311 sheet and pager never share a frame */
+  window.__cancelChannelPager?.();
   sheetGen++; bumpAuthIntent(); /* v183 new sheet identity */
   pauseVideosOutside(sheetEl); /* v183 feed/rail video stops under sheet */
   if (sheetOpen && sheetState !== "closing" && !sheetRestoring && !opts.replace) {
@@ -1866,10 +1878,7 @@ function openSheet(html, mode = "", reopen = null, opts = {}) {
      the marker so a stale retry can never reuse this sheet. */
   delete sheetBodyEl.dataset.notifDetail;
   syncSheetLabel();
-  sheetBodyEl.scrollTop = 0;
-  const scrollGen = ++sheetScrollGen;
-  requestAnimationFrame(() => { if (scrollGen === sheetScrollGen && sheetBodyEl.scrollTop < 2) sheetBodyEl.scrollTop = 0; });
-  if (sheetOpen) { if (!opts.keepFull) setSheetFull(false); syncSheetInert(); syncCardInert(); focusSheet(); return sheetGen; } /* v185 enrich redraw keeps full */
+  if (sheetOpen) { if (!opts.keepFull) setSheetFull(false); resetVisibleSheet(); syncSheetInert(); syncCardInert(); focusSheet(); return sheetGen; } /* v185 enrich redraw keeps full */
   if (!sheetHist) {
     /* adopt a still-current marker (reopen during closing spring)
        instead of stacking one; a deferred marker removal is
@@ -1892,6 +1901,7 @@ function openSheet(html, mode = "", reopen = null, opts = {}) {
   sheetEl.style.pointerEvents = "";
   sheetEl.hidden = false;
   document.body.classList.add("sheet-open");
+  resetVisibleSheet();
   sheetHCache = 0; /* v296 new sheet content = new height */
   if (!wasClosing) applySheetY(sheetHeight()); /* closing: grab live Y */
   syncSheetInert(); syncCardInert(); /* v183 background inert */
@@ -2567,8 +2577,6 @@ function wireTranslate(textEl, original, onTranslated, prio = 3, opts = {}) {
      honest 正在翻译 placeholder, failure restores original */
   if (opts.pendingPlaceholder) textEl.textContent =
     LANG === "zh" ? "正在翻译…" : "Translating…";
-  /* v241 card summary: reserve its box, never flash English */
-  if (opts.pendingHide) textEl.style.visibility = "hidden";
   translateText(original, { prio,
     alive: () => textEl.isConnected && textEl.dataset.trGen === String(gen) })
     .then((out) => { if (textEl.dataset.trGen !== String(gen) || textEl.dataset.readmeLoaded) return;
@@ -3061,6 +3069,19 @@ function mediaListOf(it) {
   return [];
 }
 function isGitcode(it) { return it?.source === "gitcode"; } /* v304 partition feed */
+function repositoryURL(it) {
+  if (it.kind === "news") return "";
+  if (isGitcode(it)) return safeHref(it.url);
+  const parts=String(it.full_name || "").split("/");
+  if (parts.length!==2 || parts.some(x=>!x || /^\.{1,2}$/.test(x))) return "";
+  return "https://github.com/"+parts.map(encodeURIComponent).join("/");
+}
+function repositoryLink(it) {
+  const url=repositoryURL(it);
+  if (!url) return "";
+  const label=LANG==="zh"?"原仓库":"Repository";
+  return `<a class="repo-origin" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="${label} · ${esc(it.full_name)}">${label}<span aria-hidden="true">↗</span></a>`;
+}
 function openGitcodeOriginal(it) {
   const u = safeHref(it?.url);
   if (u) window.open(u, "_blank", "noopener");
@@ -3318,6 +3339,7 @@ function authorRowHTML(it, cls = "", withFollow = true) {
     <button class="meta-author" data-author="${esc(it.owner)}"${isGitcode(it) ? ` data-gitcode-url="${esc(safeHref(it.url))}"` : ""} aria-label="${esc(it.owner)}">
       <span class="avatar-wrap"><span class="avatar-fallback">${esc((it.owner || "?")[0].toUpperCase())}</span><img src="${esc(mediaSrc(it.avatar))}" alt="" loading="lazy" data-err="remove"></span><span class="author-name">${esc(it.owner)}</span><span class="chev" aria-hidden="true">›</span>
     </button>
+    ${withFollow ? "" : repositoryLink(it)}
     ${!withFollow || self || isGitcode(it) ? "" : `<button class="follow-pill${following ? " on" : following === null ? " unknown" : ""}" data-follow="${esc(it.owner)}" aria-pressed="${following === null ? "mixed" : following}">${following ? T.followingBtn : T.follow}</button>`}
   </div>`;
 }
@@ -4345,8 +4367,7 @@ const observer = new IntersectionObserver((entries) => {
         if (itemByFull.get(full)?.kind === "news")
           wireNewsZh(el, el.dataset.trOriginal,
             el.classList.contains("news-summary"), i ? 1 : 0);
-        else wireTranslate(el, el.dataset.trOriginal, null, i ? 1 : 0,
-          { pendingHide: true });
+        else wireTranslate(el, el.dataset.trOriginal, null, i ? 1 : 0);
       }
     });
     /* v232 pre-translate adjacent cards at P1 (next first) and
@@ -4359,8 +4380,7 @@ const observer = new IntersectionObserver((entries) => {
           if (itemByFull.get(nFull)?.kind === "news")
             wireNewsZh(el, el.dataset.trOriginal,
               el.classList.contains("news-summary"), 1);
-          else wireTranslate(el, el.dataset.trOriginal, null, 1,
-            { pendingHide: true });
+          else wireTranslate(el, el.dataset.trOriginal, null, 1);
         }
       });
     /* v234 pre-translate detail hook/summary of settled+next into
@@ -7245,6 +7265,7 @@ function renderDetailRail(it) {
     rail.innerHTML = `<div class="detail-rail${railSwap ? " rail-enter" : ""}">
       ${authorRowHTML(d, "detail-rail-head")}
       <h2 class="detail-rail-title">${esc(d.owner)} / ${esc(d.name)}</h2>
+      ${repositoryLink(d)}
       <p class="detail-rail-hook">${esc(hookPaint(d))}</p>
       <div class="stats"><span class="stat-star">${ICONS.star}<span data-star-count="${esc(d.full_name)}">${fmt(d.stars)}</span></span>
         <span>${T.fork} <span data-fork-count="${esc(d.full_name)}">${fmt(d.forks)}</span></span>${d.language ? `<span><span class="lang-dot"></span>${esc(d.language)}</span>` : ""}
@@ -7267,7 +7288,6 @@ function renderDetailRail(it) {
       ${installCmd(d) ? `<div class="detail-rail-sec"><h4>${T.install}</h4>
         <div class="install-row"><code data-install-cmd>${cmdTokensHTML(installCmd(d))}</code>${copyBtnHTML('id="drCopy"')}</div></div>` : ""}
       <div class="detail-links">
-        <a class="topic topic-link" href="https://github.com/${esc(d.full_name)}" target="_blank" rel="noopener">${T.openGithub}</a>
         ${safeHref(d.homepage) ? `<a class="topic topic-link" href="${esc(safeHref(d.homepage))}" target="_blank" rel="noopener">${homepageLabel(d.homepage)}</a>` : ""}
         ${(d.deploy || []).filter((x) => safeHref(x.url)).map((x) => `<a class="topic topic-link" href="${esc(safeHref(x.url))}" target="_blank" rel="noopener">${esc(x.label)}</a>`).join("")}
       </div>
@@ -7276,7 +7296,6 @@ function renderDetailRail(it) {
         <span><kbd>S</kbd>${T.save}</span><span><kbd>F</kbd>${T.fork}</span>
         <span><kbd>L</kbd>${T.later}</span><span><kbd>/</kbd>${T.search}</span></div>
     </div>`;
-    rail.scrollTop = prevScroll; /* v179 enriched repaint must not yank scroll */
     const card = feedEl.querySelector(`.card[data-full="${CSS.escape(d.full_name)}"]`);
     wireAuthorRow(rail);
     rail.querySelector("#drStar").addEventListener("click", () => toggleStar(d, card));
@@ -7297,6 +7316,7 @@ function renderDetailRail(it) {
       loadReadmeInto(rail.querySelector("#drReadme"), d);
       /* v242 summary + structured README together, full on tap */
     }
+    rail.scrollTop = prevScroll; // Restore only after reattaching the full README.
     if (prevFocusId) rail.querySelector(`#${CSS.escape(prevFocusId)}`)?.focus({ preventScroll: true });
     const cp = rail.querySelector("#drCopy");
     if (cp) cp.addEventListener("click", () => copyWithFeedback(cp, installCmd(d)));
@@ -8691,10 +8711,12 @@ function wireGalleryImages(scope, selector = ".gallery-item img") {
   });
 }
 function renderDetail(detail, keepScroll = false, replace = false) {
+  keepScroll = sameProjectScroll(sheetBodyEl, detail.full_name, keepScroll);
   const scroll = keepScroll ? sheetBodyEl.scrollTop : 0;
-  const focusCap = replace ? captureFocus(sheetBodyEl) : null; /* v185 */
+  const focusCap = replace && keepScroll ? captureFocus(sheetBodyEl) : null; /* v185 */
   openSheet(`
-    <h2 class="detail-title" data-sheet-detail="${esc(detail.full_name)}">${esc(detail.name)}</h2>
+    <div class="repo-heading"><h2 class="detail-title" data-sheet-detail="${esc(detail.full_name)}">${esc(detail.name)}</h2>
+    ${repositoryLink(detail)}</div>
     <p class="detail-hook">${esc(hookPaint(detail))}</p>
     ${whyRecommended(detail) ? `<p class="why-rec">${esc(whyRecommended(detail))}</p>` : ""}
     <p class="detail-meta"><span class="detail-repo">${esc(detail.owner)} / ${esc(detail.name)}</span><span class="stat-star">${ICONS.star}<span data-star-count="${esc(detail.full_name)}">${fmt(detail.stars)}</span></span><span>${T.fork} <span data-fork-count="${esc(detail.full_name)}">${fmt(detail.forks)}</span></span>${detail.language ? `<span>${esc(detail.language)}</span>` : ""}${detail.license ? `<span>${esc(detail.license)}</span>` : ""}${trToggleHTML()}</p>
@@ -8853,13 +8875,11 @@ function wireCard(card, it) {
   });
   wireAuthorRow(card);
   if (!wirePretranslated(card.querySelector(".hook"), shortHook(it), poolZh(it, "hook_zh")))
-    wireTranslate(card.querySelector(".hook"), shortHook(it), null, 3,
-      { pendingHide: true }); /* reserve exact box, no English flash */
+    wireTranslate(card.querySelector(".hook"), shortHook(it), null, 3);
   if (!wirePretranslated(card.querySelector(".card-summary"),
         (() => { const c = summarySources(it).find((x) => x && textLang(String(x)) !== "zh"); return c ? cleanSummary(c).slice(0, 420) : cardSummary(it); })(),
         poolZh(it, "summary_zh") && textLang(cardSummary(it)) === "zh" ? cardSummary(it) : ""))
-    wireTranslate(card.querySelector(".card-summary"), cardSummary(it), null, 3,
-      { pendingHide: true });
+    wireTranslate(card.querySelector(".card-summary"), cardSummary(it), null, 3);
   /* v304 GitCode rail counts are the source's; taps open the
      original instead of firing GitHub star/fork on a namesake */
   card.querySelector(".act-star").addEventListener("click", () =>
@@ -9609,7 +9629,7 @@ document.addEventListener("keydown", (e) => {
   if (k === "s" && it && it.kind !== "news") { toggleStar(it, card); return; }
   if (k === "f" && it && it.kind !== "news") { openForkSheet(it); return; }
   if (k === "l" && it) { toggleLater(it); return; }
-  if (k === "o" && it) { window.open(it.kind === "news" ? safeHref(it.url) : "https://github.com/" + it.full_name, "_blank", "noopener"); return; }
+  if (k === "o" && it) { const url=it.kind==="news"?safeHref(it.url):repositoryURL(it); if(url) window.open(url,"_blank","noopener"); return; }
   if (e.key === "/") { e.preventDefault(); openSearch(); return; }
   if (e.key === "?") { openGuide(); return; }
   if (!["ArrowDown", "ArrowUp", " ", "j", "k"].includes(e.key) && k !== "j" && k !== "k") return;
@@ -11276,7 +11296,6 @@ function openNewsPost(it) {
       <a class="news-read-small" href="${esc(safeHref(it.url))}" target="_blank" rel="noopener">${T.readOriginal}<span aria-hidden="true">›</span></a>
     </div>`, "detail");
   /* v209 news opens half-sheet detent v210 like project detail like project detail; drag up expands full, pull down collapses/closes */
-  requestAnimationFrame(() => { sheetBodyEl.scrollTop = 0; });
   /* v232 carry the card's finished translation into detail */
   const cardEl = feedEl.querySelector(`.card[data-full="${CSS.escape(it.full_name)}"]`);
   const carry = (sel, el) => { const src = cardEl?.querySelector(sel);
@@ -12079,6 +12098,11 @@ async function openGitcodeFeed(topic) {
 function paintSearchResults(data, tab, q) {
   const box = $("#searchResults");
   if (!box) return;
+  const editQuery=()=>emptyState(ICONS.search,T.searchEmpty,LANG==="zh"?"修改搜索词":"Edit search","editSearchQuery");
+  const wireEdit=()=>box.querySelector("#editSearchQuery")?.addEventListener("click",()=>{
+    const input=$("#searchInput");
+    input?.focus(); input?.select();
+  });
   const searchNote = (shown) => data.incomplete
     ? `<p class="list-note">${T.searchIncomplete}</p>`
     : Number.isFinite(data.total) && data.total > shown
@@ -12088,8 +12112,9 @@ function paintSearchResults(data, tab, q) {
       <button class="author-row" data-login="${esc(u.login)}">
         <img src="${esc(mediaSrc(u.avatar))}" alt="" loading="lazy" data-err="hide">
         <span class="author-main"><b>@${esc(u.login)}</b><small>${esc(u.type || "")}</small></span>
-      </button>`).join("") || emptyState(ICONS.search, T.searchEmpty)) +
+      </button>`).join("") || editQuery()) +
       searchNote((data.users || []).length);
+    wireEdit();
     box.querySelectorAll(".author-row").forEach((row) =>
       row.addEventListener("click", () => openProfile(row.dataset.login)));
     return;
@@ -12106,12 +12131,10 @@ function paintSearchResults(data, tab, q) {
     ${gc.has_more ? `<button class="btn ghost library-more" id="gitcodeMore">${T.loadMore}</button>` : ""}` : "";
   box.innerHTML = topicChips + (items.length
     ? `<div class="work-grid search-grid">${items.map(workTile).join("")}</div>`
-    : topicChips || gcHTML ? "" : emptyState(ICONS.search,
-        (data.items || []).length ? T.searchBlockedAll : T.searchEmpty) +
-        ((data.items || []).length ? "" : `<div class="discover-channels">${[...new Set(q.split(/[\s/:]+/).filter((t) => t.length > 1))].slice(0, 4).map((t) => `<button class="chip discover-chip" data-search-suggest="${esc(t)}">${esc(t)}</button>`).join("")}</div>`)) +
+    : topicChips || gcHTML ? "" : (data.items || []).length
+      ? emptyState(ICONS.search,T.searchBlockedAll) : editQuery()) +
     searchNote((data.items || []).length) + (allItems.length > shownN ? `<button class="btn ghost library-more" id="searchMoreLocal">${T.loadMore}</button>` : "") + gcHTML;
-  box.querySelectorAll("[data-search-suggest]").forEach((chip) =>
-    chip.addEventListener("click", () => { searchQuery = chip.dataset.searchSuggest; renderSearch(); runSearch(searchQuery); }));
+  wireEdit();
   box.querySelectorAll("[data-search-topic]").forEach((chip) =>
     chip.addEventListener("click", () => openTopicFeed(chip.dataset.searchTopic)));
   wireWorkTiles(box, items);

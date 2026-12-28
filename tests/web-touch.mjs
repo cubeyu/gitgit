@@ -60,6 +60,35 @@ try {
         const box=await receipt.boundingBox();
         assert.ok(box.x>=0 && box.x+box.width<=width,"receipt overflow");
         await page.screenshot({path:`artifacts/web-${width}-${colorScheme}-${locale}.png`});
+        if(width===390 || width===1440){
+          const result=await page.evaluate(async()=>{
+            const frame=()=>new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+            const example={owner:"sample",description:"Project",stars:1,forks:1,topics:[],media:[],avatar:""};
+            const a={...example,name:"alpha",full_name:"sample/alpha"};
+            const b={...example,name:"beta",full_name:"sample/beta"};
+            renderDetail(a);
+            await frame();
+            const body=document.querySelector("#sheetBody");
+            const spacer=document.createElement("div");
+            spacer.style.height="2000px";
+            body.append(spacer);
+            body.scrollTop=600;
+            const offset=body.scrollTop;
+            renderDetail(b,true,true);
+            await frame();
+            const link=body.querySelector(".repo-origin");
+            const btn=body.querySelector(".follow-pill");
+            const range=document.createRange();
+            range.selectNodeContents(btn);
+            const label=range.getBoundingClientRect(), box=btn.getBoundingClientRect();
+            return {offset,top:body.scrollTop,url:link.href,visible:link.offsetWidth>0,
+              center:Math.abs(label.left+label.width/2-box.left-box.width/2)};
+          });
+          assert.ok(result.offset>0,"fixture did not scroll");
+          assert.equal(result.top,0);
+          assert.equal(result.url,"https://github.com/sample/beta");
+          assert.ok(result.visible && result.center<=1,JSON.stringify(result));
+        }
         console.log("Web touch/layout PASS",width,colorScheme,locale);
       } finally {await ctx.close();}
     }
