@@ -209,32 +209,43 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
     pricingSurfaces.every((s) => !/¥39(?![\d.])|¥59(?![\d.])|¥50(?![\d.])|¥8(?![\d.])|\$5\.99|\$8\.99|39\s*元|59\s*元|50\s*元|8\.8\s*元/.test(s)));
 }
 
-// v390 unified motion state: one progress drives pager, loading
-// and ambient blend; blends never commit to ambLast (endpoint
-// drift), cancel restores origin, held preview leaves on load
+// v390 unified motion state: one progress drives pager and
+// loading; cancel ends the machine, held preview leaves on load
 // landing not a fixed timer, feed-enter not replayed on commit.
+// v421 (#120): no content-driven ambient colour anywhere — no
+// palette sampling/blending/per-frame background writes, ground
+// tokens fixed pure black (dark) / pure white (light), manual
+// theme never overridden by an OS media query.
 {
   check("motion state machine present", app.includes("const MotionState")
-    && app.includes('phase: "idle"')
-    && app.includes("MotionState.blend(progress)"));
-  check("blend never commits ambLast", app.includes("true, false);")
-    && !app.includes("ambLerpApply(ambLast"));
-  check("cancel restores ambient origin", app.includes("MotionState.finish(false)"));
+    && app.includes('phase: "idle"'));
+  check("no ambient colour engine (#120)",
+    !/ambApply|ambSample|ambFromCard|ambCarousel|ambCardPalette|ambLast|MotionState\.blend|pageAmbient/.test(app)
+    && !index.includes("pageAmbient") && !css.includes("#pageAmbient"));
+  check("flat black/white ground tokens (#120)",
+    css.includes(":root { --amb-a: #000000; --amb-b: #000000; --amb-c: #000000; }")
+    && css.includes('html[data-theme="light"] { --amb-a: #ffffff; --amb-b: #ffffff; --amb-c: #ffffff; }')
+    && ![...css.matchAll(/--amb-[abc]:\s*(#[0-9a-f]{6})/gi)]
+      .some((m) => !["#000000", "#ffffff"].includes(m[1].toLowerCase())));
+  check("theme modes system/light/dark persist (#120)",
+    app.includes('["system", "light", "dark"]')
+    && app.includes('localStorage.setItem("gitgit:theme", pref)')
+    && app.includes('if (themePref() === "system") applyTheme("system")'));
+  check("cancel ends motion machine", app.includes("MotionState.finish(false)"));
   check("commit loading holds preview till render",
     app.includes('MotionState.phase = "loading"')
     && app.includes("window.__pagerLoading")
     && !app.includes("mo.disconnect(); drop(); }, 500)"));
   check("commit does not replay feed-enter (F1)",
     app.includes('feedEl.classList.remove("feed-enter"); /* F1'));
-  check("drag back to zero restores ambient (F2)",
-    app.includes("if (MotionState.ambTo) MotionState.blend(progress);"));
+  check("drag back to zero drops preview (F2)",
+    app.includes("if (Math.abs(off) <= 2) {\n      dropPreview();"));
   check("strip scroll yields underline to pager (F3)",
     app.includes('document.body.classList.contains("pager-active")) return;'));
   check("grab mid-load clears pagerLoading (F4)",
     app.includes("window.__pagerLoading = false; dropPreview();"));
-  check("scroll/carousel ambient yield to pager",
-    app.includes('MotionState.phase === "idle" && p1 && p2')
-    && app.includes('if (MotionState.phase !== "idle") return;'));
+  check("no scroll/carousel colour followers (#120)",
+    !app.includes("ambLerpApply") && !app.includes("amb-instant"));
 }
 
 // v391 three-way conflict: carousel auto-advance, channel swipe
@@ -249,8 +260,8 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
     && app.includes('MotionState.phase === "dragging" ||\n      MotionState.phase === "settling"'));
   check("in-flight load waits before DOM commit",
     app.includes("await waitMotionIdle();"));
-  check("ambient follower yields in loading phase too",
-    app.includes("&& !MotionState.busy()) ambApply(colors);"));
+  check("no ambient follower in any phase (#120)",
+    !app.includes("ambApply"));
   check("smart media rebuild deferred while busy",
     app.includes('if (MotionState.busy() || GestureArbiter.owner || card.querySelector(".dragging, .snapping")) {\n      cardMediaTried.delete'));
   // property: for any claim/steal sequence, a live owner is
@@ -306,15 +317,15 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
   check("no skeleton arc behind held preview",
     app.includes("if (!window.__pagerLoading)\n        feedEl.appendChild(skeletonCard"));
   check("whole sheet paints together (no swipe misalignment)",
-    app.includes("if (tb) tb.style.transform = sheet;")
-    && app.includes("if (amb) amb.style.transform = sheet;"));
+    app.includes("feedEl.style.transform = sheet;")
+    && app.includes("if (tb) tb.style.transform = sheet;"));
   check("grab mid commit-load finishes loading (FAIL-1 no stuck phase)",
     (app.match(/MotionState\.phase === "loading"\) MotionState\.finish\(true\)/g) || []).length >= 2);
   check("toast and refresh receipt mutually exclusive (no ghost)",
     app.includes("presentNotice(el, el, msg")
     && app.includes('presentNotice(el, el.querySelector(".refresh-notice-text")'));
   // frame check at real-device size 390x844: continuous swipe
-  // offsets, feed/topbar/ambient share one transform and the
+  // offsets, feed/topbar share one transform and the
   // preview sits exactly one page width away every frame.
   let frameOk = true;
   for (let off = -390; off <= 390; off += 3) {
