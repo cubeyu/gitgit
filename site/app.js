@@ -81,7 +81,7 @@ const STR = {
     evForks: (s) => `复刻 ${s}`, evPushedToday: "今天还在更新", evPushedYday: "昨天还在更新",
     evPushedDays: (d) => `${d} 天前更新`, evVelocity: (v) => `约每天 +${v} star`,
     translate: "译", translating: "翻译中…", showOriginal: "原文", showTranslation: "译文",
-    translateFail: "没译出来，网络或翻译服务忙，再点一次试试", translateAuto: "已记住，以后自动翻译简介", trSettings: "自动翻译", trTarget: "目标语言", trZh: "中文", trEn: "English", trSystem: "跟随系统", trFollowUi: "跟随界面", trMark: "译文", recTitle: "推荐偏好", topChannels: "顶栏分区", topChannelsNote: "热门、关注、资讯固定显示，其余分区自由开关；手机顶栏横滑、桌面左侧栏同步", recExplore: "探索新领域", recFresh: "新鲜度", recPersonal: "按我的口味", recLow: "少", recStd: "标准", recHigh: "多", recReset: "重置口味记录", recNote: "口味只记在这台设备上，不上传。算法全开源，见仓库 ALGORITHM.md。", comments: "评论", commentPlaceholder: "说点什么…", commentSend: "发送", commentReply: "回复", commentEmpty: "还没有评论，来抢沙发", commentHeld: "已提交审核，通过后显示", commentRate: "发太快了，稍等一下", commentReport: "举报", commentReported: "已举报，谢谢", commentDelete: "删除", commentLogin: "登录后评论", commentDraftHint: "先写下来，登录后发送", commentFail: "没发出去，再试一次", replyTo: (u) => `回复 @${u}`, reviewTitle: "待审核评论", reviewLoad: "加载待审核", reviewEmpty: "没有待审核评论", newsTag: "资讯", newsImage: "资讯配图", newsBody: "正文", newsLoading: "正在加载全文…", readOriginal: "阅读原文", newsEmpty: "资讯暂时没刷出来，稍后再试", reviewApprove: "通过", reviewReject: "拒绝", heldMine: "审核中，通过后公开显示", newsNoArticle: "全文未抓到，以下为摘要；完整内容见阅读原文", commentsTruncated: () => "更早的评论还没显示", followingPartial: "部分关注作者没刷出来，先看这些", followingNoWorks: "你关注的作者暂时没有可显示的新作，稍后再刷", followingPartialEmpty: "部分关注作者没刷出来，暂时没有可显示的新作", followingForbidden: "GitHub 没允许读取关注列表，重新登录授权后再试", followingUpstream: "关注列表没刷出来，GitHub 那边出了问题，稍后再试", followingBadData: "关注列表返回的数据不对，稍后再试", followingRate: (s) => s > 0 ? `GitHub 限流了，约 ${s} 秒后再试` : "GitHub 限流了，过一会儿再试", revokeFailed: "已退出本站，但 GitHub 授权没撤掉，去 GitHub 设置里手动撤销",
+    translateFail: "没译出来，网络或翻译服务忙，再点一次试试", translateAuto: "已记住，以后自动翻译简介", trSettings: "自动翻译", trTarget: "目标语言", trZh: "中文", trEn: "English", trSystem: "跟随系统", trFollowUi: "跟随界面", trMark: "译文", recTitle: "推荐偏好", topChannels: "顶栏分区", topChannelsNote: "热门、关注、资讯固定显示，其余分区自由开关；手机顶栏横滑、桌面左侧栏同步", recExplore: "探索新领域", recFresh: "新鲜度", recPersonal: "按我的口味", recLow: "少", recStd: "标准", recHigh: "多", recReset: "重置口味记录", recNote: "口味只记在这台设备上，不上传。算法全开源，见仓库 ALGORITHM.md。", comments: "评论", commentPlaceholder: "说点什么…", commentSend: "发送", commentReply: "回复", commentEmpty: "还没有评论，来抢沙发", commentHeld: "已提交审核，通过后显示", commentRate: "发太快了，稍等一下", commentReport: "举报", commentReported: "已举报，谢谢", commentDelete: "删除", commentLogin: "登录后评论", commentDraftHint: "先写下来，登录后发送", commentFail: "没发出去，再试一次", replyTo: (u) => `回复 @${u}`, reviewTitle: "待审核评论", reviewLoad: "加载待审核", reviewEmpty: "没有待审核评论", newsTag: "资讯", newsImage: "资讯配图", newsBody: "正文", newsLoading: "正在加载全文…", readOriginal: "阅读原文", newsEmpty: "资讯暂时没刷出来，稍后再试", newsPartial: (t) => `部分资讯源暂不可用${t ? ` · 上次完整更新 ${t}` : ""}`, newsStale: (t) => `资讯更新失败，先看${t ? ` ${t} 的内容` : "上次内容"}`, newsDone: "这一轮资讯看完了，稍后再来", reviewApprove: "通过", reviewReject: "拒绝", heldMine: "审核中，通过后公开显示", newsNoArticle: "全文未抓到，以下为摘要；完整内容见阅读原文", commentsTruncated: () => "更早的评论还没显示", followingPartial: "部分关注作者没刷出来，先看这些", followingNoWorks: "你关注的作者暂时没有可显示的新作，稍后再刷", followingPartialEmpty: "部分关注作者没刷出来，暂时没有可显示的新作", followingForbidden: "GitHub 没允许读取关注列表，重新登录授权后再试", followingUpstream: "关注列表没刷出来，GitHub 那边出了问题，稍后再试", followingBadData: "关注列表返回的数据不对，稍后再试", followingRate: (s) => s > 0 ? `GitHub 限流了，约 ${s} 秒后再试` : "GitHub 限流了，过一会儿再试", revokeFailed: "已退出本站，但 GitHub 授权没撤掉，去 GitHub 设置里手动撤销",
     addHome: "添加到主屏幕", addHomeShort: "装到桌面",
     addHomeBody: "gitgit 是网页版，把它添加到手机主屏幕，图标和打开方式就和 App 一样，还不占存储。安卓也可以直接装下面的官方 APK。",
     apkTitle: "gitgit 安卓 APK（官方）",
@@ -166,7 +166,7 @@ const STR = {
     evForks: (s) => `${s} forks`, evPushedToday: "updated today", evPushedYday: "updated yesterday",
     evPushedDays: (d) => `updated ${d}d ago`, evVelocity: (v) => `~+${v} stars/day`,
     translate: "Translate", translating: "Translating…", showOriginal: "Original", showTranslation: "Translation",
-    translateFail: "Translation failed — check your connection and tap again", translateAuto: "Saved — hooks will auto-translate", trSettings: "Auto-translate", trTarget: "Target language", trZh: "中文", trEn: "English", trSystem: "System", trFollowUi: "Match UI", trMark: "Translated", recTitle: "Recommendation", topChannels: "Top partitions", topChannelsNote: "Hot, Following and News always show; toggle the rest. Phone strip and desktop sidebar stay in sync", recExplore: "Explore new areas", recFresh: "Freshness", recPersonal: "Match my taste", recLow: "Less", recStd: "Standard", recHigh: "More", recReset: "Reset taste profile", recNote: "Taste is stored only on this device, never uploaded. The algorithm is fully open source — see ALGORITHM.md in the repo.", comments: "Comments", commentPlaceholder: "Say something…", commentSend: "Post", commentReply: "Reply", commentEmpty: "No comments yet — be the first", commentHeld: "Submitted for review", commentRate: "Too fast — wait a moment", commentReport: "Report", commentReported: "Reported, thanks", commentDelete: "Delete", commentLogin: "Sign in to comment", commentDraftHint: "Write now, sign in to post", commentFail: "Could not post, try again", replyTo: (u) => `Reply to @${u}`, reviewTitle: "Comments awaiting review", reviewLoad: "Load queue", reviewEmpty: "No comments awaiting review", newsTag: "News", newsImage: "News image", newsBody: "Article", newsLoading: "Loading full text…", readOriginal: "Read original", newsEmpty: "News unavailable right now", reviewApprove: "Approve", reviewReject: "Reject", heldMine: "In review — public after approval", newsNoArticle: "Full text unavailable — summary below; see the original for the full article", commentsTruncated: () => "Earlier comments aren't shown yet", followingPartial: "Some followed authors failed to load", followingNoWorks: "Authors you follow have nothing new to show right now", followingPartialEmpty: "Some followed authors failed to load and nothing is available to show", followingForbidden: "GitHub did not allow reading your following list — sign in again to re-authorize", followingUpstream: "Could not load your following feed — GitHub had a problem, try again later", followingBadData: "Your following feed returned unexpected data — try again later", followingRate: (s) => s > 0 ? `GitHub rate limit hit — try again in about ${s}s` : "GitHub rate limit hit — try again in a bit", revokeFailed: "Signed out here, but GitHub authorization was not revoked — revoke it in GitHub settings",
+    translateFail: "Translation failed — check your connection and tap again", translateAuto: "Saved — hooks will auto-translate", trSettings: "Auto-translate", trTarget: "Target language", trZh: "中文", trEn: "English", trSystem: "System", trFollowUi: "Match UI", trMark: "Translated", recTitle: "Recommendation", topChannels: "Top partitions", topChannelsNote: "Hot, Following and News always show; toggle the rest. Phone strip and desktop sidebar stay in sync", recExplore: "Explore new areas", recFresh: "Freshness", recPersonal: "Match my taste", recLow: "Less", recStd: "Standard", recHigh: "More", recReset: "Reset taste profile", recNote: "Taste is stored only on this device, never uploaded. The algorithm is fully open source — see ALGORITHM.md in the repo.", comments: "Comments", commentPlaceholder: "Say something…", commentSend: "Post", commentReply: "Reply", commentEmpty: "No comments yet — be the first", commentHeld: "Submitted for review", commentRate: "Too fast — wait a moment", commentReport: "Report", commentReported: "Reported, thanks", commentDelete: "Delete", commentLogin: "Sign in to comment", commentDraftHint: "Write now, sign in to post", commentFail: "Could not post, try again", replyTo: (u) => `Reply to @${u}`, reviewTitle: "Comments awaiting review", reviewLoad: "Load queue", reviewEmpty: "No comments awaiting review", newsTag: "News", newsImage: "News image", newsBody: "Article", newsLoading: "Loading full text…", readOriginal: "Read original", newsEmpty: "News unavailable right now", newsPartial: (t) => `Some news sources are unavailable${t ? ` · last full update ${t}` : ""}`, newsStale: (t) => `News update failed — showing${t ? ` the ${t} list` : " the last list"}`, newsDone: "You are caught up on news for now", reviewApprove: "Approve", reviewReject: "Reject", heldMine: "In review — public after approval", newsNoArticle: "Full text unavailable — summary below; see the original for the full article", commentsTruncated: () => "Earlier comments aren't shown yet", followingPartial: "Some followed authors failed to load", followingNoWorks: "Authors you follow have nothing new to show right now", followingPartialEmpty: "Some followed authors failed to load and nothing is available to show", followingForbidden: "GitHub did not allow reading your following list — sign in again to re-authorize", followingUpstream: "Could not load your following feed — GitHub had a problem, try again later", followingBadData: "Your following feed returned unexpected data — try again later", followingRate: (s) => s > 0 ? `GitHub rate limit hit — try again in about ${s}s` : "GitHub rate limit hit — try again in a bit", revokeFailed: "Signed out here, but GitHub authorization was not revoked — revoke it in GitHub settings",
     addHome: "Add to Home Screen", addHomeShort: "Install",
     addHomeBody: "gitgit is a web app: add it to your home screen and it opens like an app, without taking storage. On Android you can also install the official APK below.",
     apkTitle: "gitgit Android APK (official)",
@@ -6393,8 +6393,20 @@ async function loadFeed(reset, opts = {}) {
       if (bailIfStale(items, hasMore)) return;
       if (!items.length && reset) {
         feedEl.querySelectorAll(".skeleton").forEach((x) => x.remove());
-        clearFeedCards(); feedEl.innerHTML = emptyState(ICONS.compass, T.newsEmpty);
-        loadOk = true; return true; /* v203 empty is a result */
+        clearFeedCards();
+        /* v411 (#96): a failed/empty fetch with no last-known-good is
+           an error with retry, never a fake "no news" result. But a
+           non-empty list filtered to nothing (all seen / not
+           interested) is "caught up", not a network failure. */
+        if (all.length) {
+          feedEl.innerHTML = emptyState(ICONS.compass, T.newsDone);
+          loadOk = true; return true;
+        }
+        feedEl.innerHTML = emptyState(ICONS.compass, T.newsEmpty, T.retry, "newsRetry");
+        $("#newsRetry")?.addEventListener("click", () => {
+          newsFailAt = 0; newsCacheAt = 0; newsForce = true; loadFeed(true);
+        });
+        loadOk = false; return true;
       }
     } else if (chan === "following") {
       const res = await fetchTimeout("/api/following-feed", {}, 9000);
@@ -11169,21 +11181,70 @@ const newsArticleUrl = (it) =>
 const newsArtCache=new Map();
 function fetchNewsArticle(it){const u=newsArticleUrl(it);if(!newsArtCache.has(u)){const p=fetchTimeout(u,{},10000).then(r=>{if(!r.ok)throw new Error("article "+r.status);return r.json();});newsArtCache.set(u,p);p.catch(()=>newsArtCache.delete(u));if(newsArtCache.size>40)newsArtCache.delete(newsArtCache.keys().next().value);}return newsArtCache.get(u);}
 let newsFailAt = 0, newsPromise = null; /* v183 negative cache + single-flight */
-async function loadNews() {
-  /* v191 partial list (some sources down) caches 60s, not 15min */
-  if (newsCache && Date.now() - newsCacheAt < (newsCachePartial ? 60000 : 900000))
-    return newsCache;
-  /* v183 a failing /api/news must not be re-hit on every feed page:
-     serve stale/empty for 60s after a failure. */
-  if (newsFailAt && Date.now() - newsFailAt < 60000) return newsCache || [];
+let newsState = { kind: "idle", at: 0 }; /* v411 ok|partial|stale|error */
+let newsFullAt = 0, newsForce = false, newsNoticeKey = "";
+/* v411 (#96): last-known-good survives reloads. Only a non-empty
+   success replaces it; empty/partial/error responses keep serving
+   the previous list instead of blanking the channel. */
+function hydrateNewsLkg() {
+  if (newsCache) return;
+  const saved = store.getObject("newsLkg");
+  if (Array.isArray(saved.items) && saved.items.length &&
+      saved.items.every((n) => n && n.kind === "news" &&
+        typeof n.url === "string" && safeHref(n.url) &&
+        typeof n.title === "string" && n.title.trim())) {
+    newsCache = saved.items.slice(0, 48);
+    newsCacheAt = Number.isFinite(saved.at) ? saved.at : 0;
+    newsFullAt = Number.isFinite(saved.fullAt) ? saved.fullAt
+      : (saved.partial === true ? 0 : newsCacheAt);
+    newsCachePartial = saved.partial === true;
+    newsState = { kind: "stale", at: newsFullAt || newsCacheAt };
+  }
+}
+/* Partial merge by source coverage, not by list length: fresh
+   items win, previous items from sources absent in this response
+   (the unavailable ones) are kept, deduped, newest first, capped.
+   Equal-size or larger partial responses must not drop them. */
+function mergeNewsPartial(fresh, prev) {
+  const freshSources = new Set(fresh.map((n) => n.source || n.owner));
+  const seen = new Set(fresh.map((n) => n.full_name));
+  const kept = (prev || [])
+    .filter((n) => !seen.has(n.full_name) &&
+      !freshSources.has(n.source || n.owner))
+    .sort((a, b) => (b.published || 0) - (a.published || 0));
+  return [...fresh, ...kept].slice(0, 48);
+}
+function newsClock(at) {
+  if (!at) return "";
+  const d = new Date(at), today = new Date();
+  const hm = d.toLocaleTimeString(LANG === "zh" ? "zh-CN" : "en-US",
+    { hour: "2-digit", minute: "2-digit", hour12: false });
+  return d.toDateString() === today.toDateString() ? hm
+    : `${d.toLocaleDateString(LANG === "zh" ? "zh-CN" : "en-US")} ${hm}`;
+}
+/* Stale/partial is visible, once per state, only on the news
+   channel: a short non-blocking notice, never a body-wide pill.
+   The time shown is the last FULL update, so a mixed partial
+   list never masquerades as fresh. */
+function showNewsStateNotice() {
+  if (channel !== "news") return;
+  const { kind, at } = newsState;
+  if (kind !== "partial" && kind !== "stale") return;
+  const key = `${kind}:${at}`;
+  if (key === newsNoticeKey) return;
+  newsNoticeKey = key;
+  toast(kind === "partial" ? T.newsPartial(newsClock(at))
+    : T.newsStale(newsClock(at)));
+}
+function revalidateNews() {
   if (newsPromise) return newsPromise;
   newsPromise = (async () => {
     try {
       const res = await fetchTimeout("/api/news", {}, 10000);
-      if (!res.ok) throw new Error("news failed");
+      if (!res.ok) throw new Error("news failed " + res.status);
       const data = await res.json();
       if (!data || !Array.isArray(data.items)) throw new Error("news invalid");
-      newsCache = data.items
+      const fresh = data.items
         .filter((n) => n && typeof n.url === "string" && safeHref(n.url) &&
           typeof n.title === "string" && n.title.trim() &&
           typeof n.source === "string" && n.source.trim())
@@ -11195,17 +11256,52 @@ async function loadNews() {
           summary: cleanNewsSummary(n.summary), image: n.image, published: n.published,
           stars: 0, forks: 0, topics: [], channels: ["news"],
         }));
+      if (!fresh.length) throw new Error("news empty"); /* keep LKG */
+      const partial = data.partial === true;
+      newsCache = partial ? mergeNewsPartial(fresh, newsCache) : fresh;
       newsCacheAt = Date.now();
-      newsCachePartial = data.partial === true; /* v191 */
+      if (!partial) newsFullAt = newsCacheAt;
+      newsCachePartial = partial; /* v191 */
       newsFailAt = 0;
+      newsState = { kind: partial ? "partial" : "ok",
+        at: partial ? newsFullAt : newsCacheAt };
+      store.set("newsLkg", { at: newsCacheAt, fullAt: newsFullAt,
+        partial: newsCachePartial, items: newsCache });
     } catch {
       newsFailAt = Date.now();
+      newsState = { kind: newsCache?.length ? "stale" : "error",
+        at: newsFullAt || newsCacheAt };
       newsCache = newsCache || [];
     }
+    showNewsStateNotice();
     return newsCache;
   })();
-  try { return await newsPromise; }
-  finally { newsPromise = null; }
+  return newsPromise.finally(() => { newsPromise = null; });
+}
+async function loadNews() {
+  hydrateNewsLkg();
+  const force = newsForce; newsForce = false;
+  /* v191 partial list (some sources down) caches 60s, not 15min */
+  if (!force && newsCache?.length &&
+      Date.now() - newsCacheAt < (newsCachePartial ? 60000 : 900000)) {
+    showNewsStateNotice();
+    return newsCache;
+  }
+  /* v183 a failing /api/news must not be re-hit on every feed page:
+     serve stale/empty for 60s after a failure. */
+  if (!force && newsFailAt && Date.now() - newsFailAt < 60000) {
+    showNewsStateNotice();
+    return newsCache || [];
+  }
+  /* Expired LKG paints immediately; revalidation runs behind it
+     and failure never clears the screen. Only a cold start (no
+     LKG) or an explicit retry waits on the network. */
+  if (!force && newsCache?.length) {
+    showNewsStateNotice();
+    revalidateNews();
+    return newsCache;
+  }
+  return revalidateNews();
 }
 function newsCardHTML(it) {
   const ageH = it.published ? Math.max(0, (Date.now() - it.published) / 3600000) : null;

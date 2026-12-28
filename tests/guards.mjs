@@ -413,6 +413,34 @@ check("v410 notice compact card not full-width pill (#101)",
   css.includes("#toast.toast-short{text-align:center") &&
   css.includes("@media (min-width:1024px){#toast{left:auto;right:") &&
   app.includes('el.classList.toggle("toast-short", msg.length <= 24)'));
+// v411 news last-known-good (#96): empty/error never blanks the
+// channel, partial never shrinks a fuller list, retry is explicit.
+{
+  const newsFn = read("site/functions/api/news.js");
+  check("news LKG hydrate + only non-empty success replaces",
+    app.includes("function hydrateNewsLkg()") &&
+    app.includes('store.getObject("newsLkg")') &&
+    app.includes('if (!fresh.length) throw new Error("news empty")') &&
+    app.includes('store.set("newsLkg"'));
+  check("news partial merges by source coverage, not length",
+    app.includes("function mergeNewsPartial(fresh, prev)") &&
+    app.includes("mergeNewsPartial(fresh, newsCache)") &&
+    !app.includes("newsCache?.length > fresh.length"));
+  check("news stale/partial notice + last full update time",
+    app.includes("function showNewsStateNotice()") &&
+    app.includes("newsFullAt") && app.includes("T.newsPartial(") &&
+    app.includes("T.newsStale("));
+  check("news expired LKG paints first, revalidates behind",
+    app.includes("Expired LKG paints immediately") &&
+    app.includes("revalidateNews();\n    return newsCache;"));
+  check("news filtered-empty is caught-up, not an error",
+    app.includes("T.newsDone") && app.includes("if (all.length) {"));
+  check("news failure is error+retry, not fake empty",
+    app.includes('"newsRetry"') && app.includes("newsForce = true; loadFeed(true)"));
+  check("news API status fields + all-fail 502",
+    newsFn.includes('status: "error"') && newsFn.includes("sources_ok: sourcesOk") &&
+    newsFn.includes("updated_at: Date.now()") && newsFn.includes("}, 502, {"));
+}
 console.log(`guards: ${total - fails}/${total} PASS`);
 process.exit(fails ? 1 : 0);
 
