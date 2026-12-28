@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-29",
+          "version": "v425",
+          "items": {
+            "zh": [
+              "空版本更新：刷新离线缓存，恢复异常的旧缓存客户端，无功能变化。"
+            ],
+            "en": [
+              "Empty bump: refreshes the offline cache to recover clients stuck on a bad cache; no feature changes."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-29",
           "version": "v424",
           "items": {
             "zh": [
