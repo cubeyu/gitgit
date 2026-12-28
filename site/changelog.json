@@ -5,6 +5,14 @@
       "entries": [
         {
           "date": "2026-12-28",
+          "version": "v408",
+          "items": {
+            "zh": ["首页与详情可直接打开原仓库。修正关注按钮文字偏移、搜索空白按钮与切换项目后简介的阅读位置。"],
+            "en": ["Open the source repository from the feed or details. Fixed follow alignment, empty search controls and scroll position between projects."]
+          }
+        },
+        {
+          "date": "2026-12-28",
           "version": "v407",
           "items": {
             "zh": [
