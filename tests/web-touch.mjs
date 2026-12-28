@@ -59,6 +59,8 @@ try {
         assert.equal(await page.locator("#toast").isVisible(),false);
         const box=await receipt.boundingBox();
         assert.ok(box.x>=0 && box.x+box.width<=width,"receipt overflow");
+        await page.evaluate(()=>document.fonts.ready.then(()=>true));
+        await page.waitForTimeout(600);
         await page.screenshot({path:`artifacts/web-${width}-${colorScheme}-${locale}.png`});
         if(width<1024){
           const clipped=await page.evaluate(()=>{
@@ -110,10 +112,14 @@ try {
           const retry=page.locator("#detailReadme [data-readme-retry]");
           await retry.waitFor();
           assert.equal(await page.locator("#sheetBody .gallery").first().evaluate(el=>el.offsetHeight),0);
+          await page.evaluate(()=>document.fonts.ready.then(()=>true));
+          await page.waitForTimeout(600);
           await page.screenshot({path:`artifacts/detail-error-${width}-${colorScheme}-${locale}.png`});
           readmeAvailable=true;
           await retry.click();
           await page.locator('#detailReadme[data-readme-loaded="sample/beta"] .readme-expand').waitFor();
+          await page.evaluate(()=>document.fonts.ready.then(()=>true));
+          await page.waitForTimeout(600);
           await page.screenshot({path:`artifacts/detail-ready-${width}-${colorScheme}-${locale}.png`});
         }
         console.log("Web touch/layout PASS",width,colorScheme,locale);
