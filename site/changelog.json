@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-29",
+          "version": "v423",
+          "items": {
+            "zh": [
+              "深色外观页面底色改为纯黑，浅色保持纯白；卡片层级不变，首屏、浏览器顶栏与安装后启动底色一致。"
+            ],
+            "en": [
+              "Dark appearance page ground is now pure black, light stays pure white; card layers are unchanged, and first paint, browser chrome and installed-app splash share the same ground."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-29",
           "version": "v422",
           "items": {
             "zh": [

@@ -226,7 +226,10 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
     css.includes(":root { --amb-a: #000000; --amb-b: #000000; --amb-c: #000000; }")
     && css.includes('html[data-theme="light"] { --amb-a: #ffffff; --amb-b: #ffffff; --amb-c: #ffffff; }')
     && ![...css.matchAll(/--amb-[abc]:\s*(#[0-9a-f]{6})/gi)]
-      .some((m) => !["#000000", "#ffffff"].includes(m[1].toLowerCase())));
+      .some((m) => !["#000000", "#ffffff"].includes(m[1].toLowerCase()))
+    && ![...css.matchAll(/--bg-deep:\s*(#[0-9a-f]{6})/gi)]
+      .some((m) => !["#000000", "#ffffff"].includes(m[1].toLowerCase()))
+    && !index.includes("#010409") && !app.includes('dark ? "#010409"'));
   check("theme modes system/light/dark persist (#120)",
     app.includes('["system", "light", "dark"]')
     && app.includes('localStorage.setItem("gitgit:theme", pref)')

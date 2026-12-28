@@ -1,4 +1,4 @@
-/* v422 cancel ambient colour, flat black/white theme (#120); v421 news publisher cap fix (#97) */
+/* v423 pure black ground (#120); v422 cancel ambient colour, flat black/white theme (#120); v421 news publisher cap fix (#97) */
 /* v415 fast-swipe commit boundary (#94) */
 /* v414 privacy gate length-key fix (#30); v413 mirror reads the live main-domain pool (#55); v412 iOS system appearance follow (#107); v411 news last-known-good; v410 notice compact card (#101); v409 media fallback whole-line budget; v408 project navigation and detail layout; v407 permanent group codes (QQ + Douyin, no expiry); v399 Android 1.0.66 release; v397 canonical git icon; v396 interaction and notices; v394 refresh architecture; v393 type system tokens (web + download + Android ladder) */
 /* gitgit v6 — back to the clean v1 skeleton (centered 2:1 card, info below, */
@@ -124,7 +124,7 @@
   --control-height: 48px;
   --control-text: 16px;
   --bg: #0d1117;
-  --bg-deep: #010409;
+  --bg-deep: #000000;
   --card: #161b22;
   --card-2: #21262d;
   --border: rgba(240, 246, 252, 0.12);
@@ -990,7 +990,7 @@ body[data-view="profile"] #topbar { display: flex; }
 }
 /* v10 theme (system/light/dark), settings, liquid glass nav, */
 html[data-theme="dark"] {
-  --bg: #0d1117; --bg-deep: #010409; --card: #161b22; --card-2: #21262d;
+  --bg: #0d1117; --bg-deep: #000000; --card: #161b22; --card-2: #21262d;
   --border: rgba(240,246,252,0.12); --text: #e6edf3; --muted: #7d8590;
   --accent: #2f81f7; --star: #e3b341; --sheet: #161b22;
   --glass: rgba(22,27,34,0.66); --glass-border: rgba(240,246,252,0.16);
@@ -1374,7 +1374,7 @@ body[data-view="profile"] #topbar { display: none; }
 .repo-title { font-size: clamp(24px, 6.6vw, 31px); }
 /* v14/v15 design system layer (see DESIGN.md) ---------- */
 html[data-theme="dark"] {
-  --bg: #0d1117; --bg-deep: #010409; --card: #161b22; --card-2: #21262d;
+  --bg: #0d1117; --bg-deep: #000000; --card: #161b22; --card-2: #21262d;
   --border: rgba(240,246,252,0.12); --text: #f0f6fc; --muted: #9198a1;
   --accent: #2f81f7; --star: #e3b341; --success: #3fb950;
   --sheet: #161b22; --glass: rgba(22,27,34,0.72); --glass-border: rgba(240,246,252,0.16);
@@ -2309,7 +2309,7 @@ body {
 }
 /* v26: dark only + channel crescent + sheet corners ---------- */
 html, html[data-theme="light"] {
-  --bg: #0d1117; --bg-deep: #010409; --card: #161b22; --card-2: #21262d;
+  --bg: #0d1117; --bg-deep: #000000; --card: #161b22; --card-2: #21262d;
   --border: rgba(240,246,252,0.12); --text: #f0f6fc; --muted: #9198a1;
   --accent: #2f81f7; --sheet: #161b22;
   --glass: rgba(22,27,34,0.84); --glass-border: rgba(240,246,252,0.22);
@@ -2351,7 +2351,7 @@ html, html[data-theme="light"] {
 .chip, .topic-chip, .smart-chip, #channels, .chip-indicator { border-radius: var(--r-pill); corner-shape: squircle; }
 /* v28 both themes per iOS27: dark elevation by brightening, */
 html[data-theme="dark"] {
-  --bg: #0d1117; --bg-deep: #010409; --card: #161b22; --card-2: #21262d;
+  --bg: #0d1117; --bg-deep: #000000; --card: #161b22; --card-2: #21262d;
   --border: rgba(240,246,252,0.12); --text: #f0f6fc; --muted: #9198a1;
   --accent: #2f81f7; --sheet: #161b22; --glass: rgba(22,27,34,0.84);
   --glass-border: rgba(240,246,252,0.22);
