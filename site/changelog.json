@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-29",
+          "version": "v429",
+          "items": {
+            "zh": [
+              "验证码登录：验证码出来后不再同时留着「正在获取验证码」按钮，只剩验证码、复制和授权入口；过期或失败后按钮恢复，可以重新获取。"
+            ],
+            "en": [
+              "Device-code sign-in: once your code appears, the getting-code button goes away, leaving just the code, copy and authorize entry; if it expires or fails, the button returns so you can get a new code."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-29",
           "version": "v428",
           "items": {
             "zh": [

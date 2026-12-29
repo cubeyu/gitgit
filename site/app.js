@@ -6907,9 +6907,20 @@ function openLoginSheet(it, type) {
     }, 8000);
   });
   $("#loginDevice")?.addEventListener("click", async (e) => {
-    const btn = e.currentTarget; btn.disabled = true;
+    const btn = e.currentTarget;
+    /* #121 device-flow state: idle -> requesting -> waiting, with
+       resetBtn as the single way back to idle on expire/error.
+       A second tap while a challenge is live must not start a
+       competing code. */
+    if (btn.dataset.deviceState) return;
+    btn.dataset.deviceState = "requesting";
+    btn.disabled = true;
     btn.textContent = T.loginDeviceGetting;
-    const resetBtn = () => { btn.disabled = false; btn.textContent = T.loginDevice; };
+    const resetBtn = () => {
+      delete btn.dataset.deviceState;
+      btn.hidden = false; btn.disabled = false;
+      btn.textContent = T.loginDevice;
+    };
     try {
       const r = await fetchTimeout("/api/auth/device", { method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -6919,6 +6930,19 @@ function openLoginSheet(it, type) {
         toast(d.error === "device_flow_disabled" ? T.loginDeviceOff : T.loginDeviceFail);
         resetBtn(); return;
       }
+      /* #121: the sheet may have been closed or replaced while the
+         start request was in flight; a stale challenge must not
+         render into (or poll from) a sheet that is no longer the
+         one that asked for it. */
+      if (sheetEl.hidden ||
+          !sheetBodyEl.querySelector(`[data-login-sheet="${loginGen}"]`)) return;
+      /* #121: a code is ready, so "getting your code" is over.
+         Retire the start button instead of leaving it disabled
+         beside the code, copy and authorization entry; expire
+         and error paths bring it back through resetBtn. */
+      btn.dataset.deviceState = "waiting";
+      btn.hidden = true; btn.disabled = false;
+      btn.textContent = T.loginDevice;
       /* v287 A18: big mono code + copy + open authorization page.
          Never auto-copy. In the shell the native bridge sends the
          device page to the system browser (whitelisted there);
