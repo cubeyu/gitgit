@@ -115,13 +115,15 @@ check("missing WATCHA_API_KEY -> 503 wechat fallback, zero upstream",
 /* anonymous with key configured: login first, zero upstream */
 /* In-memory D1 stand-in honouring the ledger SQL shapes and the
    UNIQUE(github_uid, entitlement_id) ignore-on-conflict rule. */
-function fakeDb(seedWatcha = 0, manualUids = []) {
+function fakeDb(seedWatcha = 0, manualUids = [], seedSeats = 0) {
   const rows = new Map(); const manual = new Set(manualUids);
   for (let i = 0; i < seedWatcha; i++)
     rows.set((700000000 + i) + "|" + WATCHA_TIERS.founder.entitlementId, 1);
   const db = {
     rows, manual,
     prepare(sql) {
+      if (sql.includes("FROM seats"))
+        return { async first() { return { n: seedSeats }; } };
       return { bind(...args) { return {
         async first() {
           const [u, ent, u2, ent2] = args;
@@ -207,8 +209,9 @@ check("manual-bound account -> already_granted, zero upstream",
   (await manualBuy.json()).access === "already_granted" &&
   upstreamAfterGrant === 0);
 
-/* 200 brake: 20 manual + 180 recorded grants = sold out */
-const soldEnv = { ...env, DB: fakeDb(180) };
+/* 200 brake: fictional manual count (env/private ledger, never a
+   published constant) + recorded grants reaching the limit = sold out */
+const soldEnv = { ...env, DB: fakeDb(190, [], 10) };
 globalThis.fetch = async () => Response.json({
   access: "purchase_required",
   purchase: { url: "https://pay.example/checkout" } });
@@ -227,7 +230,7 @@ const paidAtCap = await founderPost(
   { env: soldEnv, request: req({ intent: "purchase" }) });
 check("already-paid buyer at cap still sees granted, seat recorded",
   (await paidAtCap.json()).access === "granted" &&
-  soldEnv.DB.rows.size === 181);
+  soldEnv.DB.rows.size === 191);
 
 /* ledger unavailable: purchase fails closed, check still grants */
 const noDbEnv = { ...baseEnv, WATCHA_API_KEY: "test-key-0123456789abcdef" };
