@@ -4384,7 +4384,7 @@ button, a, .chip, .topic-link, .gallery-item img { cursor: pointer; }
     backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
     border-radius: 0 !important; box-shadow: none !important;
   }
-#channels { mask-image: none !important; -webkit-mask-image: none !important; }
+#channels { mask-image: none; -webkit-mask-image: none; }
 }
 /* v128 dots bare (no black cylinder pill), stats slide dense */
 .carousel-dots { background: none !important; border: none !important;
@@ -6586,7 +6586,13 @@ body:not(.view-switching) .settings-wrap{animation:none}
     padding:0 var(--sp-3);line-height:var(--lh-1)}
   #channels{padding-bottom:0;align-items:center}
   #channels .chip[data-channel]{flex:none;width:max-content;max-width:100%;line-height:1.4}
-  body:not(.pager-active) #channels .chip.outside-strip{visibility:hidden}
+  /* Edge fade only toward real overflow (data-fade-* set from
+     scroll position); chips are never hidden or hard-clipped. */
+  #channels{--fade-l:0px;--fade-r:0px;
+    mask-image:linear-gradient(90deg,transparent,var(--c-76a24952) var(--fade-l),var(--c-76a24952) calc(100% - var(--fade-r)),transparent);
+    -webkit-mask-image:linear-gradient(90deg,transparent,var(--c-76a24952) var(--fade-l),var(--c-76a24952) calc(100% - var(--fade-r)),transparent)}
+  #channels[data-fade-left="1"]{--fade-l:18px}
+  #channels[data-fade-right="1"]{--fade-r:18px}
   #channels .chip{display:flex;align-items:center;height:44px}
   .topbar-shell .topbar-actions{align-items:center}
 }
@@ -6630,7 +6636,7 @@ body:not(.view-switching) .settings-wrap{animation:none}
   html[lang="en"] #channels .chip{padding-inline:var(--sp-4)}
 }
 @media (orientation:landscape) and (max-height:500px) and (max-width:1023px){
-  #channels{mask-image:none;-webkit-mask-image:none}
+  #channels{--fade-l:0px!important;--fade-r:0px!important}
 }
 
 /* v265 ONE smart plate + secondary-page compositor-only motion
