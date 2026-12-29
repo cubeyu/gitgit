@@ -527,6 +527,15 @@ check("repository link single underlined group (#124)",
   app.includes('<span class="repo-origin-label">${label}<span class="repo-origin-arrow" aria-hidden="true"> ↗</span>') &&
   css.includes(".repo-origin-label { text-decoration:underline; text-underline-offset:3px; }") &&
   !css.includes(".repo-origin-arrow { margin"));
+// #124 anti-flash: slide images fade in on decode, the settled
+// card warms its second slide, and README enrichment decodes the
+// first image off-DOM before swapping the carousel once.
+check("media anti-flash preload and fade (#124)",
+  css.includes(".carousel img.slide-media, .carousel video.slide-media { opacity: 0;") &&
+  css.includes(".carousel img.slide-media.loaded, .carousel video.slide-media.loaded { opacity: 1; }") &&
+  app.includes('children[1]\n      ?.querySelector("img.slide-media")') &&
+  app.includes("im.decode().then(res, res)") &&
+  app.includes("new Promise((res) => setTimeout(res, 2500))"));
 console.log(`guards: ${total - fails}/${total} PASS`);
 process.exit(fails ? 1 : 0);
 

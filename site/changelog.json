@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-29",
+          "version": "v432",
+          "items": {
+            "zh": [
+              "项目媒体切换不再闪：下一张图提前备好，补图时先备好再一次换上，图片淡入而不是突然跳出来。"
+            ],
+            "en": [
+              "Project media no longer flashes when switching: the next image is warmed ahead, enriched media swaps in once ready, and images fade in instead of popping."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-29",
           "version": "v431",
           "items": {
             "zh": [

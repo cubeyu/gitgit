@@ -3528,7 +3528,7 @@ function enrichCardMedia(card, it) {
   if (mediaListOf(it).length || cardMediaTried.has(it.full_name)) return;
   if (document.hidden || !navigator.onLine || weakNet()) return;
   cardMediaTried.add(it.full_name);
-  fetchReadmeMd(it).then((got) => {
+  fetchReadmeMd(it).then(async (got) => {
     if (!got?.md || !card.isConnected) return;
     /* v391 smart-media landing must not rebuild the media DOM
        under a live swipe: retry once the gesture finishes. */
@@ -3539,6 +3539,27 @@ function enrichCardMedia(card, it) {
     }
     const list = extractMediaClient(got.md, it.full_name, it.default_branch || "main", got.name);
     if (!list.length) return;
+    /* #124 anti-flash: decode the first enriched image off-DOM and
+       only then swap the carousel once, so the smart plate is never
+       replaced by an empty stage that pops in a beat later. A slow
+       image must not strand the upgrade: 2.5s cap, then swap. */
+    if (list[0].t !== "video" && list[0].u) {
+      await Promise.race([
+        new Promise((res) => {
+          const im = new Image();
+          im.onload = im.onerror = () => res();
+          im.src = mediaSrc(list[0].u);
+          if (im.decode) im.decode().then(res, res);
+        }),
+        new Promise((res) => setTimeout(res, 2500)),
+      ]);
+      if (!card.isConnected) return;
+      if (MotionState.busy() || GestureArbiter.owner || card.querySelector(".dragging, .snapping")) {
+        cardMediaTried.delete(it.full_name);
+        setTimeout(() => enrichCardMedia(card, it), 600);
+        return;
+      }
+    }
     it.media_list = list; it.media = list[0].u;
     const media = card.querySelector(".media");
     if (!media) return;
@@ -4211,6 +4232,14 @@ const observer = new IntersectionObserver((entries) => {
     const nextCard = cards[idx + 1];
     const nextImg = nextCard?.querySelector(".media img");
     if (nextImg && nextImg.loading === "lazy") nextImg.loading = "eager";
+    /* #124 anti-flash: warm the settled card's second slide at
+       settle time, so auto-advance / first manual swipe lands on a
+       decoded image instead of the fallback plate. Weak net keeps
+       lazy. Only the one next slide, never the whole carousel. */
+    const secondImg = card.querySelector(".media .carousel")?.children[1]
+      ?.querySelector("img.slide-media");
+    if (secondImg && !weakNet() && secondImg.loading === "lazy")
+      secondImg.loading = "eager";
     for (const near of [cards[idx + 1], cards[idx - 1]]) {
       const nFull = near?.dataset.full;
       if (nFull && near && itemByFull.get(nFull)?.kind !== "news" && !detailCacheGet(nFull) && feedPool?.byName.has(nFull))
