@@ -4,6 +4,11 @@
 
 ## 网页版 / Web
 
+### v447 · 2026-12-29
+
+一、下载页页头只留一个 gitgit 字标，删掉上方重复的 git 图标，深色模式不再上下重字。
+二、Download hero keeps a single gitgit wordmark; the duplicate git icon above it is removed, so dark mode no longer stacks the name twice.
+
 ### v446 · 2026-12-29
 
 一、创始档购买说明精简：支付宝/微信双通道写清，已微信付过的不重复购买；登录后自动回下载页，权益绑 GitHub 账号并落账防重复，限量 200 份售完自动停售。

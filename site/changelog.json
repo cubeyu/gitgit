@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-29",
+          "version": "v447",
+          "items": {
+            "zh": [
+              "下载页页头只留一个 gitgit 字标，删掉上方重复的 git 图标，深色模式不再上下重字。"
+            ],
+            "en": [
+              "Download hero keeps a single gitgit wordmark; the duplicate git icon above it is removed, so dark mode no longer stacks the name twice."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-29",
           "version": "v446",
           "items": {
             "zh": [

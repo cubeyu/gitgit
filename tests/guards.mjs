@@ -67,6 +67,16 @@ check("no apk redirect or download button", !redirects.includes(".apk")
 check("no apk files shipped", !existsSync(new URL("../site/download", import.meta.url))
   || readdirSync(new URL("../site/download", import.meta.url)).every((f) => !f.endsWith(".apk")));
 check("download entry visible", app.includes("apk-download") && app.includes('href="/download"'));
+// v447: download hero is a single gitgit wordmark. The git icon
+// tile above the h1 read as a duplicate name, worst in dark mode
+// where the black tile vanished into the background.
+{
+  const dl = read("site/download.html");
+  const hero = (dl.match(/<section class="hero">[\s\S]*?<\/section>/) || [""])[0];
+  check("download hero single wordmark (v447)",
+    (hero.match(/<h1>gitgit<\/h1>/g) || []).length === 1
+    && !hero.includes("<img") && !dl.includes(".hero img"));
+}
 
 // syntax: every shipped JS parses (the enrichCap class of bug).
 // Single-process SourceTextModule when deploy passes
