@@ -3099,7 +3099,7 @@ function repositoryLink(it) {
   const url=repositoryURL(it);
   if (!url) return "";
   const label=LANG==="zh"?"原仓库":"Repository";
-  return `<a class="repo-origin" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="${label} · ${esc(it.full_name)}"><span class="repo-origin-label">${label}<span class="repo-origin-arrow" aria-hidden="true">↗</span></span></a>`;
+  return `<a class="repo-origin" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="${label} · ${esc(it.full_name)}"><span class="repo-origin-label">${label}<span class="repo-origin-arrow" aria-hidden="true"> ↗</span></span></a>`;
 }
 function openGitcodeOriginal(it) {
   const u = safeHref(it?.url);

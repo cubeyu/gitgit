@@ -524,9 +524,9 @@ check("media preview neutral contain stage (#124)",
   css.includes(".carousel .slide::before,.carousel .slide::after{content:none}") &&
   css.includes(".carousel .slide-media,.carousel .slide-og .slide-media{background:transparent;object-fit:contain;border-radius:0;corner-shape:initial}"));
 check("repository link single underlined group (#124)",
-  app.includes('<span class="repo-origin-label">${label}<span class="repo-origin-arrow"') &&
+  app.includes('<span class="repo-origin-label">${label}<span class="repo-origin-arrow" aria-hidden="true"> ↗</span>') &&
   css.includes(".repo-origin-label { text-decoration:underline; text-underline-offset:3px; }") &&
-  css.includes(".repo-origin-arrow { margin-inline-start:4px; }"));
+  !css.includes(".repo-origin-arrow { margin"));
 console.log(`guards: ${total - fails}/${total} PASS`);
 process.exit(fails ? 1 : 0);
 

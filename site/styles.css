@@ -3657,7 +3657,6 @@ body[data-view="discover"] #topbar, body[data-view="notifications"] #topbar { di
   text-decoration:none;
 }
 .repo-origin-label { text-decoration:underline; text-underline-offset:3px; }
-.repo-origin-arrow { margin-inline-start:4px; }
 .repo-origin:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
 .follow-pill {
   display:inline-flex; align-items:center; justify-content:center;
