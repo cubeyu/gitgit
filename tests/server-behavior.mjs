@@ -131,6 +131,33 @@ check("v411 news partial flagged with explicit status fields (#96)",
 check("news partial short cache",
   (news.headers.get("Cache-Control") || "").includes("s-maxage=300"));
 
+/* v427 (#97) 36氪 adaptation: primary official feed answering a
+   200 anti-bot HTML page falls through to the official
+   feed-article endpoint; the source then counts as healthy. */
+{
+  let krIdx = 0;
+  globalThis.fetch = async (url) => {
+    const u = String(url);
+    if (u === "https://www.36kr.com/feed")
+      return new Response("<html><body>verify</body></html>", { status: 200 });
+    if (u.includes("36kr.com/feed-article"))
+      return new Response(`<rss><channel><item><title>国产算力芯片份额首过五成</title>` +
+        `<link>https://36kr.com/p/1?f=rss</link><description>芯片交付</description>` +
+        `<pubDate>2026-12-29 07:53:07 +0800</pubDate></item></channel></rss>`,
+        { status: 200 });
+    if (/rss|feed/.test(u)) return new Response(rss(100 + krIdx++), { status: 200 });
+    return new Response("nope", { status: 404 });
+  };
+  const kr = await newsGet({ env, request: new Request(
+    "https://gitgit.songsong.win/api/news",
+    { headers: { "cf-connecting-ip": "203.0.113.42" } }) });
+  const krBody = await kr.json();
+  const krHealth = krBody.sources.find((s) => s.source === "36氪");
+  check("v427 36kr falls back to official feed-article (#97)",
+    kr.status === 200 && krHealth.ok === true && krHealth.count >= 1 &&
+    krBody.items.some((it) => it.source === "36氪" && it.category === "tech"));
+}
+
 
 /* v192 overflow bucket: 2100 fresh uids, none 429s on first charge */
 let overflowRejected = 0;

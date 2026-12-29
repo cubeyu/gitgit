@@ -1,4 +1,4 @@
-/* v426 comment report/delete/review refresh-race retry (#121); v424 chip tap pager transition (#94); v423 pure black ground (#120); v422 cancel ambient colour, flat black/white theme (#120); v421 news publisher cap fix (#97) */
+/* v427 news category filter + 36kr fallback (#97); v426 comment report/delete/review refresh-race retry (#121); v424 chip tap pager transition (#94); v423 pure black ground (#120); v422 cancel ambient colour, flat black/white theme (#120); v421 news publisher cap fix (#97) */
 /* v415 fast-swipe commit boundary (#94) */
 /* v414 privacy gate length-key fix (#30); v413 mirror reads the live main-domain pool (#55); v412 iOS system appearance follow (#107); v411 news last-known-good; v410 notice compact card (#101); v409 media fallback whole-line budget; v408 project navigation and detail layout; v407 permanent group codes (QQ + Douyin, no expiry); v399 Android 1.0.66 release; v397 canonical git icon; v396 interaction and notices; v394 refresh architecture; v393 type system tokens (web + download + Android ladder) */
 /* gitgit v6 — back to the clean v1 skeleton (centered 2:1 card, info below, */
@@ -8746,4 +8746,33 @@ body:not(.is-android) #apkTopBtn{display:none!important}
   .st-grid { grid-template-columns: repeat(2, 1fr); }
   .st-grid-4 { grid-template-columns: repeat(4, 1fr); }
   .st-stat strong { font-size: var(--fs-20); }
+}
+
+/* v427 (#97) news category filter row: floating under the
+   topbar capsule, news channel only. Registered chip geometry,
+   quieter than the channel chips; it sits in the card's top
+   padding band so it never covers the media. */
+#newsCats { position: fixed; z-index: 29;
+  top: calc(var(--safe-top) + 72px); left: var(--sp-16); right: var(--sp-16);
+  display: flex; gap: var(--sp-8); overflow-x: auto;
+  scrollbar-width: none; padding: var(--sp-2) 0; }
+#newsCats::-webkit-scrollbar { display: none; }
+#newsCats[hidden] { display: none; }
+.news-cat-chip { flex: none; min-height: 32px; padding: var(--sp-6) var(--sp-13);
+  border: 1px solid var(--glass-border); border-radius: var(--r-pill);
+  background: var(--glass); color: var(--muted); font: inherit;
+  font-size: var(--fs-13); font-weight: var(--fw-600); cursor: pointer;
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+.news-cat-chip.active { background: var(--text); color: var(--bg-deep);
+  border-color: transparent; font-weight: var(--fw-700); }
+@media (min-width: 1024px) {
+  #newsCats { top: var(--sp-20); left: 288px; right: 388px;
+    justify-content: center; }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  #newsCats { right: var(--sp-28); justify-content: flex-start; }
+}
+@media (min-width: 700px) and (max-width: 1023px) {
+  #newsCats { left: var(--sp-32, 32px); right: var(--sp-32, 32px); }
+  body.news-cats-on .card { padding-top: calc(var(--sp-118) + 24px + var(--safe-top)); }
 }
