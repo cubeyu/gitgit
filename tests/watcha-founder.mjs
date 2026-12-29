@@ -9,7 +9,7 @@ import {
 } from "../site/functions/_lib/session.js";
 import {
   WATCHA_TIERS, watchaCheckFounder, watchaFounderConfig,
-  FOUNDER_SEAT_LIMIT, FOUNDER_MANUAL_SEATS, FOUNDER_SEAT_WARN_AT,
+  FOUNDER_SEAT_LIMIT, FOUNDER_SEAT_WARN_AT,
 } from "../site/functions/_lib/watcha.js";
 import { onRequestGet as loginGet }
   from "../site/functions/api/auth/login.js";
@@ -49,7 +49,7 @@ check("no key material in page, client script or server code",
 check("WeChat-paid told not to buy again, no seat count that goes stale",
   dl.includes("已微信付过的不要重复购买") &&
   dl.includes("Already paid via WeChat? Do not buy again.") &&
-  !/19 席|19 seats|19 founder/.test(dl + dlJs));
+  !/\d+\s*席|\d+ seats|\d+ founder/.test(dl + dlJs));
 const noteZh = [...dl.matchAll(/<p class="note" data-zh="([^"]*)"/g)]
   .map((m) => m[1]);
 check("download notes stay short (zh <= 110 chars each)",
@@ -67,9 +67,8 @@ check("ledger SQL: unique index + insert-or-ignore + manual bindings",
   lib.includes("UNIQUE(github_uid, entitlement_id)") &&
   lib.includes("INSERT OR IGNORE INTO watcha_entitlements") &&
   lib.includes("CREATE TABLE IF NOT EXISTS founder_manual_bindings"));
-check("seat brake constants: 20 manual of 200, warn at 180",
-  FOUNDER_MANUAL_SEATS === 20 && FOUNDER_SEAT_LIMIT === 200 &&
-  FOUNDER_SEAT_WARN_AT === 180);
+check("seat brake constants: limit and warn only, no published manual count",
+  FOUNDER_SEAT_LIMIT === 200 && FOUNDER_SEAT_WARN_AT === 180);
 check("WeChat manual fallback retained",
   dl.includes("qr-wechat-pay.jpg") && dl.includes("人工兜底"));
 check("other tiers stated not on sale yet",
