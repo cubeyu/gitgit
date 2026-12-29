@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-29",
+          "version": "v441",
+          "items": {
+            "zh": [
+              "下载页定价口径对齐：¥12 档改为「30 天时长包」，可叠加、最多同时持有 720 天，到期不自动扣款，不再称 Pro 月付。"
+            ],
+            "en": [
+              "Download-page pricing aligned: the ¥12 tier is now the 30-day pass, stackable up to 720 days held at once with no auto-renewal charge, no longer called Pro monthly."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-29",
           "version": "v440",
           "items": {
             "zh": [
