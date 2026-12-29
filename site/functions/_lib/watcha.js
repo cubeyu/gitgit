@@ -32,8 +32,9 @@ export const WATCHA_TIERS = {
 
 const WATCHA_ACCESS_URL = "https://pay.watcha.cn/v1/entitlements/access";
 
-/* Founder seat brake: 200 total, counting the 20 seats already
-   paid through the manual WeChat channel. WatchaPay has no cap
+/* Founder seat brake: 200 total, counting seats already
+   paid through the manual channel (counted live from the
+   private ledger, never published). WatchaPay has no cap
    field, so the ledger below is the brake: every granted
    entitlement is recorded once in D1 (unique per GitHub uid +
    entitlement), and purchase links stop being minted at 200.
@@ -44,7 +45,6 @@ const WATCHA_ACCESS_URL = "https://pay.watcha.cn/v1/entitlements/access";
    already_granted instead of being sold a second seat; unbound
    manual buyers are covered by the page copy warning. */
 export const FOUNDER_SEAT_LIMIT = 200;
-export const FOUNDER_MANUAL_SEATS = 20;
 export const FOUNDER_SEAT_WARN_AT = 180;
 
 const ledgerReady = new WeakSet();
@@ -79,10 +79,12 @@ export async function founderLedgerState(env, uid) {
        (SELECT COUNT(*) FROM founder_manual_bindings
          WHERE github_uid=?) AS manual_mine,
        (SELECT COUNT(*) FROM watcha_entitlements
-         WHERE entitlement_id=?) AS watcha_total`)
+         WHERE entitlement_id=?) AS watcha_total,
+       (SELECT COUNT(*) FROM seats) AS manual_total`)
     .bind(uid, ent, uid, ent).first();
   const watchaTotal = Number(mine?.watcha_total) || 0;
-  const total = FOUNDER_MANUAL_SEATS + watchaTotal;
+  const manualTotal = Number(mine?.manual_total) || 0;
+  const total = manualTotal + watchaTotal;
   return {
     alreadyGranted: (Number(mine?.watcha_mine) || 0) > 0 ||
       (Number(mine?.manual_mine) || 0) > 0,
