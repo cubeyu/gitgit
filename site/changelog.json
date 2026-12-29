@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-29",
+          "version": "v430",
+          "items": {
+            "zh": [
+              "顶部频道标签静止时不再消失：标签再多也完整排在条里，边缘被裁到的标签只在还有更多内容的方向渐隐，当前频道始终完整可见。"
+            ],
+            "en": [
+              "Top channel chips no longer vanish at rest: every chip stays in the strip, edge chips fade only toward real overflow, and the active channel always stays fully in frame."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-29",
           "version": "v429",
           "items": {
             "zh": [

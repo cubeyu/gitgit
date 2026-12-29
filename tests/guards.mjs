@@ -507,6 +507,15 @@ check("payment entry: WeChat merchant only, Alipay voluntary (#109)",
   !read("site/download.html").includes("按捐赠金额兑换") &&
   app.includes("支付宝口令仅为自愿支持作者") &&
   !app.includes("按捐赠金额兑换"));
+// #94 topbar strip: chips never hidden at rest, edge fade only
+// toward real overflow, fit keeps continuous scroll position.
+check("channel strip never hides clipped chips (#94)",
+  !app.includes("outside-strip") && !css.includes("outside-strip") &&
+  app.includes("function updateChannelFade(nav)") &&
+  app.includes('nav.dataset.fadeRight = max - nav.scrollLeft > 1') &&
+  css.includes('#channels[data-fade-left="1"]{--fade-l:18px}') &&
+  css.includes('#channels[data-fade-right="1"]{--fade-r:18px}') &&
+  !css.includes("#channels { mask-image: none !important"));
 console.log(`guards: ${total - fails}/${total} PASS`);
 process.exit(fails ? 1 : 0);
 

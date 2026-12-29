@@ -185,16 +185,34 @@ try {
         assert.ok(box.x>=0 && box.x+box.width<=width,"receipt overflow");
         await capture("web");
         if(width<1024){
-          const clipped=await page.evaluate(()=>{
+          /* #94 channel strip contract: chips are never hidden at
+             rest; edge chips may be partially clipped with a fade
+             toward the real overflow direction. The active chip
+             must sit fully inside the frame, and the fade flags
+             must match actual scroll overflow. */
+          const strip=await page.evaluate(()=>{
             const nav=document.querySelector("#channels");
             const frame=nav.getBoundingClientRect();
-            return [...nav.querySelectorAll(".chip")].filter(el=>{
-              const rect=el.getBoundingClientRect();
-              if(getComputedStyle(el).visibility==="hidden") return el.classList.contains("active");
-              return rect.left<frame.left-1 || rect.right>frame.right+1 || el.scrollWidth>el.clientWidth+1;
+            const chips=[...nav.querySelectorAll(".chip")];
+            const hidden=chips.filter(el=>{
+              const cs=getComputedStyle(el);
+              return cs.visibility==="hidden" || cs.opacity==="0";
             }).map(el=>el.textContent);
+            const active=nav.querySelector(".chip.active");
+            const ar=active?.getBoundingClientRect();
+            const max=nav.scrollWidth-nav.clientWidth;
+            return {
+              hidden,
+              activeClipped:!ar || ar.left<frame.left-1 || ar.right>frame.right+1,
+              fadeLeft:nav.dataset.fadeLeft, fadeRight:nav.dataset.fadeRight,
+              expectLeft:nav.scrollLeft>1?"1":"0",
+              expectRight:max-nav.scrollLeft>1?"1":"0",
+            };
           });
-          assert.deepEqual(clipped,[],"clipped channel labels");
+          assert.deepEqual(strip.hidden,[],"channel chips hidden at rest");
+          assert.equal(strip.activeClipped,false,"active channel chip clipped");
+          assert.equal(strip.fadeLeft,strip.expectLeft,"fade-left does not match overflow");
+          assert.equal(strip.fadeRight,strip.expectRight,"fade-right does not match overflow");
         }
         if(width===390 || width===1440){
           let readmeAvailable=false;

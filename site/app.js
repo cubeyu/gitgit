@@ -7341,26 +7341,32 @@ for (const ev of ["pointerup", "pointercancel", "touchend", "touchcancel"])
       GestureArbiter.release(GestureArbiter.owner, id);
   }, { passive: true, capture: true });
 /* Channel tabs (v42 text tabs + sliding underline, free scroll; */
+/* Edge fade follows real scrollability only: a side fades
+   exactly while more channels lie that way, never at rest
+   against that edge. Chips themselves are never hidden. */
+function updateChannelFade(nav) {
+  const max = nav.scrollWidth - nav.clientWidth;
+  nav.dataset.fadeLeft = nav.scrollLeft > 1 ? "1" : "0";
+  nav.dataset.fadeRight = max - nav.scrollLeft > 1 ? "1" : "0";
+}
 function fitChannels() {
   const nav = $("#channels");
   if (!nav || !nav.clientWidth || document.body.classList.contains("pager-active")) return;
   const chips = Array.from(nav.querySelectorAll(".chip"));
   const active = chips.findIndex(c => c.classList.contains("active"));
   if (active < 0) return;
-  chips.forEach(c => c.classList.remove("outside-strip"));
   if (isDesktop()) return;
-  // Keep natural label widths and a stable layout for the swipe animation.
-  const width = nav.clientWidth;
+  /* Minimal scroll: the strip keeps its continuous position
+     across taps, swipes and resizes; it moves only far enough
+     to bring the active chip fully inside, so neighbouring
+     labels stay partly visible under the edge fade instead
+     of vanishing or snapping back to a start chip. */
   const current = chips[active];
-  let start = active;
-  while (start > 0 && current.offsetLeft + current.offsetWidth - chips[start-1].offsetLeft <= width-2) start--;
-  nav.scrollLeft = chips[start].offsetLeft;
-  const frame = nav.getBoundingClientRect();
-  const clipped = chips.map(c => {
-    const r = c.getBoundingClientRect();
-    return c !== current && (r.left < frame.left-0.5 || r.right > frame.right+0.5);
-  });
-  chips.forEach((c,i) => c.classList.toggle("outside-strip",clipped[i]));
+  const left = current.offsetLeft, right = left + current.offsetWidth;
+  if (left < nav.scrollLeft + 2) nav.scrollLeft = Math.max(0, left - 2);
+  else if (right > nav.scrollLeft + nav.clientWidth - 2)
+    nav.scrollLeft = right - nav.clientWidth + 2;
+  updateChannelFade(nav);
 }
 let railResizeT = 0, lastFeedH = 0;
 addEventListener("resize", () => {
@@ -8841,6 +8847,7 @@ function renderChannels() {
     document.fonts?.addEventListener("loadingdone",refit);
     let indRaf = 0;
     nav.addEventListener("scroll", () => {
+      updateChannelFade(nav);
       /* F3: paint() scrolls the strip itself mid-swipe; this
          listener used to reset the underline to the current chip
          in the same gesture, so it stopped following the finger. */
