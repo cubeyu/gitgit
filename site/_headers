@@ -8,8 +8,11 @@
 
 # v244: Early Hints (103) preloads — CF sends these before the HTML
 # body on a slow link, so pool/app/css start one round trip earlier.
+# The ?v= here is guard-locked to the index version (#144):
+# bump it with every version or the preload points at a stale
+# immutable URL nobody requests.
 /
-  Link: </feed.json>; rel=preload; as=fetch; crossorigin=anonymous, </app.js?v=384>; rel=preload; as=script, </styles.css?v=384>; rel=preload; as=style
+  Link: </feed.json>; rel=preload; as=fetch; crossorigin=anonymous, </app.js?v=432>; rel=preload; as=script, </styles.css?v=432>; rel=preload; as=style
 
 /styles.css
   Cache-Control: public, max-age=31536000, immutable
