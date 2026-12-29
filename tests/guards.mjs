@@ -508,12 +508,24 @@ check("v410 notice compact card not full-width pill (#101)",
 // no media stage (no grey block repeating the title), the image
 // fallback carries only the source, an empty summary renders
 // nothing, and source/category/time never split mid-word.
-check("news single title, text-only no-image card (#138)",
+check("news single title, smart media carousel (#138)",
   !app.includes("news-fb-title") && !app.includes("news-noimg") &&
-  app.includes('class="card-inner${it.image ? "" : " news-textonly"}"') &&
+  !app.includes("news-textonly") &&
+  app.includes('it.image ? [{ t: "img", u: it.image, k: "news" }, { t: "info", k: "news-smart" }]') &&
+  app.includes("function newsInfoSlideHTML(it)") &&
+  app.includes("wireCarousel(card, it);\n  const nimg") &&
   app.includes('${it.summary ? `<p class="card-summary news-summary">') &&
   css.includes(".news-source-name { white-space: nowrap;") &&
   css.includes(".news-when { color: var(--muted); font-weight: var(--fw-400); font-size: var(--fs-12); white-space: nowrap;"));
+// v438 (#120): no blue-grey ground or cover mixing anywhere in
+// the shipped shell; skeleton crossfades, never hard-cuts.
+check("neutral black/white, skeleton crossfade (#120)",
+  !/#0d1117|#161b22|#21262d|#f6f8fa|#eaeef2|#2f81f7|#0969da|240, ?246, ?252|31, ?35, ?40|22, ?27, ?34/.test(css + app + index + read("site/download.html")) &&
+  css.includes("background-image: none; }") &&
+  css.includes(".news-media::before, .news-media::after { content: none; }") &&
+  css.includes(".skeleton-leaving") &&
+  app.includes("function clearSkeletons()") &&
+  !app.includes('querySelectorAll(".skeleton").forEach((x) => x.remove())'));
 check("mirror reads live main pool, stale snapshot cannot win (#55)",
   app.includes('"https://gitgit.songsong.win/feed.json"') &&
   app.includes('"feed-main": FEED_URLS[3]') &&

@@ -1,4 +1,4 @@
-/* v437 feed continuation + concentric radii; v436 following partition hidden, code retained; v435 news single-title text card (#138); v434 swipe preview from channel cache, no skeleton; v433 channel preload keep-alive cache + idle prewarm; v432 media anti-flash preload and fade (#124); v431 neutral media stage + single repository link underline (#124); v430 channel strip never hides clipped chips (#94); v429 device-code button state (#121); v428 web analytics disclosure (#117); v427 news category filter + 36kr fallback (#97); v426 comment report/delete/review refresh-race retry (#121); v424 chip tap pager transition (#94); v423 pure black ground (#120); v422 cancel ambient colour, flat black/white theme (#120); v421 news publisher cap fix (#97) */
+/* v438 neutral black/white ground, skeleton crossfade, news smart media carousel (#120/#138); v437 feed continuation + concentric radii; v436 following partition hidden, code retained; v435 news single-title text card (#138); v434 swipe preview from channel cache, no skeleton; v433 channel preload keep-alive cache + idle prewarm; v432 media anti-flash preload and fade (#124); v431 neutral media stage + single repository link underline (#124); v430 channel strip never hides clipped chips (#94); v429 device-code button state (#121); v428 web analytics disclosure (#117); v427 news category filter + 36kr fallback (#97); v426 comment report/delete/review refresh-race retry (#121); v424 chip tap pager transition (#94); v423 pure black ground (#120); v422 cancel ambient colour, flat black/white theme (#120); v421 news publisher cap fix (#97) */
 /* v415 fast-swipe commit boundary (#94) */
 /* v414 privacy gate length-key fix (#30); v413 mirror reads the live main-domain pool (#55); v412 iOS system appearance follow (#107); v411 news last-known-good; v410 notice compact card (#101); v409 media fallback whole-line budget; v408 project navigation and detail layout; v407 permanent group codes (QQ + Douyin, no expiry); v399 Android 1.0.66 release; v397 canonical git icon; v396 interaction and notices; v394 refresh architecture; v393 type system tokens (web + download + Android ladder) */
 /* gitgit v6 — back to the clean v1 skeleton (centered 2:1 card, info below, */
@@ -123,18 +123,18 @@
   --r-xl: 28px; --r-sheet: 32px; --r-pill: 999px;
   --control-height: 48px;
   --control-text: 16px;
-  --bg: #0d1117;
+  --bg: #000000;
   --bg-deep: #000000;
-  --card: #161b22;
-  --card-2: #21262d;
-  --border: rgba(240, 246, 252, 0.12);
-  --text: #e6edf3;
-  --muted: #7d8590;
-  --accent: #2f81f7;
+  --card: #141414;
+  --card-2: #1f1f1f;
+  --border: rgba(255, 255, 255, 0.12);
+  --text: #f5f5f5;
+  --muted: #8a8a8a;
+  --accent: #ffffff;
   --star: #e3b341;
-  --glass: rgba(22, 27, 34, 0.66);
-  --glass-border: rgba(240, 246, 252, 0.16);
-  --sheet: #161b22;
+  --glass: rgba(20, 20, 20, 0.66);
+  --glass-border: rgba(255, 255, 255, 0.16);
+  --sheet: #141414;
   --shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -144,58 +144,58 @@
   --c-009914b0: rgba(0,0,0,0.30);
   --c-02bf4c86: rgba(255,255,255,0.95);
   --c-080c2ae3: rgba(255,255,255,0.06);
-  --c-0a242e82: rgba(240,246,252,0.05);
-  --c-0a7fe99a: rgba(31,35,40,0.07);
-  --c-0cedfdbe: rgba(31,35,40,0.12);
+  --c-0a242e82: rgba(255,255,255,0.05);
+  --c-0a7fe99a: rgba(0,0,0,0.07);
+  --c-0cedfdbe: rgba(0,0,0,0.12);
   --c-17bf2102: rgba(0,0,0,0.4);
-  --c-22f4a14d: rgba(13,17,23,0.32);
+  --c-22f4a14d: rgba(0,0,0,0.32);
   --c-23bf1ace: rgba(0,0,0,0.22);
   --c-2d5d7ee8: rgba(255,255,255,0.8);
-  --c-303cef7b: rgba(13,17,23,0.38);
-  --c-32a93505: rgba(31,35,40,0.18);
+  --c-303cef7b: rgba(0,0,0,0.38);
+  --c-32a93505: rgba(0,0,0,0.18);
   --c-334f0b84: rgba(255,255,255,0.22);
   --c-335d272b: rgba(255,255,255,0.24);
   --c-391543f4: rgba(255,255,255,0.42);
   --c-3d5e1fb3: rgba(255,255,255,0.75);
-  --c-459d515f: rgba(18,20,24,0.42);
-  --c-49564166: rgba(13,17,23,0.48);
+  --c-459d515f: rgba(0,0,0,0.42);
+  --c-49564166: rgba(0,0,0,0.48);
   --c-49ff92c2: rgba(255,255,255,0.35);
   --c-4c4d3392: rgba(255,255,255,0.12);
   --c-50167933: rgba(0,0,0,0.55);
-  --c-51216c0f: #1a2230;
+  --c-51216c0f: #171717;
   --c-54922f2e: #ffffff;
   --c-57792c24: rgba(0,0,0,0.20);
   --c-5cd87efe: rgba(0,0,0,0.18);
   --c-615b42f5: rgba(255,255,255,0.14);
-  --c-6167b6b9: #0d1117;
+  --c-6167b6b9: #000000;
   --c-6252f354: rgba(255,255,255,0.16);
   --c-695a4a8c: rgba(0,0,0,0.45);
   --c-6aaa006d: #fff;
-  --c-71e7822c: rgba(31,35,40,0.05);
-  --c-75fb9436: rgba(31,35,40,0.14);
+  --c-71e7822c: rgba(0,0,0,0.05);
+  --c-75fb9436: rgba(0,0,0,0.14);
   --c-76241e3f: rgba(0,0,0,0.28);
   --c-76a24952: #000;
   --c-7f2d1a15: rgba(255,255,255,0.08);
   --c-8694c08f: rgba(0,0,0,0.16);
-  --c-870ef372: #1f2328;
+  --c-870ef372: #0a0a0a;
   --c-888f0cd7: rgba(255,255,255,0.03);
   --c-907d7569: rgba(255,255,255,0.82);
-  --c-9140f51a: rgba(31,35,40,0.06);
+  --c-9140f51a: rgba(0,0,0,0.06);
   --c-98d20b0f: rgba(255,255,255,0.55);
   --c-a316d38c: rgba(0,0,0,0.34);
-  --c-a52ef908: #f6f8fa;
+  --c-a52ef908: #ffffff;
   --c-af363454: rgba(255,255,255,0.3);
   --c-b18f30ff: rgba(255,255,255,0.85);
   --c-b49258b0: rgba(255,255,255,0.45);
   --c-ba3e206a: rgba(255,255,255,0.40);
-  --c-bd339c4f: rgba(1, 4, 9, 0.5);
+  --c-bd339c4f: rgba(0,0,0, 0.5);
   --c-c27a2f66: rgba(255,255,255,0.10);
-  --c-c87dd004: #2f81f7;
-  --c-d4a7a109: rgba(18,20,24,0.5);
-  --c-de62172c: #05070a;
+  --c-c87dd004: #ffffff;
+  --c-d4a7a109: rgba(0,0,0,0.5);
+  --c-de62172c: #000000;
   --c-dfb4cb90: #fe2c55;
   --c-e02e63b4: #2ea043;
-  --c-e0af4de2: rgba(13,17,23,0.62);
+  --c-e0af4de2: rgba(0,0,0,0.62);
   --c-e2bd3e0e: rgba(255,255,255,0.4);
   --c-e2fb8fe0: rgba(0,0,0,0.14);
   --c-f2c7aadf: rgba(255,255,255,0.6);
@@ -267,19 +267,19 @@
 }
 @media (prefers-color-scheme: light) {
 :root {
-    --bg: #f6f8fa;
+    --bg: #ffffff;
     --bg-deep: #ffffff;
     --card: #ffffff;
-    --card-2: #eaeef2;
-    --border: rgba(31, 35, 40, 0.12);
-    --text: #1f2328;
-    --muted: #59636e;
-    --accent: #0969da;
+    --card-2: #f0f0f0;
+    --border: rgba(0, 0, 0, 0.12);
+    --text: #0a0a0a;
+    --muted: #595959;
+    --accent: #0a0a0a;
     --star: #bf8700;
     --glass: rgba(255, 255, 255, 0.66);
-    --glass-border: rgba(31, 35, 40, 0.14);
+    --glass-border: rgba(0, 0, 0, 0.14);
     --sheet: #ffffff;
-    --shadow: 0 18px 50px rgba(31, 35, 40, 0.18);
+    --shadow: 0 18px 50px rgba(0, 0, 0, 0.18);
   }
 }
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -622,10 +622,10 @@ input, textarea, select { font-size: var(--fs-16); }
 /* light mode: clean Primer-ish, not grey-dirty */
 @media (prefers-color-scheme: light) {
 :root {
-    --bg: #f6f8fa; --bg-deep: #ffffff; --card: #ffffff; --card-2: #eef1f4;
-    --border: rgba(31, 35, 40, 0.1); --text: #1f2328; --muted: #656d76;
-    --glass: rgba(255, 255, 255, 0.78); --glass-border: rgba(31, 35, 40, 0.1);
-    --shadow: 0 12px 36px rgba(31, 35, 40, 0.1);
+    --bg: #ffffff; --bg-deep: #ffffff; --card: #ffffff; --card-2: #f2f2f2;
+    --border: rgba(0, 0, 0, 0.1); --text: #0a0a0a; --muted: #666666;
+    --glass: rgba(255, 255, 255, 0.78); --glass-border: rgba(0, 0, 0, 0.1);
+    --shadow: 0 12px 36px rgba(0, 0, 0, 0.1);
   }
 .card, #profile, #discover { background: linear-gradient(180deg, var(--c-a52ef908), var(--c-54922f2e)); }
 }
@@ -981,18 +981,18 @@ body[data-view="profile"] #topbar { display: flex; }
 }
 /* v10 theme (system/light/dark), settings, liquid glass nav, */
 html[data-theme="dark"] {
-  --bg: #0d1117; --bg-deep: #000000; --card: #161b22; --card-2: #21262d;
-  --border: rgba(240,246,252,0.12); --text: #e6edf3; --muted: #7d8590;
-  --accent: #2f81f7; --star: #e3b341; --sheet: #161b22;
-  --glass: rgba(22,27,34,0.66); --glass-border: rgba(240,246,252,0.16);
+  --bg: #000000; --bg-deep: #000000; --card: #141414; --card-2: #1f1f1f;
+  --border: rgba(255,255,255,0.12); --text: #f5f5f5; --muted: #8a8a8a;
+  --accent: #ffffff; --star: #e3b341; --sheet: #141414;
+  --glass: rgba(20,20,20,0.66); --glass-border: rgba(255,255,255,0.16);
   --shadow: 0 18px 50px rgba(0,0,0,0.5);
 }
 html[data-theme="light"] {
-  --bg: #f6f8fa; --bg-deep: #ffffff; --card: #ffffff; --card-2: #eef1f4;
-  --border: rgba(31,35,40,0.1); --text: #1f2328; --muted: #656d76;
-  --accent: #0969da; --star: #bf8700; --sheet: #ffffff;
-  --glass: rgba(255,255,255,0.78); --glass-border: rgba(31,35,40,0.1);
-  --shadow: 0 12px 36px rgba(31,35,40,0.1);
+  --bg: #ffffff; --bg-deep: #ffffff; --card: #ffffff; --card-2: #f2f2f2;
+  --border: rgba(0,0,0,0.1); --text: #0a0a0a; --muted: #666666;
+  --accent: #0a0a0a; --star: #bf8700; --sheet: #ffffff;
+  --glass: rgba(255,255,255,0.78); --glass-border: rgba(0,0,0,0.1);
+  --shadow: 0 12px 36px rgba(0,0,0,0.1);
 }
 html[data-theme="light"] #profile, html[data-theme="light"] #discover, html[data-theme="light"] #settings {
   background: linear-gradient(180deg, var(--c-a52ef908), var(--c-54922f2e));
@@ -1250,7 +1250,7 @@ body[data-view="profile"] #topbar { display: none; }
   display: flex; align-items: center;
   padding: calc(var(--sp-64) + var(--safe-top)) var(--sp-18) calc(var(--sp-20) + var(--safe-bottom));
   background:
-    radial-gradient(120% 55% at 50% 38%, color-mix(in srgb, var(--lang, var(--c-c87dd004)) 26%, transparent), transparent 70%),
+    radial-gradient(120% 55% at 50% 38%, color-mix(in srgb, var(--lang, var(--accent)) 26%, transparent), transparent 70%),
     linear-gradient(180deg, var(--bg) 0%, var(--bg-deep) 78%);
   overflow: hidden;
 }
@@ -1365,17 +1365,17 @@ body[data-view="profile"] #topbar { display: none; }
 .repo-title { font-size: clamp(24px, 6.6vw, 31px); }
 /* v14/v15 design system layer (see DESIGN.md) ---------- */
 html[data-theme="dark"] {
-  --bg: #0d1117; --bg-deep: #000000; --card: #161b22; --card-2: #21262d;
-  --border: rgba(240,246,252,0.12); --text: #f0f6fc; --muted: #9198a1;
-  --accent: #2f81f7; --star: #e3b341; --success: #3fb950;
-  --sheet: #161b22; --glass: rgba(22,27,34,0.72); --glass-border: rgba(240,246,252,0.16);
+  --bg: #000000; --bg-deep: #000000; --card: #141414; --card-2: #1f1f1f;
+  --border: rgba(255,255,255,0.12); --text: #ffffff; --muted: #a3a3a3;
+  --accent: #ffffff; --star: #e3b341; --success: #3fb950;
+  --sheet: #141414; --glass: rgba(20,20,20,0.72); --glass-border: rgba(255,255,255,0.16);
   --shadow: 0 18px 50px rgba(0,0,0,0.5); }
 html[data-theme="light"] {
-  --bg: #f6f8fa; --bg-deep: #ffffff; --card: #ffffff; --card-2: #eaeef2;
-  --border: rgba(31,35,40,0.12); --text: #1f2328; --muted: #59636e;
-  --accent: #0969da; --star: #9a6700; --success: #1a7f37;
-  --sheet: #ffffff; --glass: rgba(255,255,255,0.78); --glass-border: rgba(31,35,40,0.12);
-  --shadow: 0 12px 36px rgba(31,35,40,0.14); }
+  --bg: #ffffff; --bg-deep: #ffffff; --card: #ffffff; --card-2: #f0f0f0;
+  --border: rgba(0,0,0,0.12); --text: #0a0a0a; --muted: #595959;
+  --accent: #0a0a0a; --star: #9a6700; --success: #1a7f37;
+  --sheet: #ffffff; --glass: rgba(255,255,255,0.78); --glass-border: rgba(0,0,0,0.12);
+  --shadow: 0 12px 36px rgba(0,0,0,0.14); }
 /* topbar: two rows — brand + avatar/login + info, then channels full row */
 #topbar {
   flex-direction: column; align-items: stretch; gap: var(--sp-10);
@@ -1405,7 +1405,7 @@ html[data-theme="light"] {
 /* cover fallback: language-color typographic cover, never blank */
 .card .media, .work-og, .sheet-cover {
   background:
-    radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--lang, var(--c-c87dd004)) 34%, transparent), transparent 72%),
+    radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--lang, var(--accent)) 34%, transparent), transparent 72%),
     var(--card);
 }
 .work-fallback {
@@ -1779,9 +1779,9 @@ body.squircle-fallback .card .media, body.squircle-fallback .work-tile { box-sha
 .carousel-dots .dot.on { background: var(--c-6aaa006d); transform: scale(1.35); }
 .smart-chip {
   padding: var(--sp-7) var(--sp-14); border-radius: var(--r-pill); font-size: var(--fs-13-5); font-weight: var(--fw-700);
-  color: var(--accent, var(--c-c87dd004));
-  background: color-mix(in srgb, var(--accent, var(--c-c87dd004)) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent, var(--c-c87dd004)) 38%, transparent);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent);
   display: inline-flex; align-items: center; min-height: 36px;
 }
 /* detail media gallery: horizontal snap, large view, kind caption */
@@ -1846,8 +1846,8 @@ body.squircle-fallback .card .media, body.squircle-fallback .work-tile { box-sha
 .guide-ic, .guide-terms, .mirror-link { corner-shape: squircle; }
 }
 /* v21b: auto-translate, Octicons star, guide, liquid glass ---------- */
-html[data-theme="dark"] { --glass: rgba(22,27,34,0.84); --glass-border: rgba(240,246,252,0.22); }
-html[data-theme="light"] { --glass: rgba(255,255,255,0.9); --glass-border: rgba(31,35,40,0.16); }
+html[data-theme="dark"] { --glass: rgba(20,20,20,0.84); --glass-border: rgba(255,255,255,0.22); }
+html[data-theme="light"] { --glass: rgba(255,255,255,0.9); --glass-border: rgba(0,0,0,0.16); }
 .chip { color: var(--text); font-weight: var(--fw-650); }
 .chip:not(.active) { color: color-mix(in srgb, var(--text) 78%, transparent); }
 .chip-indicator { background: var(--glass); box-shadow: 0 6px 20px var(--c-23bf1ace); }
@@ -1982,7 +1982,7 @@ html[data-theme="dark"] {
 }
 html[data-theme="light"] {
   --hl-top: rgba(255,255,255,0.95); --hl-left: rgba(255,255,255,0.55);
-  --hl-bottom: rgba(31,35,40,0.07); --drop: 0 4px 16px rgba(31,35,40,0.12);
+  --hl-bottom: rgba(0,0,0,0.07); --drop: 0 4px 16px rgba(0,0,0,0.12);
 }
 :root {
   --edge-hl: inset 0 1px 0 var(--hl-top), inset 1px 0 0 var(--hl-left),
@@ -2244,8 +2244,8 @@ html[data-theme="light"] .card .media {
 /* tag chips quieter, one row rhythm with stats */
 .topic-chip, .smart-chip { height: 34px; min-height: 34px; padding: var(--sp-6) var(--sp-13); font-size: var(--fs-13-5); }
 .smart-chip {
-  background: color-mix(in srgb, var(--accent, var(--c-c87dd004)) 10%, transparent);
-  border-color: color-mix(in srgb, var(--accent, var(--c-c87dd004)) 28%, transparent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 28%, transparent);
 }
 .topic-row { max-height: 76px; }
 #feed {
@@ -2300,10 +2300,10 @@ body {
 }
 /* v26: dark only + channel crescent + sheet corners ---------- */
 html, html[data-theme="light"] {
-  --bg: #0d1117; --bg-deep: #000000; --card: #161b22; --card-2: #21262d;
-  --border: rgba(240,246,252,0.12); --text: #f0f6fc; --muted: #9198a1;
-  --accent: #2f81f7; --sheet: #161b22;
-  --glass: rgba(22,27,34,0.84); --glass-border: rgba(240,246,252,0.22);
+  --bg: #000000; --bg-deep: #000000; --card: #141414; --card-2: #1f1f1f;
+  --border: rgba(255,255,255,0.12); --text: #ffffff; --muted: #a3a3a3;
+  --accent: #ffffff; --sheet: #141414;
+  --glass: rgba(20,20,20,0.84); --glass-border: rgba(255,255,255,0.22);
   --amb-a: #000000; --amb-b: #000000; --amb-c: #000000;
   color-scheme: dark;
 }
@@ -2342,26 +2342,26 @@ html, html[data-theme="light"] {
 .chip, .topic-chip, .smart-chip, #channels, .chip-indicator { border-radius: var(--r-pill); corner-shape: squircle; }
 /* v28 both themes per iOS27: dark elevation by brightening, */
 html[data-theme="dark"] {
-  --bg: #0d1117; --bg-deep: #000000; --card: #161b22; --card-2: #21262d;
-  --border: rgba(240,246,252,0.12); --text: #f0f6fc; --muted: #9198a1;
-  --accent: #2f81f7; --sheet: #161b22; --glass: rgba(22,27,34,0.84);
-  --glass-border: rgba(240,246,252,0.22);
-  --topic-bg: #0b1c35; --topic-fg: #79c0ff;
-  --topic-bg-hover: #1f6feb; --topic-fg-hover: #ffffff;
+  --bg: #000000; --bg-deep: #000000; --card: #141414; --card-2: #1f1f1f;
+  --border: rgba(255,255,255,0.12); --text: #ffffff; --muted: #a3a3a3;
+  --accent: #ffffff; --sheet: #141414; --glass: rgba(20,20,20,0.84);
+  --glass-border: rgba(255,255,255,0.22);
+  --topic-bg: #1f1f1f; --topic-fg: #ffffff;
+  --topic-bg-hover: #ffffff; --topic-fg-hover: #000000;
   --status-dot: #3fb950;
   --amb-a: #000000; --amb-b: #000000; --amb-c: #000000;
   --shadow: 0 18px 50px rgba(0,0,0,0.5); color-scheme: dark;
 }
 html[data-theme="light"] {
-  --bg: #f6f8fa; --bg-deep: #ffffff; --card: #ffffff; --card-2: #eaeef2;
-  --border: rgba(31,35,40,0.12); --text: #1f2328; --muted: #59636e;
-  --accent: #0969da; --sheet: #ffffff; --glass: rgba(255,255,255,0.9);
-  --glass-border: rgba(31,35,40,0.16);
-  --topic-bg: #ddf4ff; --topic-fg: #0550ae;
-  --topic-bg-hover: #0969da; --topic-fg-hover: #ffffff;
+  --bg: #ffffff; --bg-deep: #ffffff; --card: #ffffff; --card-2: #f0f0f0;
+  --border: rgba(0,0,0,0.12); --text: #0a0a0a; --muted: #595959;
+  --accent: #0a0a0a; --sheet: #ffffff; --glass: rgba(255,255,255,0.9);
+  --glass-border: rgba(0,0,0,0.16);
+  --topic-bg: #f0f0f0; --topic-fg: #0a0a0a;
+  --topic-bg-hover: #0a0a0a; --topic-fg-hover: #ffffff;
   --status-dot: #1a7f37;
   --amb-a: #ffffff; --amb-b: #ffffff; --amb-c: #ffffff;
-  --shadow: 0 12px 36px rgba(31,35,40,0.14); color-scheme: light;
+  --shadow: 0 12px 36px rgba(0,0,0,0.14); color-scheme: light;
 }
 html[data-theme="light"] .menu-list, html[data-theme="light"] .settings-card, html[data-theme="light"] .work-tile { box-shadow: var(--edge-hl), var(--shadow); }
 /* v29 topbar redesign (维护者: 顶栏删掉重设计) ---------- */
@@ -7492,7 +7492,7 @@ html[data-theme="dark"] .card::before {
 .rail-btn.starred .rail-icon{color:var(--star,#f5c518)}
 .rail-btn.forked .rail-icon{color:var(--success)}
 #drFork.forked,#detailFork.forked{color:var(--success)}
-#detailLater.on,#drLater.on,#nrLater.on,#newsLater.on{color:var(--accent,#2f81f7)}
+#detailLater.on,#drLater.on,#nrLater.on,#newsLater.on{color:var(--accent,#ffffff)}
 /* count roll */
 @keyframes fx-count-tick{0%{transform:translateY(55%);opacity:0}60%{transform:translateY(-12%);opacity:1}100%{transform:translateY(0);opacity:1}}
 .fx-count-tick{display:inline-block;animation:fx-count-tick 380ms var(--ease-snappy)}
@@ -7895,7 +7895,7 @@ body:not([data-view="home"]) #refreshNotice{display:none!important}
   --float-press:scale(.94);
 }
 html[data-theme="light"]{--float-edge:inset 0 1px 0 rgba(255,255,255,.65);
-  --float-shadow:var(--float-edge),0 2px 8px rgba(31,35,40,.10),0 18px 38px rgba(31,35,40,.16)}
+  --float-shadow:var(--float-edge),0 2px 8px rgba(0,0,0,.10),0 18px 38px rgba(0,0,0,.16)}
 .topbar-shell{background:var(--float-surface)!important;border:1px solid var(--glass-border)!important;
   border-radius:var(--r-pill)!important;corner-shape:squircle;box-shadow:var(--float-shadow)!important;
   backdrop-filter:var(--float-blur)!important;-webkit-backdrop-filter:var(--float-blur)!important}
@@ -8782,4 +8782,34 @@ body:not(.is-android) #apkTopBtn{display:none!important}
 @media (min-width: 700px) and (max-width: 1023px) {
   #newsCats { left: var(--sp-32, 32px); right: var(--sp-32, 32px); }
   body.news-cats-on .card { padding-top: calc(var(--sp-118) + 24px + var(--safe-top)); }
+}
+
+/* v438 (#120/#138): pure black/white journey. No language-colour
+   or cover-colour mixing on any ground/stage; language colour
+   survives only as the small GitHub language dot. Skeleton
+   leaves as a crossfade over the pure ground, never a hard cut.
+   News smart plate is a switchable media slide again. */
+.card { background: var(--bg-deep); }
+.card .media, .news-media, .carousel, .carousel .slide,
+.work-og, .sheet-cover { background-color: var(--card-2); background-image: none; }
+.slide-info { background: var(--card); }
+.news-media::before, .news-media::after { content: none; }
+.skeleton-leaving { position: fixed; inset: 0; z-index: 25;
+  background: var(--bg-deep); pointer-events: none;
+  opacity: 1; transition: opacity 260ms var(--ease-smooth); }
+.skeleton-leaving.skeleton-gone { opacity: 0; }
+#loading { transition: opacity 220ms var(--ease-smooth); }
+.follow-pill, .rail-plus, .readme-translate-btn, .apk-download,
+.refresh-notice-ic { color: var(--bg-deep); }
+.apk-top-btn, .topbar-shell .apk-top-btn { color: var(--bg-deep) !important; }
+.news-smart-slide .info-slide { justify-content: space-between; }
+.news-smart-summary { font-size: clamp(var(--fs-20), 5.4cqw, var(--fs-28));
+  line-height: var(--lh-1-45); font-weight: var(--fw-700);
+  display: -webkit-box; -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5; overflow: hidden; overflow-wrap: anywhere; }
+.news-smart-meta { display: flex; flex-wrap: wrap; gap: var(--sp-8);
+  color: var(--muted); font-size: var(--fs-13); font-weight: var(--fw-600); }
+.news-smart-meta span { white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-leaving, #loading { transition: none; }
 }
