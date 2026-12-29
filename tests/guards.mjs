@@ -160,9 +160,9 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
     pager.includes("pendingCommit = { next, dir }")
     && pager.includes("finalizeCommit(p.next, p.dir)")
     && pager.includes("applyDrag(e.clientX)")
-    && pager.includes("buildPreview(next, !explicit)"));
+    && pager.includes("buildPreview(next, false)"));
   check("pager neighbours prebuilt", pager.includes("previewCache")
-    && pager.includes("requestIdleCallback"));
+    && pager.includes("requestAnimationFrame(() => prewarm())"));
   check("pager velocity inherited", pager.includes("velocityX(samples)")
     && pager.includes('springStepper("snappy", offset, target'));
   check("carousel pointer + spring", app.includes('track.addEventListener("pointermove"')
@@ -342,8 +342,8 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
     && app.includes('MotionState.claimIndicator("refresh-loader")')
     && app.includes('MotionState.claimIndicator("loading-pill")')
     && app.includes('MotionState.claimIndicator("ptr")'));
-  check("no skeleton arc behind held preview",
-    app.includes("if (!window.__pagerLoading)\n        feedEl.appendChild(skeletonCard"));
+  check("no skeleton arc behind held preview or ready data",
+    app.includes("if (!window.__pagerLoading && !dataReady)\n        feedEl.appendChild(skeletonCard"));
   check("whole sheet paints together (no swipe misalignment)",
     app.includes("feedEl.style.transform = sheet;")
     && app.includes("if (tb) tb.style.transform = sheet;"));
