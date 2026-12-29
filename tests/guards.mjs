@@ -603,7 +603,7 @@ check("payment entry: founder Alipay + WeChat fallback, passphrase voluntary",
   read("site/download.html").includes("qr-qq-vanguard-group.jpg") &&
   read("site/download.html").includes("qr-qq-user-group.jpg") &&
   !read("site/download.html").includes("按捐赠金额兑换") &&
-  app.includes("支付宝口令仅为自愿支持作者") &&
+  read("site/download.html").includes("支付宝口令仅为自愿支持作者") &&
   !app.includes("按捐赠金额兑换"));
 // #94 topbar strip: chips never hidden at rest, edge fade only
 // toward real overflow, fit keeps continuous scroll position.
