@@ -3285,9 +3285,10 @@ function channelPrewarmOrder() {
   for (const chan of vis) push(chan);
   return order;
 }
-let chanPrewarmScheduled = false, chanPrewarmRunning = false;
+let chanPrewarmScheduled = false, chanPrewarmRunning = false, chanPrewarmAgain = false;
 function scheduleChannelPrewarm() {
-  if (chanPrewarmScheduled || chanPrewarmRunning) return;
+  if (chanPrewarmRunning) { chanPrewarmAgain = true; return; }
+  if (chanPrewarmScheduled) return;
   if (document.hidden || feedMode !== "home" ||
       currentView !== "home") return;
   chanPrewarmScheduled = true;
@@ -3323,7 +3324,11 @@ function scheduleChannelPrewarm() {
           else setTimeout(r, 60);
         });
       }
-    } finally { chanPrewarmRunning = false; }
+    } finally {
+      chanPrewarmRunning = false;
+      if (chanPrewarmAgain) { chanPrewarmAgain = false;
+        scheduleChannelPrewarm(); }
+    }
   };
   if (window.requestIdleCallback)
     requestIdleCallback(run, { timeout: 800 });
@@ -6391,6 +6396,9 @@ async function loadFeed(reset, opts = {}) {
   }
   const chan = channel;
   const st = queueState(chan);
+  if (chan === "news" && reset && opts.refreshReceipt === "always") {
+    newsNoticeExplicit = true; newsNoticeKey = "";
+  }
   const keepCards = !!(opts.keep && feedEl.querySelector(".card[data-full]"));
   const previousNames = reset && opts.refreshReceipt === "always"
     ? new Set([...feedEl.querySelectorAll(".card[data-full]")].map(c => c.dataset.full)) : null;
@@ -6484,6 +6492,13 @@ async function loadFeed(reset, opts = {}) {
   }, 700);
   $("#loadingText").textContent = chan === "news" ? T.loadingNews : chan === "following" ? T.loadingFollowing : chan === "gitcode" ? (LANG === "zh" ? "正在看 GitCode…" : "Loading GitCode…") : T.loading; /* v207 per-channel loading copy */
   if (reset) {
+    /* v434 judge readiness BEFORE the queue is cleared below. */
+    const dataReady = chan === "news"
+      ? (newsCache || []).some((it) => !feedExcluded(it) &&
+          (newsCatFilter === "all" || it.category === newsCatFilter))
+      : ["following", "gitcode"].includes(chan)
+        ? !!window.__channelCache?.has(chan)
+        : !!(feedPool && localItemsFor(chan).length);
     page = 0; hasMore = true; rendered.clear();
     /* Rebuild only this channel's queue; the previous snapshot
        above is the failure rollback. Pool channels rebuild through
@@ -6500,14 +6515,10 @@ async function loadFeed(reset, opts = {}) {
          v434 data already in hand (pool loaded / news LKG) renders
          in this same turn — a skeleton frame before it is a flash
          of loading that never needed to exist. */
-      const dataReady = chan === "news" ? !!(newsCache?.length)
-        : ["following", "gitcode"].includes(chan)
-          ? window.__channelCache?.has(chan)
-          : !!feedPool;
       if (!window.__pagerLoading && !dataReady)
         feedEl.appendChild(skeletonCard($("#loadingText").textContent));
     }
-    feedEl.scrollTop = 0;
+    if (!keepCards) feedEl.scrollTop = 0; /* v434 kept cards keep place */
     /* v391 no whole-feed entrance fade: it started on the
        skeleton and cards landing inside it faded title/intro
        with the page (first-brush disappearance). The complete
@@ -6547,9 +6558,6 @@ async function loadFeed(reset, opts = {}) {
       page = 1; hasMore = false; st.page = 1; st.hasMore = false;
       loadOk = true; return true;
     } else if (chan === "news") {
-      /* v434 only an explicit refresh may surface a news-state
-         notice; background/entry failures stay silent. */
-      if (opts.refreshReceipt === "always") newsNoticeExplicit = true;
       const all = await loadNews();
       /* v394 remaining is computed against this channel's own
          displayed layer, not whatever channel is on screen now */
@@ -6558,19 +6566,27 @@ async function loadFeed(reset, opts = {}) {
         !st.displayed.has(it.full_name) &&
         !notInterested.has(it.full_name)); /* v293 A20 NI news stays gone */
       items = remaining.slice(0, 16);
-      if (pagerHead?.kind === "news" &&
+      if (pagerHead?.kind === "news" && !feedExcluded(pagerHead) &&
           (newsCatFilter === "all" || pagerHead.category === newsCatFilter))
         items = [pagerHead,
           ...items.filter((x) => x.full_name !== pagerHead.full_name)];
       page = 1;
       hasMore = remaining.length > items.length; /* v180 was all>page: never false */
       if (bailIfStale(items, hasMore)) return;
-      if (!items.length && reset && keepCards &&
-          feedEl.querySelector(".card[data-full]")) {
-        /* v434 refresh came back empty/failed: readable cards stay,
-           queue rolls back, PTR/retap receipt says it once. */
+      if (reset && keepCards &&
+          feedEl.querySelector(".card[data-full]") &&
+          (!items.length ||
+           (opts.refreshReceipt === "always" && newsState.kind === "stale"))) {
+        /* v434 refresh empty/failed: readable cards stay, queue
+           rolls back whole, rendered/page/hasMore resync from the
+           DOM and snapshot. Caught-up (list exists, all seen) is
+           success; only a truly empty/failed fetch reports fail. */
         if (st.previous) { RC.restoreSnapshot(st, st.previous); st.previous = null; }
-        loadOk = false; return true;
+        rendered.clear();
+        feedEl.querySelectorAll(".card[data-full]")
+          .forEach((c) => rendered.add(c.dataset.full));
+        page = st.page || 1; hasMore = st.hasMore;
+        loadOk = all.length > 0 && newsState.kind !== "stale"; return loadOk;
       }
       if (!items.length && reset) {
         feedEl.querySelectorAll(".skeleton").forEach((x) => x.remove());
@@ -6585,7 +6601,7 @@ async function loadFeed(reset, opts = {}) {
         }
         feedEl.innerHTML = emptyState(ICONS.compass, T.newsEmpty, T.retry, "newsRetry");
         $("#newsRetry")?.addEventListener("click", () => {
-          newsFailAt = 0; newsCacheAt = 0; newsForce = true; loadFeed(true);
+          newsFailAt = 0; newsCacheAt = 0; newsForce = true; loadFeed(true, { refreshReceipt: "always" });
         });
         loadOk = false; return true;
       }
@@ -6668,7 +6684,7 @@ async function loadFeed(reset, opts = {}) {
         : Math.max(10, Math.min(20, opts.prefetchBatch || 12));
       items = nextLocalBatch(chan, batchCount);
       queueConsumed = true;
-      if (pagerHead && pagerHead.kind !== "news") {
+      if (pagerHead && pagerHead.kind !== "news" && !feedExcluded(pagerHead)) {
         items = [pagerHead,
           ...items.filter((x) => x.full_name !== pagerHead.full_name)];
       }
@@ -9262,7 +9278,8 @@ function selectFeedChannel(nav, chip, fromSwipe) {
     freshSeed();
     showRefreshLoader();
     Promise.resolve(loadFeed(true, { keep: true, refreshReceipt: "always" }))
-      .catch(() => {}).finally(hideRefreshLoader);
+      .then((ok) => { if (!ok) toast(T.refreshFail); })
+      .catch(() => toast(T.refreshFail)).finally(hideRefreshLoader);
     return;
   }
   /* v394 pointer switch: snapshot the channel being left into
@@ -9339,7 +9356,8 @@ function selectFeedChannel(nav, chip, fromSwipe) {
       if (anchorItem) return anchorItem;
     }
     if (next === "news") return (newsCache || []).find((it) =>
-      newsCatFilter === "all" || it.category === newsCatFilter) || null;
+      !feedExcluded(it) &&
+      (newsCatFilter === "all" || it.category === newsCatFilter)) || null;
     if (["following", "gitcode"].includes(next) || !feedPool) return null;
     const key = next + ":" + sessionSeed + ":" + feedPool.generated_at;
     if (!headCache.has(key)) {
@@ -9386,28 +9404,46 @@ function selectFeedChannel(nav, chip, fromSwipe) {
     el.appendChild(feed);
     return { el, item, key: previewKey(next) };
   };
-  const previewKey = (next) => next + ":" + sessionSeed + ":" + (feedPool?.generated_at || "") + ":" +
-    (channelQueues.peek(next)?.anchor || "");
-  const prewarm = () => {
+  const previewKey = (next) => {
+    /* v434 every dimension that decides the preview card is in
+       the key: category, identity, exclusion-set size, head. */
+    const st = channelQueues.peek(next);
+    const head = st?.anchor ||
+      st?.items?.[Math.max(0, st?.scrollIndex || 0)]?.full_name || "";
+    return [next, sessionSeed, feedPool?.generated_at || "", head,
+      next === "news" ? newsCatFilter : "",
+      auth.state, auth.user?.login || "",
+      notInterested.size, blockedAuthors.size,
+      auth.starred?.size || 0].join(":");
+  };
+  const prewarmDirs = (dirs) => {
     if (tracking || settling || committing || document.hidden || feedMode !== "home") return;
-    /* v434 two neighbours each way: consecutive fast swipes walk
-       past the first neighbour before idle time ever runs. */
-    const keep = new Set();
-    for (const dir of [-2, -1, 1, 2]) {
+    for (const dir of dirs) {
       const next = neighbour(dir);
       if (!next) continue;
-      keep.add(next);
       const hit = previewCache.get(next);
       if (!hit || hit.key !== previewKey(next))
         previewCache.set(next, buildPreview(next));
     }
+    const keep = new Set([-2, -1, 1, 2].map(neighbour).filter(Boolean));
     for (const k of [...previewCache.keys()])
       if (!keep.has(k)) previewCache.delete(k);
   };
+  let prewarmQueued = false;
   const schedulePrewarm = () => {
-    /* v434 next frame, not idle-800: the preview must exist
-       before the next swipe, which can come 300ms after landing. */
-    requestAnimationFrame(() => prewarm());
+    /* v434 immediate neighbours next frame (before the next
+       swipe, ~300ms after landing); second neighbours in idle
+       time so the landing frame never builds four cards. */
+    if (prewarmQueued) return;
+    prewarmQueued = true;
+    requestAnimationFrame(() => {
+      prewarmQueued = false;
+      prewarmDirs([-1, 1]);
+      const idle = () => prewarmDirs([-2, 2]);
+      if (window.requestIdleCallback)
+        requestIdleCallback(idle, { timeout: 600 });
+      else setTimeout(idle, 120);
+    });
   };
   window.__previewPrewarm = schedulePrewarm;
   const dropPreview = () => { preview?.remove(); preview = null;
@@ -11752,7 +11788,9 @@ function showNewsStateNotice() {
   newsNoticeExplicit = false;
   if (channel !== "news") return;
   const { kind, at } = newsState;
-  if (kind !== "partial" && kind !== "stale") return;
+  /* v434 stale = refresh failed: the PTR/retap failure receipt
+     already says it once; only partial adds information here. */
+  if (kind !== "partial") return;
   const key = `${kind}:${at}`;
   if (key === newsNoticeKey) return;
   newsNoticeKey = key;

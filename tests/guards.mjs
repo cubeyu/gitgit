@@ -162,7 +162,7 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
     && pager.includes("applyDrag(e.clientX)")
     && pager.includes("buildPreview(next, false)"));
   check("pager neighbours prebuilt", pager.includes("previewCache")
-    && pager.includes("requestAnimationFrame(() => prewarm())"));
+    && pager.includes("prewarmDirs([-1, 1])"));
   check("pager velocity inherited", pager.includes("velocityX(samples)")
     && pager.includes('springStepper("snappy", offset, target'));
   check("carousel pointer + spring", app.includes('track.addEventListener("pointermove"')
@@ -594,7 +594,7 @@ check("media anti-flash preload and fade (#124)",
   check("click switch reuses pager transition over cached page",
     app.includes("window.__selectChannelAnimated = selectAnimated") &&
     app.includes("channelQueues.peek(next)") &&
-    app.includes("st?.anchor && st.cursor > 0"));
+    app.includes("st?.cursor > 0"));
 }
 
 // v434 preload actually reaches the swipe: preview reads the
@@ -608,7 +608,9 @@ check("media anti-flash preload and fade (#124)",
     app.indexOf("const cacheGeo"));
   check("preview head from channel cache, all channels",
     headSeg.includes("st?.cursor > 0") &&
-    headSeg.includes("handed[Math.max(0,"));
+    headSeg.includes("handed[Math.max(0,") &&
+    headSeg.includes("!feedExcluded(it)") &&
+    headSeg.includes("it.category === newsCatFilter"));
   check("swipe preview miss builds real page, not shell",
     ensureSeg.includes("hit = buildPreview(next, false);") &&
     !ensureSeg.includes("buildPreview(next, !explicit)"));
@@ -621,7 +623,23 @@ check("media anti-flash preload and fade (#124)",
     app.includes("if (!newsNoticeExplicit) return;") &&
     app.includes('if (opts.refreshReceipt === "always") newsNoticeExplicit = true;'));
   check("news refresh empty keeps readable cards",
-    app.includes("v434 refresh came back empty/failed: readable cards stay"));
+    app.includes("RC.restoreSnapshot(st, st.previous); st.previous = null;") &&
+    app.includes("page = st.page || 1; hasMore = st.hasMore;") &&
+    app.includes("newsState.kind !== \"stale\"") &&
+    app.includes("if (!keepCards) feedEl.scrollTop = 0;"));
+  check("preview key covers category/auth/exclusions/head",
+    app.includes("next === \"news\" ? newsCatFilter : \"\"") &&
+    app.includes("auth.user?.login") &&
+    app.includes("notInterested.size, blockedAuthors.size"));
+  check("pager head never resurrects excluded card",
+    app.includes("!feedExcluded(pagerHead) &&") &&
+    app.includes('pagerHead.kind !== "news" && !feedExcluded(pagerHead)'));
+  check("following signed-out previews login state, not skeleton",
+    app.includes("emptyState(ICONS.people, T.followingLogin)"));
+  check("preview prewarm split frames, data-ready before clear",
+    app.includes("prewarmDirs([-1, 1])") &&
+    app.includes("prewarmDirs([-2, 2])") &&
+    app.index("const dataReady") < app.index("st.items = []; st.cursor = 0"));
 }
 
 console.log(`guards: ${total - fails}/${total} PASS`);
