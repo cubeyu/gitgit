@@ -251,15 +251,12 @@ gitgit 的设计体系、设计风格以 **gitgit 品牌官网正式域名 https
   ?repo= 直达；海报先预览（OG+钩子+二维码+字标）再分享/
   保存/复制链接；PWA manifest/图标/SW 离线兜底，API 不缓存。
 
-### 安装与 APK
+### 安装与客户端
 - 安装入口常驻信息层+设置，绝不自动弹（beforeinstallprompt
   捕获抑制）；网页加主屏幕优先，iOS/Android/微信内步骤图示。
-- gitgit 官方 APK win.songsong.gitgit：全屏壳+深链+启动屏，
-  android/ 源码入仓、keystore 不入仓，站内 /download/ 直链+
-  GitHub Release 说明，版本更新同步入口链接。
-- GitHub 官方 App 入口：多镜像（Uptodown/APKMirror/APKPure/
-  AndroidPot）防挂+XAPK 教程+包名 com.github.android 核验+
-  第三方非官方托管声明；不重签不合并官方包。
+- 原安卓套壳版已停止开发与分发（v444），下载页不再提供安装包；
+  Android/iOS/macOS/Windows/HarmonyOS 原生客户端筹备中，
+  上架前统一口径「筹备中，先用网页版」。
 
 ### 运营维护节奏
 - 每次更新部署同批推送 GitHub 备份，失败明说；部署 cd site

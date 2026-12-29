@@ -4,11 +4,10 @@
 /* v163 identity-by-uid: logins are renameable/re-registerable, so owner
    and "my comment" checks compare the immutable numeric GitHub id. */
 const OWNER_UID = 269614376; /* songoao25 */
-/* v268 android version single source (维护者真机: 安装页还写 1.0.0):
-   install copy, button and download href all derive from this one
-   constant; guards lock it to AndroidManifest + app-version.json +
-   push FILES + the built APK, so a stale version cannot ship. */
-const APK_VERSION = "1.0.66"; /* v293 v292 review blockers: rail clip/height + settings transform + dots opacity + span font-size cascade; CN routes + clearance sync */
+/* v444: Android shell app retired and no longer distributed;
+   native clients are in the works, web is the current edition.
+   The GitgitAndroid bridge below stays so already-installed
+   shells keep working. */
 /* v394 refresh architecture core (refresh-core.js, loaded before
    app.js): per-channel queues, dedupe/insertion rules, prefetch
    watermark and the single serial GitHub gate live there so the
@@ -83,20 +82,13 @@ const STR = {
     translate: "译", translating: "翻译中…", showOriginal: "原文", showTranslation: "译文",
     translateFail: "没译出来，网络或翻译服务忙，再点一次试试", translateAuto: "已记住，以后自动翻译简介", trSettings: "自动翻译", trTarget: "目标语言", trZh: "中文", trEn: "English", trSystem: "跟随系统", trFollowUi: "跟随界面", trMark: "译文", recTitle: "推荐偏好", topChannels: "顶栏分区", topChannelsNote: "热门、资讯固定显示，其余分区自由开关；手机顶栏横滑、桌面左侧栏同步", recExplore: "探索新领域", recFresh: "新鲜度", recPersonal: "按我的口味", recLow: "少", recStd: "标准", recHigh: "多", recReset: "重置口味记录", recNote: "口味只记在这台设备上，不上传。算法全开源，见仓库 ALGORITHM.md。", comments: "评论", commentPlaceholder: "说点什么…", commentSend: "发送", commentReply: "回复", commentEmpty: "还没有评论，来抢沙发", commentHeld: "已提交审核，通过后显示", commentRate: "发太快了，稍等一下", commentReport: "举报", commentReported: "已举报，谢谢", commentDelete: "删除", commentLogin: "登录后评论", commentDraftHint: "先写下来，登录后发送", commentFail: "没发出去，再试一次", replyTo: (u) => `回复 @${u}`, reviewTitle: "待审核评论", reviewLoad: "加载待审核", reviewEmpty: "没有待审核评论", newsTag: "资讯", newsImage: "资讯配图", newsBody: "正文", newsLoading: "正在加载全文…", readOriginal: "阅读原文", newsEmpty: "资讯暂时没刷出来，稍后再试", newsPartial: (t) => `部分资讯源暂不可用${t ? ` · 上次完整更新 ${t}` : ""}`, newsStale: (t) => `资讯更新失败，先看${t ? ` ${t} 的内容` : "上次内容"}`, newsDone: "这一轮资讯看完了，稍后再来", newsAll: "全部", newsCatEmpty: "这个分类暂时没有资讯，换个分类看看", reviewApprove: "通过", reviewReject: "拒绝", heldMine: "审核中，通过后公开显示", newsNoArticle: "全文未抓到，以下为摘要；完整内容见阅读原文", commentsTruncated: () => "更早的评论还没显示", followingPartial: "部分关注作者没刷出来，先看这些", followingNoWorks: "你关注的作者暂时没有可显示的新作，稍后再刷", followingPartialEmpty: "部分关注作者没刷出来，暂时没有可显示的新作", followingForbidden: "GitHub 没允许读取关注列表，重新登录授权后再试", followingUpstream: "关注列表没刷出来，GitHub 那边出了问题，稍后再试", followingBadData: "关注列表返回的数据不对，稍后再试", followingRate: (s) => s > 0 ? `GitHub 限流了，约 ${s} 秒后再试` : "GitHub 限流了，过一会儿再试", revokeFailed: "已退出本站，但 GitHub 授权没撤掉，去 GitHub 设置里手动撤销",
     addHome: "添加到主屏幕", addHomeShort: "装到桌面",
-    addHomeBody: "gitgit 是网页版，把它添加到手机主屏幕，图标和打开方式就和 App 一样，还不占存储。安卓也可以直接装下面的官方 APK。",
-    apkTitle: "gitgit 安卓 APK（官方）",
-    apkBody: (v) => `安卓专属安装包，包名 win.songsong.gitgit，全屏打开、深链直达作者主页。下载后点开安装，系统若拦「未知来源」，允许浏览器安装即可。当前版本 ${v}，装好后有新版会在 App 里自动提示更新。`,
-    apkBtn: (v) => `下载 gitgit APK · v${v}`,
+    addHomeBody: "gitgit 是网页版，把它添加到手机主屏幕，图标和打开方式就和 App 一样，还不占存储。原生客户端筹备中。",
     apkShort: "下载", apkEntry: "下载 gitgit",
-    apkEntryNote: (v) => `安卓版 v${v} · 网页版打开即用 · 进下载页选平台`,
-    xapkSteps: "XAPK 安装教程：先装一个 XAPK 安装器（如 APKPure 客户端或 SAI），用它打开下载的 .xapk 文件，按提示完成；普通 .apk 直接点开装。装完核对包名 com.github.android 再登录。",
+    apkEntryNote: () => "网页版打开即用 · 原生客户端筹备中",
     addHomeNow: "现在添加到主屏幕", addHomeDone: "已经在主屏幕上了",
     addHomeIos: "iPhone（Safari）：点底部「分享」按钮 → 向下找到「添加到主屏幕」→ 点「添加」。",
     addHomeAndroid: "安卓（Chrome）：点右上角「⋮」菜单 → 点「安装应用」或「添加到主屏幕」。",
     addHomeWechat: "在微信/抖音里打开的：先点右上角「…」选「在浏览器打开」，再按上面步骤添加。",
-    ghAppTitle: "想要 GitHub 官方 App？",
-    ghAppBody: "上面是 gitgit 本身（网页加主屏幕或官方 APK，优先推荐）。如果你还想装 GitHub 官方安卓 App，它的包名是 com.github.android。Google Play 打不开时可以用下面镜像站下载，多个链接防挂，点开跳转镜像站：",
-    ghAppWarn: "镜像站是第三方网站，不是 GitHub 官方托管；XAPK 格式需要安装器才能装。下载后请核对包名 com.github.android，签名与来源风险自担。",
     guide: "新手引导", guideTitle: "30 秒看懂 gitgit",
     guideWhat: "这里刷的是 GitHub 上的开源项目：一屏一个，图和一句话先告诉你它能干啥。",
     guideDirect: "不用登录也能刷。国内直连打不开本站时换备用入口 gitgit.pages.dev；打不开 GitHub 时登录选「用验证码登录」，在任意能打开 GitHub 的浏览器输码。微信/抖音里打开的，先用系统浏览器打开再登录。",
@@ -168,20 +160,13 @@ const STR = {
     translate: "Translate", translating: "Translating…", showOriginal: "Original", showTranslation: "Translation",
     translateFail: "Translation failed — check your connection and tap again", translateAuto: "Saved — hooks will auto-translate", trSettings: "Auto-translate", trTarget: "Target language", trZh: "中文", trEn: "English", trSystem: "System", trFollowUi: "Match UI", trMark: "Translated", recTitle: "Recommendation", topChannels: "Top partitions", topChannelsNote: "Hot and News always show; toggle the rest. Phone strip and desktop sidebar stay in sync", recExplore: "Explore new areas", recFresh: "Freshness", recPersonal: "Match my taste", recLow: "Less", recStd: "Standard", recHigh: "More", recReset: "Reset taste profile", recNote: "Taste is stored only on this device, never uploaded. The algorithm is fully open source — see ALGORITHM.md in the repo.", comments: "Comments", commentPlaceholder: "Say something…", commentSend: "Post", commentReply: "Reply", commentEmpty: "No comments yet — be the first", commentHeld: "Submitted for review", commentRate: "Too fast — wait a moment", commentReport: "Report", commentReported: "Reported, thanks", commentDelete: "Delete", commentLogin: "Sign in to comment", commentDraftHint: "Write now, sign in to post", commentFail: "Could not post, try again", replyTo: (u) => `Reply to @${u}`, reviewTitle: "Comments awaiting review", reviewLoad: "Load queue", reviewEmpty: "No comments awaiting review", newsTag: "News", newsImage: "News image", newsBody: "Article", newsLoading: "Loading full text…", readOriginal: "Read original", newsEmpty: "News unavailable right now", newsPartial: (t) => `Some news sources are unavailable${t ? ` · last full update ${t}` : ""}`, newsStale: (t) => `News update failed — showing${t ? ` the ${t} list` : " the last list"}`, newsDone: "You are caught up on news for now", newsAll: "All", newsCatEmpty: "Nothing in this category right now — try another", reviewApprove: "Approve", reviewReject: "Reject", heldMine: "In review — public after approval", newsNoArticle: "Full text unavailable — summary below; see the original for the full article", commentsTruncated: () => "Earlier comments aren't shown yet", followingPartial: "Some followed authors failed to load", followingNoWorks: "Authors you follow have nothing new to show right now", followingPartialEmpty: "Some followed authors failed to load and nothing is available to show", followingForbidden: "GitHub did not allow reading your following list — sign in again to re-authorize", followingUpstream: "Could not load your following feed — GitHub had a problem, try again later", followingBadData: "Your following feed returned unexpected data — try again later", followingRate: (s) => s > 0 ? `GitHub rate limit hit — try again in about ${s}s` : "GitHub rate limit hit — try again in a bit", revokeFailed: "Signed out here, but GitHub authorization was not revoked — revoke it in GitHub settings",
     addHome: "Add to Home Screen", addHomeShort: "Install",
-    addHomeBody: "gitgit is a web app: add it to your home screen and it opens like an app, without taking storage. On Android you can also install the official APK below.",
-    apkTitle: "gitgit Android APK (official)",
-    apkBody: (v) => `Android package win.songsong.gitgit, fullscreen with deep links to author pages. If Android blocks unknown sources, allow your browser to install. Current version ${v}; once installed, the app prompts you when a new version ships.`,
-    apkBtn: (v) => `Download gitgit APK · v${v}`,
+    addHomeBody: "gitgit is a web app: add it to your home screen and it opens like an app, without taking storage. Native clients are in the works.",
     apkShort: "Download", apkEntry: "Download gitgit",
-    apkEntryNote: (v) => `Android v${v} · web version included · pick your platform`,
-    xapkSteps: "XAPK guide: install an XAPK installer first (e.g. the APKPure app or SAI), open the downloaded .xapk with it and follow the prompts; plain .apk files install directly. Verify package com.github.android before signing in.",
+    apkEntryNote: () => "Web version ready now · native clients in the works",
     addHomeNow: "Add to Home Screen now", addHomeDone: "Already on your home screen",
     addHomeIos: "iPhone (Safari): tap Share → scroll to “Add to Home Screen” → Add.",
     addHomeAndroid: "Android (Chrome): tap the ⋮ menu → “Install app” or “Add to Home screen”.",
     addHomeWechat: "Opened inside WeChat/Douyin: use “…” → “Open in browser” first, then follow the steps above.",
-    ghAppTitle: "Want the official GitHub app?",
-    ghAppBody: "Above is gitgit itself (home-screen web app or official APK, recommended). For GitHub's official Android app (package com.github.android), if Google Play is unreachable these mirror sites host it — several links in case one is down:",
-    ghAppWarn: "Mirrors are third-party sites, not official GitHub hosting; XAPK files need an installer. Verify the package name com.github.android after downloading; signature and source are at your own risk.",
     guide: "Getting started", guideTitle: "gitgit in 30 seconds",
     guideWhat: "You are swiping open-source projects from GitHub: one per screen, picture and one line first.",
     guideDirect: "No sign-in needed to browse. If this site won't open on your network, use the mirror gitgit.pages.dev; if GitHub won't open, sign in with a code in any browser that can reach GitHub. Inside WeChat/Douyin, open in your system browser first.",
@@ -2757,75 +2742,17 @@ addEventListener("appinstalled", () => {
 });
 const isStandaloneApp = () =>
   matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-/* v351 download page direct: every download entry in the app
-   goes to the /download page first, on every platform. Nothing
-   auto-downloads an APK; the file only downloads when the user
-   taps the Android button on that page. /android and /app also
-   land on the page; /download/gitgit.apk stays the stable file
-   alias for the page's fallback href. */
-const apkHref = () => "/download";
+/* v444: every download entry goes to /download first; the
+   Android shell package is retired, /android and /app land on
+   the same page showing native-client status. */
 function apkDownloadHTML(cls = "") {
   if (window.GitgitAndroid) return "";
-  return `<a class="apk-download ${cls}" href="/download" aria-label="${esc(T.apkEntry)}">${ICONS.download}<span class="apk-download-text"><strong>${esc(T.apkEntry)}</strong><small>${esc(T.apkEntryNote(APK_VERSION))}</small></span><span class="apk-download-arrow" aria-hidden="true">›</span></a>`;
+  return `<a class="apk-download ${cls}" href="/download" aria-label="${esc(T.apkEntry)}">${ICONS.download}<span class="apk-download-text"><strong>${esc(T.apkEntry)}</strong><small>${esc(T.apkEntryNote())}</small></span><span class="apk-download-arrow" aria-hidden="true">›</span></a>`;
 }
 function openInstallSheet() {
+  /* v444: download entries land on /download, which lists the
+     web edition and native-client status per platform. */
   location.href = "/download";
-  return;
-  /* legacy sheet below is unreachable since v351; kept one
-     release for rollback, delete next batch. */
-  const ua = navigator.userAgent || "";
-  const ios = /iphone|ipad|ipod/i.test(ua);
-  const inApp = /micromessenger|aweme|douyin|toutiao/i.test(ua);
-  const steps = ios
-    ? [T.addHomeIos, T.addHomeAndroid]
-    : [T.addHomeAndroid, T.addHomeIos];
-  openSheet(`
-    <h2>${ICONS.download}${document.documentElement.lang.startsWith("zh") ? "下载 gitgit" : "Download gitgit"}</h2>
-    <div class="platform-grid">
-      ${[["Android", apkHref(), `v${APK_VERSION}`],
-         ["macOS", "", ""], ["Windows", "", ""],
-         ["iOS", "", ""], ["HarmonyOS", "", ""],
-         ["Web", "/", ""]]
-        .map(([name, href, ver]) => href
-          ? `<a class="platform-card" href="${href}" ${name === "Android" ? "download" : ""}><strong>${name}</strong><small>${ver || (document.documentElement.lang.startsWith("zh") ? "打开即用" : "Open in browser")}</small></a>`
-          : `<div class="platform-card soon"><strong>${name}</strong><small>${document.documentElement.lang.startsWith("zh") ? "即将推出" : "Coming soon"}</small></div>`)
-        .join("")}
-    </div>
-    <div class="donate-box"><h3>创始众筹</h3><p>创始众筹与软件购买只走下载页的微信经营扫码收款，付款时留下后续认领邮箱，核实到账后发送收款确认函。支付宝口令仅为自愿支持作者，不是购买或众筹入口，不兑换会员或软件权益。网页永远免费。</p></div>
-    ${apkDownloadHTML("apk-download-hero")}
-    <p>${esc(T.apkBody(APK_VERSION))}</p>
-    <h3 class="install-sub">${esc(T.addHome)}</h3>
-    <p>${T.addHomeBody}</p>
-    ${isStandaloneApp()
-      ? `<p class="sheet-strong">${T.addHomeDone}</p>`
-      : `<ol class="install-steps">${steps.map((s) => `<li>${esc(s)}</li>`).join("")}
-         ${inApp ? `<li>${esc(T.addHomeWechat)}</li>` : ""}</ol>`}
-    <h3 class="install-sub">${esc(T.ghAppTitle)}</h3>
-    <p>${esc(T.ghAppBody)}</p>
-    <div class="mirror-list">
-      ${[
-        ["Uptodown · 1.289.1 XAPK", "https://github-android.en.uptodown.com/android/download"],
-        ["APKMirror · 1.287.0 APK", "https://www.apkmirror.com/apk/github/github-2/github-1-287-0-release/github-1-287-0-4-android-apk-download/"],
-        ["APKPure", "https://apkpure.net/github/com.github.android/download"],
-        ["AndroidPot", "https://androidpot.net/apps/github-apk"],
-      ].map(([label, url]) =>
-        `<a class="mirror-link" href="${url}" target="_blank" rel="noopener noreferrer">${esc(label)}<span aria-hidden="true">↗</span></a>`).join("")}
-    </div>
-    <p>${esc(T.xapkSteps)}</p>
-    <p class="install-warn">${esc(T.ghAppWarn)}</p>
-    <div class="sheet-actions">
-      ${deferredInstall && !isStandaloneApp()
-        ? `<button class="btn primary" id="installNow">${ICONS.homePlus}${T.addHomeNow}</button>` : ""}
-    </div>`);
-  $("#sheetLater")?.addEventListener("click", closeSheet);
-  $("#installNow")?.addEventListener("click", async () => {
-    const ev = deferredInstall;
-    deferredInstall = null;
-    if (!ev) return;
-    ev.prompt();
-    const choice = await ev.userChoice.catch(() => null);
-    if (choice?.outcome === "accepted") closeSheet();
-  });
 }
 
 /* first-visit guide (one screen, skippable) ---------- */
