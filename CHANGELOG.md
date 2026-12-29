@@ -4,6 +4,11 @@
 
 ## 网页版 / Web
 
+### v442 · 2026-12-29
+
+一、图标统一黑底白 git，旧蓝紫图标删除；白底黑字只用于深色背景。
+二、Icon unified as white git on black; old blue-purple removed, white tile only for dark backgrounds.
+
 ### v439 · 2026-12-29
 
 一、全站头像统一：没有头像时只显示一个首字母，占满圆圈正中；个人主页与通知页头像对齐。

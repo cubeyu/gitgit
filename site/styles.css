@@ -1,4 +1,4 @@
-/* v441 download pricing wording: 30-day pass, stackable to 720 days, no auto-renewal (#145); v439 unified Avatar: one initial fills its circle (56cqw), image 100% — profile/notifications aligned; v438 neutral black/white ground, skeleton crossfade, news smart media carousel (#120/#138); v437 feed continuation + concentric radii; v436 following partition hidden, code retained; v435 news single-title text card (#138); v434 swipe preview from channel cache, no skeleton; v433 channel preload keep-alive cache + idle prewarm; v432 media anti-flash preload and fade (#124); v431 neutral media stage + single repository link underline (#124); v430 channel strip never hides clipped chips (#94); v429 device-code button state (#121); v428 web analytics disclosure (#117); v427 news category filter + 36kr fallback (#97); v426 comment report/delete/review refresh-race retry (#121); v424 chip tap pager transition (#94); v423 pure black ground (#120); v422 cancel ambient colour, flat black/white theme (#120); v421 news publisher cap fix (#97) */
+/* v442 icon: black tile white git default, white tile only on dark ground, blue-purple removed; v441 download pricing wording: 30-day pass, stackable to 720 days, no auto-renewal (#145); v439 unified Avatar: one initial fills its circle (56cqw), image 100% — profile/notifications aligned; v438 neutral black/white ground, skeleton crossfade, news smart media carousel (#120/#138); v437 feed continuation + concentric radii; v436 following partition hidden, code retained; v435 news single-title text card (#138); v434 swipe preview from channel cache, no skeleton; v433 channel preload keep-alive cache + idle prewarm; v432 media anti-flash preload and fade (#124); v431 neutral media stage + single repository link underline (#124); v430 channel strip never hides clipped chips (#94); v429 device-code button state (#121); v428 web analytics disclosure (#117); v427 news category filter + 36kr fallback (#97); v426 comment report/delete/review refresh-race retry (#121); v424 chip tap pager transition (#94); v423 pure black ground (#120); v422 cancel ambient colour, flat black/white theme (#120); v421 news publisher cap fix (#97) */
 /* v415 fast-swipe commit boundary (#94) */
 /* v414 privacy gate length-key fix (#30); v413 mirror reads the live main-domain pool (#55); v412 iOS system appearance follow (#107); v411 news last-known-good; v410 notice compact card (#101); v409 media fallback whole-line budget; v408 project navigation and detail layout; v407 permanent group codes (QQ + Douyin, no expiry); v399 Android 1.0.66 release; v397 canonical git icon; v396 interaction and notices; v394 refresh architecture; v393 type system tokens (web + download + Android ladder) */
 /* gitgit v6 — back to the clean v1 skeleton (centered 2:1 card, info below, */
@@ -5501,20 +5501,11 @@ html[lang^="en"] .news-actions { grid-template-columns: 1.25fr 1fr 1.25fr; }
 #sheetBody:has(> .sheet-actions) { padding-bottom: 0; }
 .sheet-actions { margin-bottom: 0; }
 .news-actions .btn { flex-wrap: nowrap; }
-/* v224 finalised logo: blue-purple gradient, white serif gitgit.
-   Brand everywhere = gradient pill + white serif wordmark. */
-:root { --logo-a: #0265ff; --logo-b: #2b1ed7; --logo-c: #9144ce; }
-.brand {
-  background: linear-gradient(120deg, var(--logo-a), var(--logo-b) 55%, var(--logo-c));
-  color: var(--c-54922f2e); border-radius: var(--r-pill);
-  padding: var(--sp-2) var(--sp-12) var(--sp-4);
-  line-height: var(--lh-1-15); text-shadow: none;
-}
+/* logo: icon = black tile, white serif git (white tile only on
+   dark ground); brand text = serif gitgit only, no tile. */
 .brand-lg { display: inline-block; }
 .guide-brand { display: inline-block; }
-/* v225 logo clarification (维护者): ICON = blue-purple gradient
-   gitgit; everywhere else brand is serif gitgit text ONLY,
-   no blue background. Overview fixes: tablet-portrait group
+/* Overview fixes: tablet-portrait group
    centred as one rhythm (info/action no longer split by a
    flex-grown inner), 1920 centre column larger stage so
    gravity sits mid-screen. */
