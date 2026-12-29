@@ -9235,7 +9235,6 @@ function selectFeedChannel(nav, chip, fromSwipe) {
   hideRefreshNotice();
   if (feedMode === "home") snapshotChannel(channel);
   channel = chip.dataset.channel;
-  touchChannelCache(channel, true); /* v433 visit history */
   channelQueues.switchTo(channel);
   feedMode = "home";
   renderNewsCats(); /* v427 #97 */
