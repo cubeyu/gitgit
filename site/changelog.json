@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-29",
+          "version": "v428",
+          "items": {
+            "zh": [
+              "隐私说明写清：保留 Cloudflare Web Analytics，关于与设置页披露其记录的聚合页面浏览、来源、国家/地区与性能数据，不用 Cookie 识别个人，不记录看过或星标的项目。"
+            ],
+            "en": [
+              "Privacy note completed: Cloudflare Web Analytics stays enabled and is now disclosed in About and Settings — aggregate page views, referrers, country/region and performance, no cookies to identify individuals, and no record of repos viewed or starred."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-29",
           "version": "v427",
           "items": {
             "zh": [

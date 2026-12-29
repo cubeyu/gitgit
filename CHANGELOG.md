@@ -4,6 +4,11 @@
 
 ## 网页版 / Web
 
+### v428 · 2026-12-29
+
+一、隐私说明写清：保留 Cloudflare Web Analytics，关于与设置页披露其记录的聚合页面浏览、来源、国家/地区与性能数据，不用 Cookie 识别个人，不记录看过或星标的项目。
+二、Privacy note completed: Cloudflare Web Analytics stays enabled and is disclosed in About and Settings — aggregate page views, referrers, country/region and performance, no cookies to identify individuals, no record of repos viewed or starred.
+
 ### v421 · 2026-12-29
 
 一、资讯中文占比修复：出版方上限只约束同出版方双源，中文源不再被误限四条；中文慢源独立超时。
