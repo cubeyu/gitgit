@@ -46,6 +46,43 @@ textFiles.push("ICON.md", "README.md", "README.zh-CN.md", "CHANGELOG.md");
 const blueHits = textFiles.filter((p) => /0265ff|2b1ed7|9144ce/i.test(read(p).toString()));
 check("no old blue-purple anywhere (" + textFiles.length + " text files)" + (blueHits.length ? ": " + blueHits.join(",") : ""), blueHits.length === 0);
 check("download icon same version key", read("site/download.html").toString().includes("/icon-512.png?v=" + ver));
+// v443 icon finish: every brand surface neutral black/white, every
+// icon version key locked to the site version. Scoped to brand
+// surfaces only: GitHub language colours (LANG_COLORS dots), the
+// star gold and third-party platform marks are semantic, not brand,
+// and stay. app.js/styles.css are therefore not blanket-scanned;
+// the share-QR stroke is asserted directly instead.
+const brandSurfaces = ["site/index.html", "site/download.html", "site/404.html",
+  "site/widget.html", "site/sw.js", "site/manifest.webmanifest",
+  "site/favicon.svg", "site/selftrack.js"];
+const blueGrey = /7aa2ff|8b949e|010409|0d1117|1b2a4a|2f81f7|58a6ff|0969da|1f6feb|e6edf3|c9d1d9|f0f6fc|7d8590|59636e|1f2328|rgba\(13, ?17, ?23/i;
+const greyHits = brandSurfaces.filter((f) => blueGrey.test(read(f).toString()));
+check("no old blue-grey on brand surfaces" + (greyHits.length ? ": " + greyHits.join(",") : ""), greyHits.length === 0);
+check("manifest theme/background black", manifest.theme_color === "#000000" && manifest.background_color === "#000000");
+check("index theme-color dark black light white + og",
+  index.includes('<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">') &&
+  index.includes('<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">') &&
+  index.includes('<meta property="og:image" content="https://gitgit.songsong.win/og.png">') &&
+  index.includes("/favicon.svg?v=" + ver) && index.includes("/favicon.ico?v=" + ver) &&
+  index.includes('href="/apple-touch-icon.png"'));
+const dl = read("site/download.html").toString();
+check("download favicon same version key + og + apple-touch default",
+  dl.includes("/favicon.svg?v=" + ver) &&
+  dl.includes('<meta property="og:image" content="https://gitgit.songsong.win/og.png">') &&
+  dl.includes('href="/apple-touch-icon.png"'));
+const nf = read("site/404.html").toString();
+check("404 icon version key = site v, apple-touch default path",
+  nf.includes("/favicon.svg?v=" + ver) && nf.includes('href="/apple-touch-icon.png"') &&
+  [...nf.matchAll(/\?v=(\d+)/g)].every((m) => m[1] === ver));
+const sw = read("site/sw.js").toString();
+check("sw shell icon keys = site v, offline link white on black",
+  sw.includes("/manifest.webmanifest?v=" + ver) && sw.includes("/favicon.svg?v=" + ver) &&
+  sw.includes("/icon-180.png?v=" + ver) && sw.includes("background:#000000") &&
+  sw.includes("color:#ffffff;text-decoration:underline"));
+const app = read("site/app.js").toString();
+check("share QR stroke neutral, language colours retained",
+  app.includes('ctx.strokeStyle = "rgba(0,0,0,0.12)"') && !/rgba\(13, ?17, ?23/.test(app) &&
+  app.includes("LANG_COLORS"));
 check("favicon svg rounded transparent corners", /<rect class="background"[^>]*rx="229"/.test(read("site/favicon.svg").toString()));
 // First-scanline alpha of an 8-bit RGBA PNG (prev row is zero, so every
 // filter type is computable for row 0).
