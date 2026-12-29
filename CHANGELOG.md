@@ -4,6 +4,11 @@
 
 ## 网页版 / Web
 
+### v446 · 2026-12-29
+
+一、创始档购买说明精简：支付宝/微信双通道写清，已微信付过的不重复购买；登录后自动回下载页，权益绑 GitHub 账号并落账防重复，限量 200 份售完自动停售。
+二、Founder purchase copy shortened with Alipay and WeChat channels stated; sign-in returns to the download page, entitlement binds to the GitHub account with a ledger against double sales, and sales stop automatically at the 200-seat limit.
+
 ### v444 · 2026-12-29
 
 一、安卓套壳版停止开发与分发：下载页撤下安装包，Android 改为原生版筹备中，先用网页版；旧 /android 链接仍落下载页。

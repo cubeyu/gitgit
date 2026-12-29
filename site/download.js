@@ -63,20 +63,26 @@ addEventListener("storage",function(e){if(e.key==="gitgit:theme")apply();});})()
       "Founder lifetime access is active on this GitHub account and activates at launch under the same account. No second payment needed."],
     login: ["购买前先登录 GitHub，权益绑你的账号。", "Sign in with GitHub first — the entitlement binds to your account."],
     loginLink: ["去登录 GitHub", "Sign in with GitHub"],
-    fallback: ["支付宝购买暂时不可用，可以先走下方微信经营扫码收款人工通道，付款时留下认领邮箱。已通过微信付过的 19 席不要重复购买。",
-      "Alipay purchase is temporarily unavailable. Use the manual WeChat merchant QR below and leave your claim email when paying. The 19 seats already paid via WeChat must not buy again."],
+    fallback: ["支付宝购买暂时不可用，可以先走下方微信经营扫码收款人工通道，付款时留下认领邮箱。已微信付过的不要重复购买。",
+      "Alipay purchase is temporarily unavailable. Use the manual WeChat merchant QR below and leave your claim email when paying. Already paid via WeChat? Do not buy again."],
+    already: ["这个 GitHub 账号已有创始档权益，不用再付第二次。",
+      "This GitHub account already has founder access. No second payment needed."],
+    soldOut: ["创始档限量已售完。网页版永远免费，早鸟档上架后再开。",
+      "The founder tier is sold out. The web version stays free; early bird opens after launch."],
     error: ["确认失败，请稍后再试；也可以走下方微信人工通道。", "The check failed. Try again later, or use the manual WeChat channel below."],
     rate: ["点得太快了，等一会儿再检查。", "Too many checks — wait a moment and try again."]
   };
   function render() {
     var i = lang() === "en" ? 1 : 0;
-    buyBtn.disabled = state === "busy" || state === "granted";
+    buyBtn.disabled = state === "busy" || state === "granted" ||
+      state === "already" || state === "soldOut";
     payBox.classList.toggle("open", state === "pay");
     if (state === "idle") { statusEl.textContent = ""; return; }
     if (state === "login") {
       statusEl.textContent = TEXT.login[i] + " ";
       var a = document.createElement("a");
-      a.href = "/api/auth/login"; a.textContent = TEXT.loginLink[i];
+      a.href = "/api/auth/login?return=%2Fdownload";
+      a.textContent = TEXT.loginLink[i];
       statusEl.appendChild(a);
       return;
     }
@@ -118,6 +124,12 @@ addEventListener("storage",function(e){if(e.key==="gitgit:theme")apply();});})()
     if (res.status === 429) { state = "rate"; render(); return; }
     if (j.access === "granted") {
       state = "granted"; stopPoll(); render(); return;
+    }
+    if (j.access === "already_granted") {
+      state = "already"; stopPoll(); render(); return;
+    }
+    if (j.access === "sold_out") {
+      state = "soldOut"; stopPoll(); render(); return;
     }
     if (j.access === "purchase_required") {
       if (intent === "check") {

@@ -4,9 +4,15 @@
    page. Imports the real handler with a stubbed upstream fetch;
    never calls the real payment platform, never pays. */
 import { readFileSync } from "node:fs";
-import { makeSessionCookie } from "../site/functions/_lib/session.js";
-import { WATCHA_TIERS, watchaCheckFounder, watchaFounderConfig }
-  from "../site/functions/_lib/watcha.js";
+import {
+  makeSessionCookie, safeReturnPath, readOauthSlots, sealOauthSlots,
+} from "../site/functions/_lib/session.js";
+import {
+  WATCHA_TIERS, watchaCheckFounder, watchaFounderConfig,
+  FOUNDER_SEAT_LIMIT, FOUNDER_MANUAL_SEATS, FOUNDER_SEAT_WARN_AT,
+} from "../site/functions/_lib/watcha.js";
+import { onRequestGet as loginGet }
+  from "../site/functions/api/auth/login.js";
 import { onRequestPost as founderPost }
   from "../site/functions/api/watcha/founder.js";
 
@@ -40,12 +46,34 @@ check("entitlement id stays server-side, never on the page",
   !dlJs.includes(WATCHA_TIERS.founder.entitlementId));
 check("no key material in page, client script or server code",
   !/wpay_|WATCHA_API_KEY\s*=\s*["']/.test(dl + dlJs + lib + handler));
-check("19 WeChat seats told not to buy again, no double charge",
-  dl.includes("19 席不要重复购买") && dl.includes("不重复收费"));
+check("WeChat-paid told not to buy again, no seat count that goes stale",
+  dl.includes("已微信付过的不要重复购买") &&
+  dl.includes("Already paid via WeChat? Do not buy again.") &&
+  !/19 席|19 seats|19 founder/.test(dl + dlJs));
+const noteZh = [...dl.matchAll(/<p class="note" data-zh="([^"]*)"/g)]
+  .map((m) => m[1]);
+check("download notes stay short (zh <= 110 chars each)",
+  noteZh.length >= 2 && noteZh.every((t) => t.length <= 110));
+check("short founder copy, zh+en, passphrase demoted",
+  dl.includes("网页版免费。创始档 ¥29 终身：先登录 GitHub") &&
+  dl.includes("Web is free. Founder ¥29 lifetime") &&
+  dl.includes("支付宝口令仅自愿支持，不是购买入口。网页永远免费。"));
+const appJs = read("site/app.js");
+check("app.js download entry states Alipay+WeChat dual channel",
+  appJs.includes("创始档支付宝/微信双通道") &&
+  appJs.includes("founder tier via Alipay or WeChat"));
+check("ledger SQL: unique index + insert-or-ignore + manual bindings",
+  lib.includes("CREATE TABLE IF NOT EXISTS watcha_entitlements") &&
+  lib.includes("UNIQUE(github_uid, entitlement_id)") &&
+  lib.includes("INSERT OR IGNORE INTO watcha_entitlements") &&
+  lib.includes("CREATE TABLE IF NOT EXISTS founder_manual_bindings"));
+check("seat brake constants: 20 manual of 200, warn at 180",
+  FOUNDER_MANUAL_SEATS === 20 && FOUNDER_SEAT_LIMIT === 200 &&
+  FOUNDER_SEAT_WARN_AT === 180);
 check("WeChat manual fallback retained",
   dl.includes("qr-wechat-pay.jpg") && dl.includes("人工兜底"));
 check("other tiers stated not on sale yet",
-  dl.includes("暂未开售"));
+  dl.includes("上架后再开"));
 
 /* --- config fail-closed --- */
 check("missing key = not configured", watchaFounderConfig({}) === null);
@@ -86,7 +114,38 @@ check("missing WATCHA_API_KEY -> 503 wechat fallback, zero upstream",
   upstream.length === 0);
 
 /* anonymous with key configured: login first, zero upstream */
-const env = { ...baseEnv, WATCHA_API_KEY: "test-key-0123456789abcdef" };
+/* In-memory D1 stand-in honouring the ledger SQL shapes and the
+   UNIQUE(github_uid, entitlement_id) ignore-on-conflict rule. */
+function fakeDb(seedWatcha = 0, manualUids = []) {
+  const rows = new Map(); const manual = new Set(manualUids);
+  for (let i = 0; i < seedWatcha; i++)
+    rows.set((700000000 + i) + "|" + WATCHA_TIERS.founder.entitlementId, 1);
+  const db = {
+    rows, manual,
+    prepare(sql) {
+      return { bind(...args) { return {
+        async first() {
+          const [u, ent, u2, ent2] = args;
+          return {
+            watcha_mine: rows.has(u + "|" + ent) ? 1 : 0,
+            manual_mine: manual.has(u2) ? 1 : 0,
+            watcha_total: [...rows.keys()]
+              .filter((k) => k.endsWith("|" + ent2)).length,
+          };
+        },
+        async run() {
+          if (sql.includes("INSERT OR IGNORE INTO watcha_entitlements"))
+            rows.set(args[0] + "|" + args[1], args[2]);
+          return { success: true };
+        },
+      }; } };
+    },
+    async batch(stmts) { for (const s of stmts) await s.bind().run(); },
+  };
+  return db;
+}
+const env = { ...baseEnv, WATCHA_API_KEY: "test-key-0123456789abcdef",
+  DB: fakeDb() };
 upstream = [];
 const anon = await founderPost({ env, request: req({}, false) });
 check("anonymous -> 401 login_required, zero upstream",
@@ -125,23 +184,81 @@ const recheckBody = await recheck.json();
 check("check intent withholds purchase link",
   recheckBody.access === "purchase_required" && !recheckBody.purchase);
 
-/* granted after payment */
+/* granted after payment: lands in the ledger exactly once */
 globalThis.fetch = async () => Response.json({ access: "granted" });
 const granted = await founderPost({ env, request: req({ intent: "check" }) });
-check("granted passes through",
-  granted.status === 200 && (await granted.json()).access === "granted");
+check("granted passes through and records one ledger seat",
+  granted.status === 200 && (await granted.json()).access === "granted" &&
+  env.DB.rows.size === 1);
+let upstreamAfterGrant = 0;
+globalThis.fetch = async () => {
+  upstreamAfterGrant++; return Response.json({ access: "granted" });
+};
+const again = await founderPost({ env, request: req({ intent: "purchase" }) });
+check("repeat purchase -> already_granted, no upstream, still one seat",
+  (await again.json()).access === "already_granted" &&
+  upstreamAfterGrant === 0 && env.DB.rows.size === 1);
 
-/* hostile/garbled upstream fails closed to WeChat */
+/* manual WeChat seat bound to this uid: never sold a second seat */
+const manualEnv = { ...env, DB: fakeDb(0, [uid]) };
+upstreamAfterGrant = 0;
+const manualBuy = await founderPost(
+  { env: manualEnv, request: req({ intent: "purchase" }) });
+check("manual-bound account -> already_granted, zero upstream",
+  (await manualBuy.json()).access === "already_granted" &&
+  upstreamAfterGrant === 0);
+
+/* 200 brake: 20 manual + 180 recorded grants = sold out */
+const soldEnv = { ...env, DB: fakeDb(180) };
+globalThis.fetch = async () => Response.json({
+  access: "purchase_required",
+  purchase: { url: "https://pay.example/checkout" } });
+const sold = await founderPost(
+  { env: soldEnv, request: req({ intent: "purchase" }) });
+const soldBody = await sold.json();
+check("at 200 seats purchase -> sold_out, no purchase link",
+  soldBody.access === "sold_out" && soldBody.purchasable === false &&
+  !soldBody.purchase);
+const soldCheck = await founderPost(
+  { env: soldEnv, request: req({ intent: "check" }) });
+check("sold out check still answers purchase_required (no link)",
+  (await soldCheck.json()).access === "purchase_required");
+globalThis.fetch = async () => Response.json({ access: "granted" });
+const paidAtCap = await founderPost(
+  { env: soldEnv, request: req({ intent: "purchase" }) });
+check("already-paid buyer at cap still sees granted, seat recorded",
+  (await paidAtCap.json()).access === "granted" &&
+  soldEnv.DB.rows.size === 181);
+
+/* ledger unavailable: purchase fails closed, check still grants */
+const noDbEnv = { ...baseEnv, WATCHA_API_KEY: "test-key-0123456789abcdef" };
+let noDbUpstream = 0;
+globalThis.fetch = async () => {
+  noDbUpstream++; return Response.json({ access: "granted" });
+};
+const noDbBuy = await founderPost(
+  { env: noDbEnv, request: req({ intent: "purchase" }) });
+check("no DB -> purchase 502 wechat fallback, zero upstream",
+  noDbBuy.status === 502 && (await noDbBuy.json()).fallback === "wechat" &&
+  noDbUpstream === 0);
+const noDbCheck = await founderPost(
+  { env: noDbEnv, request: req({ intent: "check" }) });
+check("no DB -> paid check still granted (ledger write audited)",
+  (await noDbCheck.json()).access === "granted");
+
+/* hostile/garbled upstream fails closed to WeChat (fresh ledger:
+   the shared env uid is already granted by now) */
+const freshEnv = { ...env, DB: fakeDb() };
 globalThis.fetch = async () => Response.json({ access: "purchase_required",
   purchase: { url: "javascript:alert(1)", qr_code_url: "data:text/html,x" } });
-const hostile = await founderPost({ env, request: req({}) });
+const hostile = await founderPost({ env: freshEnv, request: req({}) });
 check("bad purchase schemes dropped -> 502 wechat fallback",
   hostile.status === 502 && (await hostile.json()).fallback === "wechat");
 globalThis.fetch = async () => { throw new Error("down"); };
-const down = await founderPost({ env, request: req({}) });
+const down = await founderPost({ env: freshEnv, request: req({}) });
 check("upstream down -> 502, no crash", down.status === 502);
 globalThis.fetch = async () => new Response("nope", { status: 500 });
-const five = await founderPost({ env, request: req({}) });
+const five = await founderPost({ env: freshEnv, request: req({}) });
 check("upstream 500 -> 502, no crash", five.status === 502);
 
 /* lib-level: missing key never fetches */
@@ -150,5 +267,53 @@ const libRes = await watchaCheckFounder({}, "github:1",
   async () => { libCalls++; return Response.json({ access: "granted" }); });
 check("lib missing key fails closed without fetching",
   libRes.ok === false && libRes.configured === false && libCalls === 0);
+
+/* login return whitelist: only exact /download survives */
+check("safeReturnPath accepts only /download",
+  safeReturnPath("/download") === "/download" &&
+  ["/", "//evil.example", "https://evil.example", "/downloadx",
+   "/download?x=1", "\\evil", "", null, undefined]
+    .every((v) => safeReturnPath(v) === null));
+const slotEnv = { ...baseEnv };
+const sealed = await sealOauthSlots(slotEnv, {
+  stateok123: { verifier: "v".repeat(48),
+    exp: Math.floor(Date.now() / 1000) + 600, returnTo: "/download" },
+  stateevil1: { verifier: "v".repeat(48),
+    exp: Math.floor(Date.now() / 1000) + 600,
+    returnTo: "https://evil.example" },
+});
+const slotsBack = await readOauthSlots(slotEnv, new Request(
+  "https://gitgit.songsong.win/api/auth/callback",
+  { headers: { Cookie: sealed.split(";")[0] } }));
+check("sealed slot keeps /download, drops external return",
+  slotsBack.stateok123?.returnTo === "/download" &&
+  slotsBack.stateevil1 && !("returnTo" in slotsBack.stateevil1));
+const loginRes = await loginGet({ env: slotEnv, request: new Request(
+  "https://gitgit.songsong.win/api/auth/login?return=%2Fdownload") });
+const loginState = new URL(loginRes.headers.get("location"))
+  .searchParams.get("state");
+const loginSlots = await readOauthSlots(slotEnv, new Request(
+  "https://gitgit.songsong.win/api/auth/callback",
+  { headers: { Cookie: loginRes.headers.get("set-cookie").split(";")[0] } }));
+check("login ?return=/download seals return into its state slot",
+  loginRes.status === 302 &&
+  loginSlots[loginState]?.returnTo === "/download");
+const evilLogin = await loginGet({ env: slotEnv, request: new Request(
+  "https://gitgit.songsong.win/api/auth/login?return=https%3A%2F%2Fevil.example") });
+const evilState = new URL(evilLogin.headers.get("location"))
+  .searchParams.get("state");
+const evilSlots = await readOauthSlots(slotEnv, new Request(
+  "https://gitgit.songsong.win/api/auth/callback",
+  { headers: { Cookie: evilLogin.headers.get("set-cookie").split(";")[0] } }));
+check("login external return is ignored, never sealed or reflected",
+  evilSlots[evilState] && !("returnTo" in evilSlots[evilState]) &&
+  !evilLogin.headers.get("location").includes("evil"));
+check("download page login link carries return=/download",
+  dlJs.includes("/api/auth/login?return=%2Fdownload"));
+check("callback re-validates return before redirecting",
+  read("site/functions/api/auth/callback.js")
+    .includes("safeReturnPath(pending.returnTo)") &&
+  read("site/functions/api/auth/callback.js")
+    .includes("https://gitgit.songsong.win/download?auth=ok"));
 
 console.log(fails ? `watcha-founder ${fails} FAIL` : "watcha-founder all OK");
