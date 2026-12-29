@@ -48,7 +48,7 @@
   box.id="bootHelp";
   box.setAttribute("role","alert");
   box.style.cssText="position:fixed;inset:0;z-index:99999;overflow:auto;background:"+(document.documentElement.dataset.theme==="dark"?"#000000;color:#f0f6fc":"#fff;color:#1f2328")+";text-align:center;padding:12vh 24px 32px;box-sizing:border-box";
-  var button="display:block;margin:12px auto;padding:12px 20px;border:1px solid currentColor;border-radius:var(--r-lg,24px);background:transparent;color:inherit;font:inherit;max-width:260px;text-decoration:none;box-sizing:border-box";
+  var button="display:block;margin:12px auto;padding:12px 20px;border:1px solid currentColor;border-radius:24px;background:transparent;color:inherit;font:inherit;max-width:260px;text-decoration:none;box-sizing:border-box";
   box.innerHTML='<div style="max-width:380px;margin:auto;line-height:1.6;font-size:16px"><strong style="font:700 32px Georgia">gitgit</strong><h2 style="font-size:20px;margin:20px 0 8px">'+title+'</h2><p style="margin:0 0 24px">'+help+'</p><button style="'+button+';width:100%" id="bootRetry">'+(zh?"重试":"Retry")+'</button><a id="bootAlternate" style="'+button+'" href="'+(location.hostname==="gitgit.pages.dev"?"https://gitgit.songsong.win/":"https://gitgit.pages.dev/")+'">'+(zh?"打开备用站":"Try alternate site")+'</a><p style="font-size:14px;margin-top:24px">'+note+'</p><code>BOOT-12-'+(offline?"OFFLINE":"TIMEOUT")+(app?"-APP":"-WEB")+'</code></div>';
   document.body.appendChild(box);
   document.getElementById("bootRetry").onclick=function(){location.reload();};
