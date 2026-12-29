@@ -3,7 +3,7 @@
    nothing is written to KV, so callback verification cannot lose a race
    against KV eventual consistency. */
 import {
-  json, REDIRECT_URI, OAUTH_SCOPE, LISTS_SCOPE,
+  json, REDIRECT_URI, OAUTH_SCOPE, LISTS_SCOPE, safeReturnPath,
   randomToken, pkceChallenge, secretConfig,
   chargeIp, rateLimitedResponse, readOauthSlots, sealOauthSlots,
 } from "../../_lib/session.js";
@@ -28,10 +28,15 @@ export async function onRequestGet({ request, env }) {
      for the broad `user` scope (star-list writes), and the intent
      is sealed into this state slot so the callback can tell a
      lists grant from a plain-login grant carrying excess `user`. */
-  const listsIntent =
-    new URL(request.url).searchParams.get("lists") === "1";
+  const query = new URL(request.url).searchParams;
+  const listsIntent = query.get("lists") === "1";
+  /* v446: ?return=/download (exact whitelist) rides the sealed
+     state slot so the download page login lands back on
+     /download; every other value is ignored, never reflected. */
+  const returnTo = safeReturnPath(query.get("return"));
   slots[state] = { verifier, exp: Math.floor(Date.now() / 1000) + 900,
-    ...(listsIntent ? { intent: "lists" } : {}) };
+    ...(listsIntent ? { intent: "lists" } : {}),
+    ...(returnTo ? { returnTo } : {}) };
   const cookie = await sealOauthSlots(env, slots);
   const params = new URLSearchParams({
     client_id: env.GITHUB_CLIENT_ID,

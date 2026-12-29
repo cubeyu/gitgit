@@ -613,11 +613,14 @@ check("payment entry: founder Alipay + WeChat fallback, passphrase voluntary",
   read("site/download.html").includes('data-watcha-buy="founder"') &&
   (read("site/download.html").match(/data-watcha-buy=/g) || []).length === 1 &&
   read("site/download.html").includes("微信经营扫码收款") &&
-  read("site/download.html").includes("19 席不要重复购买") &&
+  read("site/download.html").includes("已微信付过的不要重复购买") &&
+  !read("site/download.html").includes("19 席") &&
+  app.includes("创始档支付宝/微信双通道") &&
+  app.includes("founder tier via Alipay or WeChat") &&
   read("site/download.html").includes("qr-qq-vanguard-group.jpg") &&
   read("site/download.html").includes("qr-qq-user-group.jpg") &&
   !read("site/download.html").includes("按捐赠金额兑换") &&
-  read("site/download.html").includes("支付宝口令仅为自愿支持作者") &&
+  read("site/download.html").includes("支付宝口令仅自愿支持，不是购买入口") &&
   !app.includes("按捐赠金额兑换"));
 // #94 topbar strip: chips never hidden at rest, edge fade only
 // toward real overflow, fit keeps continuous scroll position.

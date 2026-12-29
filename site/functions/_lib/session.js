@@ -153,24 +153,34 @@ export function readOauthCookie(request) {
    first tab's state and its callback failed verification.
    Slots are keyed by state, capped at 5, expired pruned on
    every read/write; legacy single-slot payloads migrate. */
+/* Post-login return path: exact-match whitelist only. Anything
+   else (absolute URLs, protocol-relative, other paths) is
+   dropped, so login can never become an open redirect. */
+export function safeReturnPath(v) {
+  return v === "/download" ? "/download" : null;
+}
+
 export async function readOauthSlots(env, request) {
   const sealed = readOauthCookie(request);
   const data = sealed ? await unsealJSON(env, "gitgit-oauth-v1", sealed) : null;
   const now = Math.floor(Date.now() / 1000);
   const slots = {};
-  const eat = (state, verifier, exp, intent) => {
+  const eat = (state, verifier, exp, intent, returnTo) => {
     if (typeof state === "string" && state.length >= 8 && /* sealed=authenticated */
         typeof verifier === "string" && verifier.length >= 43 &&
         Number.isSafeInteger(exp) && exp > now)
       /* v416: scope intent rides the state slot it was minted
-         for; only the exact lists intent survives the round trip */
+         for; only the exact lists intent survives the round trip.
+         v446: same for the return path — only the whitelisted
+         /download survives, re-validated here and in callback. */
       slots[state] = { verifier, exp,
-        ...(intent === "lists" ? { intent } : {}) };
+        ...(intent === "lists" ? { intent } : {}),
+        ...(safeReturnPath(returnTo) ? { returnTo: "/download" } : {}) };
   };
   if (data && typeof data === "object") {
     if (data.slots && typeof data.slots === "object")
       for (const [state, s] of Object.entries(data.slots))
-        eat(state, s?.verifier, s?.exp, s?.intent);
+        eat(state, s?.verifier, s?.exp, s?.intent, s?.returnTo);
     else eat(data.state, data.verifier, data.exp); /* legacy */
   }
   return slots;

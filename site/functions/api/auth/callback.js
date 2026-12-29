@@ -7,7 +7,7 @@ import {
   ghFetch, makeSessionCookie,
   oauthCookie, legacyOauthCookieClear, legacySessionCookieClear, REDIRECT_URI,
   secretConfig, makeDeadline, HANDLER_BUDGET_MS, chargeIp,
-  readOauthSlots, sealOauthSlots, grantPolicy,
+  readOauthSlots, sealOauthSlots, grantPolicy, safeReturnPath,
 } from "../../_lib/session.js";
 import { countEventOnce } from "../../_lib/stats.js";
 
@@ -187,7 +187,11 @@ export async function onRequestGet(ctx) {
     console.log("oauth expiring token without refresh_token: check OAuth app token expiration settings");
   countEventOnce(env, "login", String(me.id), ctx); /* v183 waitUntil: redirect never waits on stats */
   const headers = new Headers({
-    Location: "https://gitgit.songsong.win/?auth=ok",
+    /* v446: whitelisted return (only /download, re-validated
+       here) lands back on the download page; default home. */
+    Location: safeReturnPath(pending.returnTo)
+      ? "https://gitgit.songsong.win/download?auth=ok"
+      : "https://gitgit.songsong.win/?auth=ok",
     "Cache-Control": "no-store",
   });
   headers.append("Set-Cookie", await makeSessionCookie(env, {
