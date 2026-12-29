@@ -595,6 +595,20 @@ check("mirror reads live main pool, stale snapshot cannot win (#55)",
 check("author card row height includes card padding (#104)",
   css.includes(".author-line.author-card { height: 58px; min-height: 58px; }") &&
   css.includes(".author-line .meta-author { height: 36px; padding: 0; align-items: center; align-self: center;"));
+// #160: a stray quote at line start made the browser drop both
+// .price-group h2 and .price-row rules; lock the intact rules.
+check("download price CSS rules intact (#160)",
+  read("site/download.html").includes("\n.price-group h2{") &&
+  read("site/download.html").includes("\n.price-row{display:flex") &&
+  !read("site/download.html").includes('\n".price-group'));
+// #161: 404 light-mode a.home override must come after the base
+// a.home rule, or the white base wins on the white page.
+check("404 home button light override after base (#161)", (() => {
+  const nf = read("site/404.html");
+  const base = nf.indexOf("a.home { display: inline-block");
+  const light = nf.indexOf("a.home { background: #000000");
+  return base > -1 && light > base;
+})());
 check("payment entry: founder Alipay + WeChat fallback, passphrase voluntary",
   read("site/download.html").includes('data-watcha-buy="founder"') &&
   (read("site/download.html").match(/data-watcha-buy=/g) || []).length === 1 &&

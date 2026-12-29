@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-29",
+          "version": "v445",
+          "items": {
+            "zh": [
+              "修下载页价格区样式：删掉一行多余引号，价格行恢复横排、金额不再折行；404 页浅色模式「回首页」按钮恢复黑底白字，不再白底白页看不见。"
+            ],
+            "en": [
+              "Fixed download-page pricing styles: a stray quote is removed so price rows lay out side by side again; the 404 page home button is black-on-white again in light mode instead of invisible white on white."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-29",
           "version": "v444",
           "items": {
             "zh": [
