@@ -18,6 +18,17 @@ const check = (name, ok) => { total++; console.log((ok ? "PASS" : "FAIL") + " " 
 const ver = (index.match(/styles\.css\?v=(\d+)/) || [])[1];
 check("version in index", !!ver);
 check("index all assets same v", [...index.matchAll(/\?v=(\d+)/g)].every((m) => m[1] === ver));
+// #144: Early Hints Link preloads in _headers must carry the
+// same ?v= as index, or 103/200 preload a stale immutable URL
+// nobody requests (stuck at v384 while index moved to v432).
+{
+  const linkLine = headers.split("\n").find((l) => l.trim().startsWith("Link:")) || "";
+  const linkVers = [...linkLine.matchAll(/\?v=(\d+)/g)].map((m) => m[1]);
+  check("early hints preload version = index v (#144)",
+    linkVers.length === 2 && linkVers.every((v) => v === ver) &&
+    linkLine.includes(`</app.js?v=${ver}>; rel=preload; as=script`) &&
+    linkLine.includes(`</styles.css?v=${ver}>; rel=preload; as=style`));
+}
 check("css version marker", css.includes("v" + ver));
 check("sw shell version", sw.includes("gitgit-shell-v" + ver));
 const changelog = JSON.parse(read("site/changelog.json"));
