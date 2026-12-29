@@ -1,4 +1,4 @@
-/* v430 channel strip never hides clipped chips (#94); v429 device-code button state (#121); v428 web analytics disclosure (#117); v427 news category filter + 36kr fallback (#97); v426 comment report/delete/review refresh-race retry (#121); v424 chip tap pager transition (#94); v423 pure black ground (#120); v422 cancel ambient colour, flat black/white theme (#120); v421 news publisher cap fix (#97) */
+/* v431 neutral media stage + single repository link underline (#124); v430 channel strip never hides clipped chips (#94); v429 device-code button state (#121); v428 web analytics disclosure (#117); v427 news category filter + 36kr fallback (#97); v426 comment report/delete/review refresh-race retry (#121); v424 chip tap pager transition (#94); v423 pure black ground (#120); v422 cancel ambient colour, flat black/white theme (#120); v421 news publisher cap fix (#97) */
 /* v415 fast-swipe commit boundary (#94) */
 /* v414 privacy gate length-key fix (#30); v413 mirror reads the live main-domain pool (#55); v412 iOS system appearance follow (#107); v411 news last-known-good; v410 notice compact card (#101); v409 media fallback whole-line budget; v408 project navigation and detail layout; v407 permanent group codes (QQ + Douyin, no expiry); v399 Android 1.0.66 release; v397 canonical git icon; v396 interaction and notices; v394 refresh architecture; v393 type system tokens (web + download + Android ladder) */
 /* gitgit v6 — back to the clean v1 skeleton (centered 2:1 card, info below, */
@@ -3652,10 +3652,11 @@ body[data-view="discover"] #topbar, body[data-view="notifications"] #topbar { di
 .author-line .repo-origin { margin-inline-start:auto; }
 .repo-origin {
   display:inline-flex; align-items:center; justify-content:center;
-  min-height:44px; flex:none; gap:4px; white-space:nowrap;
+  min-height:44px; flex:none; white-space:nowrap;
   color:var(--text); font-size:var(--fs-14); font-weight:var(--fw-600);
-  text-decoration:underline; text-underline-offset:3px;
+  text-decoration:none;
 }
+.repo-origin-label { text-decoration:underline; text-underline-offset:3px; }
 .repo-origin:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
 .follow-pill {
   display:inline-flex; align-items:center; justify-content:center;
@@ -6071,11 +6072,11 @@ body{background:radial-gradient(180% 90% at 50% -30%,color-mix(in srgb,var(--amb
   #topbar{background:linear-gradient(180deg,color-mix(in srgb,var(--amb-b) 40%,transparent) 0%,transparent 100%)!important;mask-image:none!important;-webkit-mask-image:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
   #feed{mask-image:none!important;-webkit-mask-image:none!important}
 }
-/* media letterbox: contain foreground over blurred cover fill
-   of the same image (video: ambient stage), never white bands */
-.carousel .slide{background:color-mix(in srgb,var(--amb-c) 55%,var(--card-2))}
-.carousel .slide::before{content:"";position:absolute;inset:calc(var(--sp-24)*-1);background-image:var(--slide-img,none);background-size:cover;background-position:center;filter:blur(var(--sp-28)) saturate(1.2);opacity:.55;pointer-events:none}
-.carousel .slide-media,.carousel .slide-og .slide-media{background:transparent}
+/* #124 media letterbox: source ratio stays complete on one
+   neutral semantic ground; no blurred copy or ambient tint. */
+.carousel .slide{background:var(--card-2)}
+.carousel .slide::before,.carousel .slide::after{content:none}
+.carousel .slide-media,.carousel .slide-og .slide-media{background:transparent;object-fit:contain;border-radius:0;corner-shape:initial}
 .carousel .slide-fallback{z-index:0}
 .carousel .slide-media{z-index:1}
 /* bottom void: stage absorbs height again (v242 cap too
@@ -6098,7 +6099,7 @@ body{background:radial-gradient(180% 90% at 50% -30%,color-mix(in srgb,var(--amb
     border-radius: var(--r-xl); corner-shape: squircle; overflow: hidden;
   }
   .card .media .carousel, .card .media .slide,
-  .card .media .slide-media, .news-media img, .news-media video {
+  .news-media img, .news-media video {
     border-radius: inherit; corner-shape: squircle;
   }
 }
@@ -6109,7 +6110,7 @@ body{background:radial-gradient(180% 90% at 50% -30%,color-mix(in srgb,var(--amb
    centred filler text. Sidebar channel list owns the flexible middle
    and scrolls internally — GitCode/later partitions never clip
    behind the nav/auth block at any desktop height. */
-.slide-info, .carousel .slide {
+.slide-info {
   background:
     radial-gradient(120% 90% at 85% -10%, color-mix(in srgb, var(--amb-a) 26%, transparent), transparent 60%),
     radial-gradient(90% 80% at -10% 110%, color-mix(in srgb, var(--amb-b) 20%, transparent), transparent 55%),
@@ -7580,7 +7581,7 @@ body.squircle-fallback .card .media:has(>.carousel>.slide-info.slide-on){clip-pa
 #feed{mask-image:none!important;-webkit-mask-image:none!important}
 .card-inner{will-change:auto}
 .card.settled .card-inner{will-change:transform}
-.carousel .slide::before,.news-media::before{filter:blur(24px) saturate(1.25) brightness(.66)}
+.news-media::before{filter:blur(24px) saturate(1.25) brightness(.66)}
 body{background:var(--bg-deep)}
 /* v422 (#120): flat semantic ground, no ambient gradient */
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;

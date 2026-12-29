@@ -3099,7 +3099,7 @@ function repositoryLink(it) {
   const url=repositoryURL(it);
   if (!url) return "";
   const label=LANG==="zh"?"原仓库":"Repository";
-  return `<a class="repo-origin" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="${label} · ${esc(it.full_name)}">${label}<span aria-hidden="true">↗</span></a>`;
+  return `<a class="repo-origin" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="${label} · ${esc(it.full_name)}"><span class="repo-origin-label">${label}<span class="repo-origin-arrow" aria-hidden="true"> ↗</span></span></a>`;
 }
 function openGitcodeOriginal(it) {
   const u = safeHref(it?.url);
@@ -3310,9 +3310,9 @@ function infoSlideHTML(x, it) {
 function slideHTML(x, first, it) {
   if (x.t === "info") return `<div class="slide slide-info">${infoSlideHTML(x, it)}</div>`;
   if (x.t === "video") return `<div class="slide slide-demo">${slideFallbackHTML(it)}<video class="slide-media" src="${esc(mediaSrc(x.u))}" muted loop playsinline preload="${weakNet() ? "none" : "metadata"}" /* v185/v293 weak net: text first, no video bytes */ data-load="slide" data-err="slide"></video></div>`;
-  /* v257 blur-fill bg only on first slide: --slide-img on every
-     slide bypassed lazy loading (all originals downloaded) */
-  return `<div class="slide${x.k === "og" ? " slide-og" : x.k === "demo" || x.t === "gif" ? " slide-demo" : " slide-shot"}"${first ? ` style="--slide-img:${esc(cssMediaUrl(x.u))}"` : ""}>${slideFallbackHTML(it)}<img class="slide-media" src="${esc(mediaSrc(x.u))}" alt="" loading="lazy" decoding="async" data-load="slide" data-err="slide"></div>`;
+  /* #124: media keeps its source ratio on a neutral stage; no
+     per-image blurred fill, so every slide shares one ground. */
+  return `<div class="slide${x.k === "og" ? " slide-og" : x.k === "demo" || x.t === "gif" ? " slide-demo" : " slide-shot"}">${slideFallbackHTML(it)}<img class="slide-media" src="${esc(mediaSrc(x.u))}" alt="" loading="lazy" decoding="async" data-load="slide" data-err="slide"></div>`;
 }
 function summarySources(it) {
   /* ordered by content language; summary_zh is a candidate only for

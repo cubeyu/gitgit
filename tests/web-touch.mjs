@@ -249,6 +249,26 @@ try {
           assert.equal(result.top,0);
           assert.equal(result.url,"https://github.com/sample/beta");
           assert.ok(result.visible && result.center<=1,JSON.stringify(result));
+          const mediaContract=await page.evaluate(()=>{
+            const host=document.createElement("div");
+            host.innerHTML='<div class="carousel"><div class="slide slide-demo"><img class="slide-media"></div></div>'+repositoryLink({full_name:"sample/beta"});
+            document.body.append(host);
+            const slide=host.querySelector(".slide"),media=host.querySelector(".slide-media"),link=host.querySelector(".repo-origin"),label=host.querySelector(".repo-origin-label"),arrow=host.querySelector(".repo-origin-arrow");
+            const out={objectFit:getComputedStyle(media).objectFit,mediaRadius:getComputedStyle(media).borderTopLeftRadius,
+              before:getComputedStyle(slide,"::before").content,after:getComputedStyle(slide,"::after").content,
+              slideBg:getComputedStyle(slide).backgroundColor,linkHeight:link.getBoundingClientRect().height,
+              labelDecoration:getComputedStyle(label).textDecorationLine,arrowInside:label.contains(arrow),
+              labelWidth:label.getBoundingClientRect().width,linkWidth:link.getBoundingClientRect().width};
+            host.remove();return out;
+          });
+          assert.equal(mediaContract.objectFit,"contain",JSON.stringify(mediaContract));
+          assert.equal(mediaContract.mediaRadius,"0px",JSON.stringify(mediaContract));
+          assert.equal(mediaContract.before,"none",JSON.stringify(mediaContract));
+          assert.equal(mediaContract.after,"none",JSON.stringify(mediaContract));
+          assert.ok(mediaContract.linkHeight>=44,JSON.stringify(mediaContract));
+          assert.equal(mediaContract.labelDecoration,"underline",JSON.stringify(mediaContract));
+          assert.equal(mediaContract.arrowInside,true,JSON.stringify(mediaContract));
+          assert.ok(mediaContract.labelWidth<=mediaContract.linkWidth,JSON.stringify(mediaContract));
           const retry=page.locator("#detailReadme [data-readme-retry]");
           await retry.waitFor();
           assert.equal(await page.locator("#sheetBody .gallery").first().evaluate(el=>el.offsetHeight),0);

@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-29",
+          "version": "v431",
+          "items": {
+            "zh": [
+              "项目媒体预览改为中性舞台：图片和视频完整显示、不裁切，留白是干净的中性底色；原仓库链接的下划线改为一条连续线。"
+            ],
+            "en": [
+              "Project media now sits on a neutral stage: images and video show in full without cropping on a clean neutral ground, and the repository link underline is one continuous line."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-29",
           "version": "v430",
           "items": {
             "zh": [
