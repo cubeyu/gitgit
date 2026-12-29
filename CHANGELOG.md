@@ -4,6 +4,11 @@
 
 ## 网页版 / Web
 
+### v439 · 2026-12-29
+
+一、全站头像统一：没有头像时只显示一个首字母，占满圆圈正中；个人主页与通知页头像对齐。
+二、Avatars unified: one initial fills and centres its circle; profile and notifications aligned.
+
 ### v438 · 2026-12-29
 
 一、全程纯黑纯白，去掉蓝灰底色与配图混色；加载骨架淡出不硬切；资讯恢复可切换智能配图卡片。

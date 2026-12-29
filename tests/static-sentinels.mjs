@@ -36,8 +36,8 @@ check("avatar desktop box 40x40: all four caps + aspect-ratio",
   /max-width:40px!important;max-height:40px!important/.test(box[0]) &&
   /aspect-ratio:1\/1!important/.test(box[0]));
 check("avatar no blanket #authBtn>* sizes", !/#authBtn>\*\{/.test(cssCode));
-check("avatar child img/fallback are 38x38 explicit px (WebKit-safe)",
-  /#authBtn > img,[\s\S]{0,160}width:38px!important;height:38px!important;[\s\S]{0,140}min-width:38px!important;min-height:38px!important;[\s\S]{0,140}max-width:38px!important;max-height:38px!important/.test(v360));
+check("avatar child wrap is 38x38 explicit px (WebKit-safe, v439 unified Avatar)",
+  /#authBtn > \.avatar-auth\{[\s\S]{0,200}width:38px!important;height:38px!important;[\s\S]{0,160}min-width:38px!important;min-height:38px!important;[\s\S]{0,160}max-width:38px!important;max-height:38px!important/.test(v360));
 check("avatar children never use percent width (WKWebView auto grid track)",
   !/#authBtn > \.avatar-fallback\{[^}]*width:100%/.test(cssCode));
 check("avatar svg glyph stays 19px", /#authBtn > \.ic\{[^}]*width:19px!important;height:19px!important/.test(v360));
