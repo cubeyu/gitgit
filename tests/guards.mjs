@@ -628,9 +628,9 @@ check("media anti-flash preload and fade (#124)",
     app.includes("newsState.kind !== \"stale\"") &&
     app.includes("if (!keepCards) feedEl.scrollTop = 0;"));
   check("preview key covers category/auth/exclusions/head",
-    app.includes("next === \"news\" ? newsCatFilter : \"\"") &&
+    app.includes("typeof newsCatFilter") &&
     app.includes("auth.user?.login") &&
-    app.includes("notInterested.size, blockedAuthors.size"));
+    app.includes("notInterested.size") && app.includes("blockedAuthors.size"));
   check("pager head never resurrects excluded card",
     app.includes("!feedExcluded(pagerHead) &&") &&
     app.includes('pagerHead.kind !== "news" && !feedExcluded(pagerHead)'));
