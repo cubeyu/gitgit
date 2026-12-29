@@ -504,6 +504,16 @@ check("v410 notice compact card not full-width pill (#101)",
     newsFn.includes('status: "error"') && newsFn.includes("sources_ok: sourcesOk") &&
     newsFn.includes("updated_at: Date.now()") && newsFn.includes("}, 502, {"));
 }
+// v434 (#138): one title per news story. No-image stories render
+// no media stage (no grey block repeating the title), the image
+// fallback carries only the source, an empty summary renders
+// nothing, and source/category/time never split mid-word.
+check("news single title, text-only no-image card (#138)",
+  !app.includes("news-fb-title") && !app.includes("news-noimg") &&
+  app.includes('class="card-inner${it.image ? "" : " news-textonly"}"') &&
+  app.includes('${it.summary ? `<p class="card-summary news-summary">') &&
+  css.includes(".news-source-name { white-space: nowrap;") &&
+  css.includes(".news-when { color: var(--muted); font-weight: var(--fw-400); font-size: var(--fs-12); white-space: nowrap;"));
 check("mirror reads live main pool, stale snapshot cannot win (#55)",
   app.includes('"https://gitgit.songsong.win/feed.json"') &&
   app.includes('"feed-main": FEED_URLS[3]') &&
