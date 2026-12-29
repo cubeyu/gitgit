@@ -5,7 +5,7 @@
    API requests always go to network; feed.json is network-first below. */
 const CACHE = "gitgit-shell-v436";
 const FEED_CACHE = "gitgit-feed"; /* v244 pool SWR, survives shell bumps */
-const SHELL = ["/", "/styles.css?v=435", "/app.js?v=435", "/selftrack.js?v=435", "/refresh-core.js?v=435", "/feed-v1.js?v=435", "/live-feed.js?v=435", "/manifest.webmanifest?v=435", "/favicon.svg?v=435", "/icon-180.png?v=435", "/apple-touch-icon.png", "/core-worker.js?v=306", "/core.wasm?v=306"];
+const SHELL = ["/", "/styles.css?v=436", "/app.js?v=436", "/selftrack.js?v=436", "/refresh-core.js?v=436", "/feed-v1.js?v=436", "/live-feed.js?v=436", "/manifest.webmanifest?v=436", "/favicon.svg?v=436", "/icon-180.png?v=436", "/apple-touch-icon.png", "/core-worker.js?v=306", "/core.wasm?v=306"];
 
 self.addEventListener("install", (e) => {
   /* v252 resilient install: one slow/blocked asset (icon/manifest
