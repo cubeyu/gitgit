@@ -52,7 +52,8 @@ try {
           const tabs=page.locator("#channels");
           assert.equal(await tabs.evaluate(n=>getComputedStyle(n).touchAction),"pan-y");
           await swipe(await tabs.boundingBox(),-1);
-          await page.waitForFunction(()=>document.querySelector("#channels .chip.active")?.dataset.channel==="following");
+          await page.waitForFunction(()=>document.querySelector("#channels .chip.active")?.dataset.channel==="news");
+          assert.equal(await page.evaluate(()=>document.querySelectorAll('#channels .chip[data-channel="following"]').length),0,"following chip still in top bar");
           assert.equal(await page.evaluate(()=>window.__gesture.owner),null);
           await page.waitForFunction(()=>window.__motionState.phase==="idle");
           await swipe(await tabs.boundingBox(),1);
@@ -72,7 +73,7 @@ try {
           await flick(1);
           await page.waitForFunction(()=>window.__motionState.phase==="idle" && document.querySelector("#channels .chip.active")?.dataset.channel==="recommend");
           await flick(-1);
-          await page.waitForFunction(()=>window.__motionState.phase==="idle" && document.querySelector("#channels .chip.active")?.dataset.channel==="following");
+          await page.waitForFunction(()=>window.__motionState.phase==="idle" && document.querySelector("#channels .chip.active")?.dataset.channel==="news");
           await flick(1);
           await page.waitForFunction(()=>window.__motionState.phase==="idle" && document.querySelector("#channels .chip.active")?.dataset.channel==="recommend");
           /* v398 #94 cancel boundary: sheet-open cancel during the
@@ -80,12 +81,12 @@ try {
              ordinary tap must not trigger a deferred switch. */
           await flick(-1);
           await page.evaluate(()=>window.__cancelChannelPager());
-          assert.equal(await active(),"following","cancel deferred the decided switch");
+          assert.equal(await active(),"news","cancel deferred the decided switch");
           const tapBox=await tabs.boundingBox();
           await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:tapBox.x+tapBox.width/2,y:tapBox.y+tapBox.height/2,id:1}]});
           await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
           await page.waitForFunction(()=>window.__motionState.phase==="idle");
-          assert.equal(await active(),"following","tap fired a deferred switch after cancel");
+          assert.equal(await active(),"news","tap fired a deferred switch after cancel");
           await flick(1);
           await page.waitForFunction(()=>window.__motionState.phase==="idle" && document.querySelector("#channels .chip.active")?.dataset.channel==="recommend");
           if(width===390&&colorScheme==="dark"&&locale==="zh-CN") {
@@ -93,7 +94,7 @@ try {
                starting mid-settle landed on BODY.pager-active and
                Chromium pointercancelled every second swipe. Five
                consecutive main-area swipes 80ms apart must all land:
-               recommend->following->news->ai->new->fun. */
+               recommend->news->ai->new->fun->today (v436 following hidden). */
             const mainPoint=()=>page.evaluate(()=>{
               const c=document.querySelector("#feed .card.settled")||document.querySelector("#feed .card[data-full]");
               const r=c.querySelector(".card-info").getBoundingClientRect();
@@ -112,7 +113,7 @@ try {
             const feedCards=()=>page.evaluate(()=>
               [...document.querySelectorAll("#feed .card[data-full]")].map(c=>c.dataset.full));
             for(let i=0;i<5;i++) { await mainSwipe(-1); await page.waitForTimeout(80); }
-            await page.waitForFunction(()=>window.__motionState.phase==="idle" && document.querySelector("#channels .chip.active")?.dataset.channel==="fun");
+            await page.waitForFunction(()=>window.__motionState.phase==="idle" && document.querySelector("#channels .chip.active")?.dataset.channel==="today");
             await page.waitForTimeout(600);
             let cards=await feedCards();
             assert.ok(cards.length>=1&&cards.length<=13&&new Set(cards).size===cards.length,
@@ -159,7 +160,7 @@ try {
             await page.evaluate(()=>document.querySelector('#channels .chip[data-channel="recommend"]').click());
             await page.waitForFunction(()=>document.querySelector(".chan-preview") && document.body.classList.contains("pager-active"));
             await page.waitForFunction(()=>window.__motionState.phase==="idle" && document.querySelector("#channels .chip.active")?.dataset.channel==="recommend" && document.querySelector("#feed .card[data-full]"));
-            await page.evaluate(()=>document.querySelector('#channels .chip[data-channel="following"]').click());
+            await page.evaluate(()=>document.querySelector('#channels .chip[data-channel="ai"]').click());
             await page.waitForTimeout(60);
             await page.evaluate(()=>document.querySelector('#channels .chip[data-channel="news"]').click());
             /* news source is unreachable in this harness: landing

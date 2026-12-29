@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-29",
+          "version": "v436",
+          "items": {
+            "zh": [
+              "顶栏不再显示「关注」分区：热门滑过去直接是资讯，横滑和预加载也不再经过关注；关注作者的功能保留，后续需要时再回来。"
+            ],
+            "en": [
+              "The Following partition leaves the top bar: swiping from Hot lands on News, and swipe/preload no longer pass through Following. Follow features stay in place for a later return."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-29",
           "version": "v435",
           "items": {
             "zh": [

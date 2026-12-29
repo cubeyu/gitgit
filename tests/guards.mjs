@@ -652,6 +652,18 @@ check("media anti-flash preload and fade (#124)",
     app.slice(app.indexOf("async function loadFeed(reset")).indexOf("const dataReady") < app.slice(app.indexOf("async function loadFeed(reset")).indexOf("st.items = []; st.cursor = 0"));
 }
 
+// v436: Following partition entry hidden (top strip, swipe,
+// prewarm/preview, settings) while its feed code is retained.
+{
+  const chanSeg = app.slice(app.indexOf("const CHANNEL_IDS"),
+    app.indexOf("function visibleChannels"));
+  check("following hidden from channels+core, code retained",
+    !chanSeg.includes('"following"') &&
+    chanSeg.includes('const CORE_CHANNEL_IDS = ["recommend", "news"];') &&
+    app.includes('fetchTimeout("/api/following-feed"') &&
+    app.includes("function followingFeedState") &&
+    !app.includes('channel = "following"'));
+}
 console.log(`guards: ${total - fails}/${total} PASS`);
 process.exit(fails ? 1 : 0);
 
