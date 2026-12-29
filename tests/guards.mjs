@@ -260,8 +260,9 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
       existsSync(new URL("../site/" + f, import.meta.url))));
   check("no group-code expiry or dimming anywhere",
     !/qrExpired|qrValid|QR_[A-Z_]*EXPIRES|qr-expired|群码已过期/.test(app + dl + dlJs + css));
-  // Final pricing (2026-12-27): one price in China and overseas,
-  // same benefits on every paid tier, Pro monthly only. The same
+  // Final pricing (2026-12-27, pass rule 2026-12-29 #34): one price
+  // in China and overseas, same benefits on every paid tier; the
+  // ¥12 tier is a 30-day pass, never called Pro. The same
   // four tiers must appear on the download page and both READMEs,
   // and no superseded price may survive on those surfaces.
   const pricingSurfaces = [dl, read("README.md"), read("README.zh-CN.md")];
@@ -270,6 +271,9 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
     pricingSurfaces.every((s) => tiers.every((t) => s.includes(t))));
   check("pricing founder limit + early-bird window stated",
     pricingSurfaces.every((s) => s.includes("200") && s.includes("90")));
+  check("download pass wording, no Pro monthly (#145)",
+    dl.includes("30 天时长包") && dl.includes("720") && dl.includes("到期不自动扣款") &&
+    !/Pro · 月付|Pro · Monthly|只设月付/.test(dl));
   check("no superseded prices on pricing surfaces",
     pricingSurfaces.every((s) => !/¥39(?![\d.])|¥59(?![\d.])|¥50(?![\d.])|¥8(?![\d.])|\$5\.99|\$8\.99|39\s*元|59\s*元|50\s*元|8\.8\s*元/.test(s)));
 }
