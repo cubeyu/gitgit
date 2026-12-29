@@ -18,15 +18,15 @@
 <meta name="twitter:title" content="gitgit — 像刷抖音一样刷 GitHub">
 <meta name="twitter:description" content="Swipe through GitHub like a short-video feed. One repo per screen.">
 <meta name="twitter:image" content="https://gitgit.songsong.win/og.png">
-<link rel="icon" href="/favicon.svg?v=436" type="image/svg+xml">
-<link rel="manifest" href="/manifest.webmanifest?v=436">
+<link rel="icon" href="/favicon.svg?v=437" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest?v=437">
 <!-- v266 icon-letter fallback (维护者真机: 图标变 G): iOS probes the
      DEFAULT /apple-touch-icon.png path and a query-string icon URL
      can miss that probe, so Safari generated a letter-G tile.
      Unversioned default path + no-cache revalidation = the real
      git icon every add-to-home-screen, never stale. -->
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
-<link rel="icon" href="/favicon.ico?v=436" sizes="16x16 32x32 48x48">
+<link rel="icon" href="/favicon.ico?v=437" sizes="16x16 32x32 48x48">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -48,7 +48,7 @@
   box.id="bootHelp";
   box.setAttribute("role","alert");
   box.style.cssText="position:fixed;inset:0;z-index:99999;overflow:auto;background:"+(document.documentElement.dataset.theme==="dark"?"#000000;color:#f0f6fc":"#fff;color:#1f2328")+";text-align:center;padding:12vh 24px 32px;box-sizing:border-box";
-  var button="display:block;margin:12px auto;padding:12px 20px;border:1px solid currentColor;border-radius:24px;background:transparent;color:inherit;font:inherit;max-width:260px;text-decoration:none;box-sizing:border-box";
+  var button="display:block;margin:12px auto;padding:12px 20px;border:1px solid currentColor;border-radius:var(--r-lg,24px);background:transparent;color:inherit;font:inherit;max-width:260px;text-decoration:none;box-sizing:border-box";
   box.innerHTML='<div style="max-width:380px;margin:auto;line-height:1.6;font-size:16px"><strong style="font:700 32px Georgia">gitgit</strong><h2 style="font-size:20px;margin:20px 0 8px">'+title+'</h2><p style="margin:0 0 24px">'+help+'</p><button style="'+button+';width:100%" id="bootRetry">'+(zh?"重试":"Retry")+'</button><a id="bootAlternate" style="'+button+'" href="'+(location.hostname==="gitgit.pages.dev"?"https://gitgit.songsong.win/":"https://gitgit.pages.dev/")+'">'+(zh?"打开备用站":"Try alternate site")+'</a><p style="font-size:14px;margin-top:24px">'+note+'</p><code>BOOT-12-'+(offline?"OFFLINE":"TIMEOUT")+(app?"-APP":"-WEB")+'</code></div>';
   document.body.appendChild(box);
   document.getElementById("bootRetry").onclick=function(){location.reload();};
@@ -70,8 +70,8 @@
      after app.js (468KB) downloaded AND executed, serialising the
      whole first screen behind three round trips on a slow link. -->
 <link rel="preload" href="/feed.json" as="fetch" crossorigin="anonymous" fetchpriority="high">
-<link rel="preload" href="/app.js?v=436" as="script" fetchpriority="high">
-<link rel="stylesheet" href="/styles.css?v=436">
+<link rel="preload" href="/app.js?v=437" as="script" fetchpriority="high">
+<link rel="stylesheet" href="/styles.css?v=437">
 </head>
 <body>
 <noscript><div class="noscript-msg"><h1>gitgit</h1><p>需要开启 JavaScript 才能刷 GitHub。打开浏览器设置里的 JavaScript 后刷新这一页。</p><p>JavaScript is required to swipe through GitHub. Enable it in your browser settings, then reload this page.</p></div></noscript>
@@ -120,10 +120,10 @@
   <div id="sheetBody"></div>
 </section>
 
-<script src="/refresh-core.js?v=436" defer></script>
-<script src="/live-feed.js?v=436" defer></script>
-<script src="/feed-v1.js?v=436" defer></script>
-<script src="/selftrack.js?v=436" defer></script>
-<script src="/app.js?v=436" defer></script>
+<script src="/refresh-core.js?v=437" defer></script>
+<script src="/live-feed.js?v=437" defer></script>
+<script src="/feed-v1.js?v=437" defer></script>
+<script src="/selftrack.js?v=437" defer></script>
+<script src="/app.js?v=437" defer></script>
 </body>
 </html>
