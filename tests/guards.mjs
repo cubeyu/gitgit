@@ -520,7 +520,8 @@ check("news single title, smart media carousel (#138)",
 // v438 (#120): no blue-grey ground or cover mixing anywhere in
 // the shipped shell; skeleton crossfades, never hard-cuts.
 check("neutral black/white, skeleton crossfade (#120)",
-  !/#0d1117|#161b22|#21262d|#f6f8fa|#eaeef2|#2f81f7|#0969da|240,246,252|31,35,40/.test(css + app + index) &&
+  !/#0d1117|#161b22|#21262d|#f6f8fa|#eaeef2|#2f81f7|#0969da|240, ?246, ?252|31, ?35, ?40|22, ?27, ?34/.test(css + app + index + read("site/download.html")) &&
+  css.includes("background-image: none; }") &&
   css.includes(".news-media::before, .news-media::after { content: none; }") &&
   css.includes(".skeleton-leaving") &&
   app.includes("function clearSkeletons()") &&
