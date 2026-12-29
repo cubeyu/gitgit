@@ -11132,8 +11132,8 @@ function renderSettings(section) {
         </div>`).join("") : `<div class="settings-row"><span>${T.reviewEmpty}</span></div>`); /* v290 P2: empty queue in words, not a bare check */
       card.querySelectorAll("[data-review]").forEach((b) => b.addEventListener("click", async () => {
         const [id, approve] = b.dataset.review.split(":");
-        await fetchTimeout("/api/comments", { method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "review", id: Number(id), approve: approve === "1" }) }, 9000);
+        await mutationFetch("/api/comments",
+          { action: "review", id: Number(id), approve: approve === "1" });
         /* v182: approved/rejected comment changes counts now */
         delete commentCountCache[(b.dataset.reviewRepo || "").toLowerCase()];
         persistCommentCounts(); paintCommentCounts();
@@ -11917,8 +11917,8 @@ async function openComments(it, opts = {}) {
         if (!beginMutation(key)) return;
         b.disabled = true;
         try {
-          const r = await fetchTimeout("/api/comments", { method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ action: "delete", id }) }, 9000).catch(() => null);
+          const r = await mutationFetch("/api/comments", { action: "delete", id }).catch(() => null);
+          if (r && r.status === 401) { sessionExpired(it, "comment"); return; }
           if (r && r.ok) {
             heldMineSave(heldMineList().filter((h) => h.id !== id));
             load();
@@ -11941,8 +11941,8 @@ async function openComments(it, opts = {}) {
         if (!beginMutation(key)) return;
         b.disabled = true;
         try {
-          const r = await fetchTimeout("/api/comments", { method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ action: "report", id: Number(b.dataset.reportComment) }) }, 9000).catch(() => null);
+          const r = await mutationFetch("/api/comments",
+            { action: "report", id: Number(b.dataset.reportComment) }).catch(() => null);
           if (r && r.status === 401) { sessionExpired(it, "comment"); return; }
           const rd = r ? await r.json().catch(() => null) : null;
           toast(r && r.status === 429 && Number.isFinite(rd?.retry_after)
@@ -11957,8 +11957,9 @@ async function openComments(it, opts = {}) {
         if (!beginMutation(key)) return;
         b.disabled = true;
         try {
-          const r = await fetchTimeout("/api/comments", { method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ action: "delete", id: Number(b.dataset.delComment) }) }, 9000).catch(() => null);
+          const r = await mutationFetch("/api/comments",
+            { action: "delete", id: Number(b.dataset.delComment) }).catch(() => null);
+          if (r && r.status === 401) { sessionExpired(it, "comment"); return; }
           if (r && r.ok) load(); else toast(T.commentFail);
         } finally { endMutation(key); b.disabled = false; }
       }));

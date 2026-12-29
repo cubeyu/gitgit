@@ -1373,6 +1373,10 @@ check("v200 normalizeRepo derives url, gates homepage/avatar",
   const app = readFileSync(new URL("../site/app.js", import.meta.url), "utf8");
   check("#121 client mutationFetch handles refresh_race",
     app.includes("data?.refresh_race") && app.includes("if (auth.user) return attempt()"));
+  check("#121 comment report/delete/review go through mutationFetch",
+    !/fetchTimeout\("\/api\/comments", \{ method: "POST"/.test(app) &&
+    app.includes('{ action: "report"') && app.includes('{ action: "delete"') &&
+    app.includes('{ action: "review"'));
   check("#121 client echo race keeps identity, one re-check",
     app.includes("authRaceRechecked") && app.includes("data.retryable && auth.user"));
 }
