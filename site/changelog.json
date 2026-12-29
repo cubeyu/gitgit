@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-29",
+          "version": "v435",
+          "items": {
+            "zh": [
+              "资讯卡不再重复标题：没有配图的资讯改为干净的文字排版，不再出现一大块灰色占位；来源、分类和时间也不会被挤成两行。"
+            ],
+            "en": [
+              "News cards no longer repeat the headline: stories without a cover image use clean text layout instead of a big grey placeholder, and source, category and time no longer wrap awkwardly."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-29",
           "version": "v434",
           "items": {
             "zh": [

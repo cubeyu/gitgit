@@ -11878,21 +11878,26 @@ function newsCardHTML(it) {
     ? (LANG === "zh" ? "刚刚" : "just now")
     : ageH < 24 ? (LANG === "zh" ? `${Math.floor(ageH)} 小时前` : `${Math.floor(ageH)}h ago`)
     : new Date(it.published).toLocaleDateString(LANG === "zh" ? "zh-CN" : "en-US"); /* v171 UI locale, not OS */
+  /* v435 (#138): one title per story. No image means no media
+     stage at all (editorial text card, no grey block repeating
+     the title); with an image the loading/failure fallback
+     carries only the source, never a second copy of the title.
+     An empty summary renders nothing instead of a blank hole. */
   return `
-  <div class="card-inner">
-    <div class="media news-media${it.image ? "" : " news-noimg"}" data-act="news" role="button" tabindex="0" aria-label="${esc(T.detailLabel)}" style="--slide-img:${esc(cssMediaUrl(it.image))}">
-      <div class="slide-fallback news-fallback"><span class="fb-owner">${esc(it.source)} · ${esc(T.newsTag)}</span><span class="fb-name news-fb-title">${esc(it.title)}</span></div>
-      ${it.image ? `<img class="news-img" src="${esc(mediaSrc(it.image))}" alt="" loading="lazy" data-load="news" data-err="remove">` : ""}
+  <div class="card-inner${it.image ? "" : " news-textonly"}">
+    ${it.image ? `<div class="media news-media" data-act="news" role="button" tabindex="0" aria-label="${esc(T.detailLabel)}" style="--slide-img:${esc(cssMediaUrl(it.image))}">
+      <div class="slide-fallback news-fallback" aria-hidden="true"><span class="fb-owner">${esc(it.source)} · ${esc(T.newsTag)}</span></div>
+      <img class="news-img" src="${esc(mediaSrc(it.image))}" alt="" loading="lazy" data-load="news" data-err="remove">
       <span class="media-badge">${esc(T.newsTag)}</span>
-    </div>
+    </div>` : ""}
     <div class="card-info news-info">
       <div class="meta-author news-source">
         <span class="avatar-wrap"><span class="avatar-fallback">${esc((it.source || "?")[0].toUpperCase())}</span></span>
-        <span>${esc(it.source)}</span><span class="news-when">${esc(newsCatLabel(it))}${when ? " · " + esc(when) : ""}</span>
+        <span class="news-source-name">${esc(it.source)}</span><span class="news-when">${esc(newsCatLabel(it))}${when ? " · " + esc(when) : ""}</span>
         ${trToggleHTML()}
       </div>
       <h2 class="repo-title news-title" data-act="news" role="button" tabindex="0">${esc(it.title)}</h2>
-      <p class="card-summary news-summary">${esc(it.summary || "")}</p>
+      ${it.summary ? `<p class="card-summary news-summary">${esc(it.summary)}</p>` : ""}
     </div>
   </div>
   <div class="rail-actions">
@@ -12167,8 +12172,7 @@ function wireNewsCard(card, it) {
   });
   card.querySelector(".act-share")?.addEventListener("click", (e) => { fxTap(e.currentTarget); openNewsSharePreview(it); });
   card.querySelector(".act-comment")?.addEventListener("click", (e) => { fxTap(e.currentTarget); openComments(it); });
-  /* v235 cover title same language as card title, never raw English big type */
-  wireNewsZh(card.querySelector(".news-fb-title"), it.title, true, 1);
+  /* v435 (#138): single title node, translated once */
   wireNewsZh(card.querySelector(".news-title"), it.title);
   wireNewsZh(card.querySelector(".news-summary"), it.summary || "", true);
 }
