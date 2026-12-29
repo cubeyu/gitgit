@@ -4,6 +4,11 @@
 
 ## 网页版 / Web
 
+### v444 · 2026-12-29
+
+一、安卓套壳版停止开发与分发：下载页撤下安装包，Android 改为原生版筹备中，先用网页版；旧 /android 链接仍落下载页。
+二、Android shell app retired: the package is removed from the download page and Android now shows the native app as in the works — use the web version for now; old /android links still land on the download page.
+
 ### v443 · 2026-12-29
 
 一、图标收尾：离线页、小工具、404 页、分享二维码与年度卡的旧蓝灰全部改成纯黑白中性色，404 图标版本键与全站对齐。

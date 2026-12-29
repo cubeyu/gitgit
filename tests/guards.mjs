@@ -31,6 +31,13 @@ check("index all assets same v", [...index.matchAll(/\?v=(\d+)/g)].every((m) => 
 }
 check("css version marker", css.includes("v" + ver));
 check("sw shell version", sw.includes("gitgit-shell-v" + ver));
+{
+  const shellLine = sw.split("\n").find((l) => l.startsWith("const SHELL")) || "";
+  // core-worker/core.wasm carry their own core version, excluded.
+  const shellVers = [...shellLine.matchAll(/"\/(?!core[-.])[^"]*\?v=(\d+)"/g)].map((m) => m[1]);
+  check("sw SHELL asset versions = index v", shellVers.length >= 9
+    && shellVers.every((v) => v === ver));
+}
 const changelog = JSON.parse(read("site/changelog.json"));
 const plat = Object.fromEntries(changelog.platforms.map((p) => [p.id, p.entries[0].version]));
 check("changelog web = index v", plat.web === "v" + ver);
@@ -44,16 +51,22 @@ check("theme old-webkit listener + pageshow", app.includes("schemeMq.addListener
 check("boot syncs theme-color metas", index.includes('querySelectorAll(\'meta[name="theme-color"]\')'));
 check("download theme sync", read("site/download.js").includes("mq.addListener"));
 
-// android version sync: app.js == app-version.json == changelog == /android
-const apk = (app.match(/APK_VERSION = "([\d.]+)"/) || [])[1];
+// v444 android shell retired: no package distributed anywhere,
+// native clients "in the works", /android lands on /download.
+// app-version.json stays as connectivity probe + retired notice
+// for already-installed shells, without any package link.
 const appVer = JSON.parse(read("site/app-version.json"));
-check("apk version sync", !!apk && appVer.versionName === apk && plat.android === apk);
+check("no apk version constant or package copy", !app.includes("APK_VERSION")
+  && !app.includes("官方 APK") && !app.includes("official APK"));
+check("app-version has no package link", !("apk" in appVer)
+  && appVer.notes.includes("停止开发"));
 check("/android lands on download page", redirects.includes("/android /download 302"));
-check("/download never auto-downloads apk", !/^\/download\s+\/download\/gitgit-[\d.]+\.apk\s/m.test(redirects)
-  && existsSync(new URL("../site/download.html", import.meta.url))
-  && read("site/download.js").includes("app-version.json"));
-check("apk file exists", existsSync(new URL(`../site/download/gitgit-${apk}.apk`, import.meta.url)));
-check("android download entry visible", app.includes("apk-download") && app.includes('href="/download"'));
+check("no apk redirect or download button", !redirects.includes(".apk")
+  && !read("site/download.html").includes(".apk")
+  && !read("site/download.js").includes("app-version.json"));
+check("no apk files shipped", !existsSync(new URL("../site/download", import.meta.url))
+  || readdirSync(new URL("../site/download", import.meta.url)).every((f) => !f.endsWith(".apk")));
+check("download entry visible", app.includes("apk-download") && app.includes('href="/download"'));
 
 // syntax: every shipped JS parses (the enrichCap class of bug).
 // Single-process SourceTextModule when deploy passes
@@ -590,7 +603,7 @@ check("payment entry: founder Alipay + WeChat fallback, passphrase voluntary",
   read("site/download.html").includes("qr-qq-vanguard-group.jpg") &&
   read("site/download.html").includes("qr-qq-user-group.jpg") &&
   !read("site/download.html").includes("按捐赠金额兑换") &&
-  app.includes("支付宝口令仅为自愿支持作者") &&
+  read("site/download.html").includes("支付宝口令仅为自愿支持作者") &&
   !app.includes("按捐赠金额兑换"));
 // #94 topbar strip: chips never hidden at rest, edge fade only
 // toward real overflow, fit keeps continuous scroll position.

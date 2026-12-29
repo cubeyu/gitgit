@@ -93,7 +93,7 @@
 
 ## v21 真实用户反馈（2026-12-21）— superseded（翻译见 v114/v141，收藏文案已废）
 - 翻译切换钮 `.tr-btn`：卡片钩子行与详情摘要旁的胶囊钮（译/原文/译文/翻译中），仅当文本语言与系统语言不一致时出现。零额度链：本地缓存 → 浏览器内置 Translator API（端侧免费）→ MyMemory 免费接口（访客自己 IP 额度，只送公开简介文本）；译一次记住自动翻译，点原文关闭。失败人话提示可重试。
-- 安装说明 sheet：`beforeinstallprompt` 被捕获抑制，绝不自动弹；入口常驻信息层与设置「添加到主屏幕」。文案定版：gitgit 网页加主屏幕即 App（优先），另有官方安卓 APK（win.songsong.gitgit，GitHub Release 直链）；同页附 GitHub 官方安卓 App（包名 com.github.android）镜像链接 Uptodown/APKMirror/APKPure/AndroidPot 多链接防挂，标注第三方非官方托管、XAPK 需安装器、核对包名签名自担。
+- 安装说明 sheet：`beforeinstallprompt` 被捕获抑制，绝不自动弹；入口常驻信息层与设置「添加到主屏幕」。文案定版（v444 更新）：gitgit 网页加主屏幕即 App，原安卓套壳版已停发，原生客户端筹备中。
 - 新手引导 sheet：首次访问一屏（是什么/怎么刷/收藏即 Star/点头像/小词典），可跳过，只出现一次；信息层与设置可重看。术语人话注：仓库＝开源项目、Star＝收藏点赞、Fork＝复制到自己账号。
 
 ## v21b 定版修正（2026-12-21）— 部分 superseded（翻译零痕迹/限流 toast/频道层级已废；液态玻璃抛弃、星标/复刻术语仍现行）
@@ -103,7 +103,7 @@
 - 液态玻璃已抛弃（2026-12-21 维护者定版，v112 删引擎）：纯 CSS 表面，禁再引入。
 - 频道行层级：顶栏 z40+渐变底，卡片上边距 136px，OG 卡不压频道文字。
 - 状态提示统一 toast 规范：一次性轻 toast、自动消失、不常驻、不占版面；限流等状态提示一律 toast，禁止常驻横幅占版面。
-- 安卓：gitgit 官方 APK win.songsong.gitgit（android/ 源码入仓，keystore 不入仓），站内 /download/ 直链+GitHub Release 说明；GitHub 官方 App 多镜像+XAPK 教程同页。
+- 安卓：原套壳版已停止开发与分发（v444），原生客户端筹备中，下载页只列筹备状态。
 
 ## v22b/v50/v51 guards (2026-12-21) — superseded（封面定死尺寸/守卫条数已演进，现行见 v115+ 与 tests/guards.mjs）
 - Cover spec fixed: near-full-width 2:1 (390px viewport => 354x177, top 132px under channels), demo fills, OG complete contain, rail room only on card-info (76px), never shrink media.
