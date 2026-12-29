@@ -4208,9 +4208,19 @@ function clearSkeletons() {
     x.classList.add("skeleton-leaving");
     x.setAttribute("aria-hidden", "true");
     document.body.appendChild(x);
-    requestAnimationFrame(() => requestAnimationFrame(() =>
-      x.classList.add("skeleton-gone")));
-    setTimeout(() => x.remove(), 320);
+    /* v440: the removal clock starts only once the fade does.
+       Cold-start commit work can starve the double rAF for
+       200ms+ (over 600ms on slow CPUs); a timer armed here would
+       remove the overlay before opacity ever moved — a hard cut.
+       The fallback only starts the fade if frames never arrive,
+       so removal always trails a full 260ms transition. */
+    const startFade = () => {
+      if (x.classList.contains("skeleton-gone")) return;
+      x.classList.add("skeleton-gone");
+      setTimeout(() => x.remove(), 300);
+    };
+    requestAnimationFrame(() => requestAnimationFrame(startFade));
+    setTimeout(startFade, 1500);
   });
 }
 /* v383 following states: one classifier for every following-feed

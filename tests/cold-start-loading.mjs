@@ -303,12 +303,32 @@ check("notice styled", css.includes(".auth-retry-notice{"));
     good.skel.classes.has("skeleton-leaving") &&
     good.skel.attrs["aria-hidden"] === "true" &&
     good.feedEl.children.length === 0);
+  // Removal must not be armed before the fade starts: cold-start
+  // commit work can starve the double rAF past any fixed timer,
+  // which removed the overlay at opacity 1 (QAQ FAIL on PR #154).
+  check("skeleton crossfade: no removal timer before fade starts (v440)",
+    !good.skel.classes.has("skeleton-gone") &&
+    good.timers.length === 1 && good.timers[0][1] === 1500 &&
+    good.skel.parent === good.body);
   while (good.rafs.length) good.rafs.shift()();
   check("skeleton crossfade: gone class after frames, still mounted (v440)",
     good.skel.classes.has("skeleton-gone") && good.skel.parent === good.body);
-  check("skeleton crossfade: removed only by the fade timer (v440)",
-    good.timers.length === 1 && good.timers[0][1] === 320 &&
-    (good.timers[0][0](), good.skel.parent === null));
+  check("skeleton crossfade: removal trails fade start by 300ms (v440)",
+    good.timers.length === 2 && good.timers[1][1] === 300 &&
+    (good.timers[0][0](), good.timers.length === 2) &&
+    (good.timers[1][0](), good.skel.parent === null));
+  // Starved frames: the fallback starts the fade itself instead of
+  // removing, so the transition still runs in full before removal.
+  const slow = run(({ clearSkeletons, clearFeedCards }) => { clearSkeletons(); clearFeedCards(); });
+  slow.timers[0][0]();
+  check("skeleton crossfade: fallback fades, never hard-cuts (v440)",
+    slow.skel.classes.has("skeleton-gone") &&
+    slow.skel.parent === slow.body &&
+    slow.timers.length === 2 && slow.timers[1][1] === 300);
+  while (slow.rafs.length) slow.rafs.shift()();
+  check("skeleton crossfade: late frames do not re-arm removal (v440)",
+    slow.timers.length === 2 &&
+    (slow.timers[1][0](), slow.skel.parent === null));
   // Counterexample: the old order really did destroy it in place.
   const bad = run(({ clearSkeletons, clearFeedCards }) => { clearFeedCards(); clearSkeletons(); });
   check("skeleton crossfade: old order hard-cuts (counterexample)",
