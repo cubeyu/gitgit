@@ -3,9 +3,9 @@
    the shell sat at v158 while the page moved to v161, so an offline
    load could pair a current index with three-versions-old JS/CSS.
    API requests always go to network; feed.json is network-first below. */
-const CACHE = "gitgit-shell-v425";
+const CACHE = "gitgit-shell-v426";
 const FEED_CACHE = "gitgit-feed"; /* v244 pool SWR, survives shell bumps */
-const SHELL = ["/", "/styles.css?v=425", "/app.js?v=425", "/selftrack.js?v=425", "/refresh-core.js?v=425", "/feed-v1.js?v=425", "/live-feed.js?v=425", "/manifest.webmanifest?v=425", "/favicon.svg?v=425", "/icon-180.png?v=425", "/apple-touch-icon.png", "/core-worker.js?v=306", "/core.wasm?v=306"];
+const SHELL = ["/", "/styles.css?v=426", "/app.js?v=426", "/selftrack.js?v=426", "/refresh-core.js?v=426", "/feed-v1.js?v=426", "/live-feed.js?v=426", "/manifest.webmanifest?v=426", "/favicon.svg?v=426", "/icon-180.png?v=426", "/apple-touch-icon.png", "/core-worker.js?v=306", "/core.wasm?v=306"];
 
 self.addEventListener("install", (e) => {
   /* v252 resilient install: one slow/blocked asset (icon/manifest

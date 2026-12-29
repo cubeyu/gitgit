@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-29",
+          "version": "v426",
+          "items": {
+            "zh": [
+              "评论举报、删除与审核不再误判掉线：和星标一样先复核登录状态再重试一次。"
+            ],
+            "en": [
+              "Comment report, delete and review no longer false-sign-out on a refresh race: identity is re-checked and the action retried once, like starring."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-29",
           "version": "v425",
           "items": {
             "zh": [
