@@ -24,6 +24,9 @@ const changelog = JSON.parse(read("site/changelog.json"));
 const plat = Object.fromEntries(changelog.platforms.map((p) => [p.id, p.entries[0].version]));
 check("changelog web = index v", plat.web === "v" + ver);
 check("changelog four platforms", ["web", "android", "dsh", "ios"].every((k) => k in plat));
+// v428 (#117): Web Analytics retained by owner decision must stay disclosed
+// in both languages wherever statsNote renders (About + Settings).
+check("web analytics disclosed zh+en", (app.match(/Cloudflare Web Analytics/g) || []).length >= 2 && (app.match(/T\.statsNote/g) || []).length >= 2 && ["不用 Cookie", "国家/地区", "页面性能", "不记录你看过", "不卖数据", "聚合的请求与安全日志", "no cookies", "country/region", "page performance", "does not record which repos", "never sold", "aggregate request and security logs"].every((k) => app.includes(k)));
 // v412 (#107): iOS appearance follow must not regress to
 // addEventListener-only or OS-scoped chrome colour.
 check("theme old-webkit listener + pageshow", app.includes("schemeMq.addListener") && app.includes('"pageshow"'));
