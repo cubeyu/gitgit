@@ -555,7 +555,7 @@ check("media anti-flash preload and fade (#124)",
     app.includes("CHAN_CACHE_FIRST_BATCH = 12"));
   check("cache-hit switch same frame, no skeleton in restore path",
     !restoreSeg.includes("skeletonCard") && !restoreSeg.includes("await ") &&
-    restoreSeg.includes("refreshChannelInBackground(chan)") &&
+    restoreSeg.includes("cc.refresh(chan)") &&
     app.indexOf("if (reset && opts.restore") <
       app.indexOf("feedEl.appendChild(skeletonCard"));
   check("idle prewarm order neighbours>core>history, weak-net one",
@@ -574,9 +574,9 @@ check("media anti-flash preload and fade (#124)",
     app.includes("st.items.slice(from, from + 2)") &&
     app.includes("im.decode().catch(() => {})"));
   check("invalidation: pool/auth/star dirty, follow drops following",
-    app.includes('markChannelDirty(CHANNEL_IDS, "auth")') &&
-    app.includes('invalidateChannelCache("following", "auth")') &&
-    app.includes('invalidateChannelCache("following", "follow")') &&
+    app.includes('__channelCache?.dirty(CHANNEL_IDS, "auth")') &&
+    app.includes('__channelCache?.invalidate("following", "auth")') &&
+    app.includes('__channelCache?.invalidate("following", "follow")') &&
     (app.match(/"pool"\)/g) || []).length >= 1 &&
     (app.match(/"star"\)/g) || []).length >= 1 &&
     app.includes("CHAN_CACHE_STALE_MS"));

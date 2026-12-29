@@ -1194,9 +1194,9 @@ async function loadAuth(force = false, echo = false) { /* v252 identity first, e
            actively drops the following cache (previous account's
            feed must never render for the new identity). */
         if (prevLogin !== (auth.user?.login || null)) {
-          markChannelDirty(CHANNEL_IDS, "auth");
-          invalidateChannelCache("following", "auth");
-          scheduleChannelPrewarm();
+          window.__channelCache?.dirty(CHANNEL_IDS, "auth");
+          window.__channelCache?.invalidate("following", "auth");
+          window.__channelCache?.prewarm();
         }
         /* Legacy broad grant: say so once per page load instead of
            claiming the minimal scope set already applies. */
@@ -1291,8 +1291,8 @@ function renderAuthBtn() {
 /* Token revoked/expired server-side: drop stale login state and offer */
 function sessionExpired(it, type, quiet) {
   auth.user = null; auth.starred = new Set(); auth.state = "ready";
-  markChannelDirty(CHANNEL_IDS, "auth"); /* v433 */
-  invalidateChannelCache("following", "auth"); /* v433 */
+  window.__channelCache?.dirty(CHANNEL_IDS, "auth"); /* v433 */
+  window.__channelCache?.invalidate("following", "auth"); /* v433 */
   try { localStorage.removeItem("gg-auth-hint"); } catch {}
   authEpoch++; followingSet.clear(); persistPrefs(); /* v187 no cross-account residue */
   if (profileCtx?.data) { profileCtx.data.is_following = false;
@@ -3025,7 +3025,7 @@ function snapshotChannel(chan) {
     cards[Math.max(0, settledIdx)]?.dataset.full || st.anchor);
   st.page = page; st.hasMore = hasMore;
   st.updatedAt = Date.now();
-  touchChannelCache(st.channel, true); /* v433 keep-alive LRU */
+  window.__channelCache?.touch(st.channel, true); /* v433 LRU */
   return st;
 }
 /* Store a finished batch into a channel the user already left, so
@@ -3320,9 +3320,16 @@ function scheduleChannelPrewarm() {
     requestIdleCallback(run, { timeout: 1500 });
   else setTimeout(run, 300);
 }
+/* Hook surface for call sites outside this layer (auth, star,
+   follow, pool): optional-chained so segment-extracting tests
+   that stub neighbours never need the whole cache layer. */
 window.__channelCache = { meta: chanCacheMeta,
   has: channelCacheHas, order: channelPrewarmOrder,
-  prewarm: scheduleChannelPrewarm }; /* QA probe, read-only use */
+  prewarm: scheduleChannelPrewarm, touch: touchChannelCache,
+  dirty: markChannelDirty, invalidate: invalidateChannelCache,
+  refresh: refreshChannelInBackground,
+  decode: decodeChannelHeadMedia, trim: trimChannelCache,
+  metaOf: chanMeta };
 
 
 /* Cover chain: OG first (complete 2:1), then README demo media, then a */
@@ -5594,7 +5601,7 @@ async function loadFeedPool(force = false) {
       /* v433 a refreshed pool dirties pool-channel caches; they
          serve the old batch first and refresh behind it. */
       if (prevPoolGen && prevPoolGen !== data.generated_at)
-        markChannelDirty(CHANNEL_IDS.filter((c) =>
+        window.__channelCache?.dirty(CHANNEL_IDS.filter((c) =>
           !["news", "following", "gitcode"].includes(c)), "pool");
       return feedPool;
     };
@@ -6345,13 +6352,14 @@ function tryRestoreChannel(chan, opts = {}) {
   /* v433 cache hit rendered synchronously above (same frame, no
      skeleton); a dirty/stale cache refreshes behind the reading
      position, and neighbours prewarm in idle time. */
-  touchChannelCache(chan, true);
-  decodeChannelHeadMedia(chan);
-  const cm = chanMeta(chan);
-  if (cm.dirty || Date.now() - cm.ts > CHAN_CACHE_STALE_MS)
-    refreshChannelInBackground(chan);
-  trimChannelCache();
-  scheduleChannelPrewarm();
+  const cc = window.__channelCache;
+  cc?.touch(chan, true);
+  cc?.decode(chan);
+  const cm = cc?.metaOf(chan);
+  if (cm && (cm.dirty || Date.now() - cm.ts > CHAN_CACHE_STALE_MS))
+    cc.refresh(chan);
+  cc?.trim();
+  cc?.prewarm();
   return true;
 }
 async function loadFeed(reset, opts = {}) {
@@ -6961,14 +6969,16 @@ async function loadFeed(reset, opts = {}) {
         loadFeed(true, queued.opts).then(queued.resolve, queued.resolve);
       else queued.resolve(false);
     }
-    if (loadOk) { /* v433 landed load is a fresh cache entry */
-      const cm = chanMeta(chan);
+    if (loadOk && window.__channelCache) {
+      /* v433 landed load is a fresh cache entry */
+      const cc = window.__channelCache;
+      const cm = cc.metaOf(chan);
       cm.ts = Date.now(); cm.dirty = false;
       if (chan === channel) {
-        touchChannelCache(chan, true);
-        decodeChannelHeadMedia(chan);
-        trimChannelCache();
-        scheduleChannelPrewarm();
+        cc.touch(chan, true);
+        cc.decode(chan);
+        cc.trim();
+        cc.prewarm();
       }
     }
     if (resolveCurrent) resolveCurrent(loadOk);
@@ -7064,7 +7074,7 @@ async function setStarOnce(it, card, want, delta = want ? 1 : -1, opts = {}) {
       new Error("rate"), { rateLimited: true });
     if (!res.ok) throw new Error("star failed");
     learnTaste(it, want ? 2 : -1);
-    markChannelDirty(CHANNEL_IDS.filter((c) =>
+    window.__channelCache?.dirty(CHANNEL_IDS.filter((c) =>
       !["news", "following", "gitcode"].includes(c)), "star"); /* v433 */
     if (want) window.GitGitSelfTrack?.recordAction("star", it);
     /* v301 moose burst on every confirmed star (维护者: 星标改麋鹿
@@ -10863,10 +10873,10 @@ async function toggleFollowOnce(login) {
     /* v433 following cache actively invalidated by a follow
        change, then refilled in the background (prewarm when away,
        behind-the-handed refresh when reading it now). */
-    invalidateChannelCache("following", "follow");
+    window.__channelCache?.invalidate("following", "follow");
     if (channel === "following" && feedMode === "home")
-      refreshChannelInBackground("following");
-    else scheduleChannelPrewarm();
+      window.__channelCache?.refresh("following");
+    else window.__channelCache?.prewarm();
     if (want) window.GitGitSelfTrack?.recordAction("follow", null, login);
     /* v304 no redundant success toast: follow button morphs in place */
   } catch (e) {
