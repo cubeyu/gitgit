@@ -493,7 +493,7 @@ check("v410 notice compact card not full-width pill (#101)",
   check("news filtered-empty is caught-up, not an error",
     app.includes("T.newsDone") && app.includes("if (all.length) {"));
   check("news failure is error+retry, not fake empty",
-    app.includes('"newsRetry"') && app.includes("newsForce = true; loadFeed(true)"));
+    app.includes('"newsRetry"') && app.includes("newsForce = true; loadFeed(true, { refreshReceipt: \"always\" })"));
   check("news v420 source layers + summary-only admission (#97)",
     newsFn.includes('source: "IT之家"') && newsFn.includes('source: "开源中国"') &&
     newsFn.includes('source: "V2EX"') && newsFn.includes("selectBalancedNews") &&
@@ -617,11 +617,11 @@ check("media anti-flash preload and fade (#124)",
   check("prewarm resumes after busy break, preview follows data",
     app.includes("setTimeout(scheduleChannelPrewarm, 600);") &&
     app.includes("window.__previewPrewarm?.();") &&
-    app.includes("for (const dir of [-2, -1, 1, 2])"));
+    app.includes("prewarmDirs([-2, 2])"));
   check("background news failure silent, explicit only",
     app.includes("let newsNoticeExplicit = false;") &&
     app.includes("if (!newsNoticeExplicit) return;") &&
-    app.includes('if (opts.refreshReceipt === "always") newsNoticeExplicit = true;'));
+    app.includes("newsNoticeExplicit = true; newsNoticeKey = \"\";"));
   check("news refresh empty keeps readable cards",
     app.includes("RC.restoreSnapshot(st, st.previous); st.previous = null;") &&
     app.includes("page = st.page || 1; hasMore = st.hasMore;") &&
@@ -639,7 +639,7 @@ check("media anti-flash preload and fade (#124)",
   check("preview prewarm split frames, data-ready before clear",
     app.includes("prewarmDirs([-1, 1])") &&
     app.includes("prewarmDirs([-2, 2])") &&
-    app.index("const dataReady") < app.index("st.items = []; st.cursor = 0"));
+    app.indexOf("const dataReady") < app.indexOf("st.items = []; st.cursor = 0"));
 }
 
 console.log(`guards: ${total - fails}/${total} PASS`);
