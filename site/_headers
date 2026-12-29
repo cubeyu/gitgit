@@ -12,7 +12,7 @@
 # bump it with every version or the preload points at a stale
 # immutable URL nobody requests.
 /
-  Link: </feed.json>; rel=preload; as=fetch; crossorigin=anonymous, </app.js?v=441>; rel=preload; as=script, </styles.css?v=441>; rel=preload; as=style
+  Link: </feed.json>; rel=preload; as=fetch; crossorigin=anonymous, </app.js?v=443>; rel=preload; as=script, </styles.css?v=443>; rel=preload; as=style
 
 /styles.css
   Cache-Control: public, max-age=31536000, immutable

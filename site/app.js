@@ -13296,7 +13296,7 @@ for (const ev of ["pointerup", "pointercancel", "pointermove"])
   document.addEventListener(ev, () => clearTimeout(installPressT), { passive: true });
 
 
-/* v230 logo: software icon = blue-purple git; brand text gitgit;
+/* logo: software icon = black tile, white git (white tile only on dark ground); brand text gitgit;
    elsewhere serif gitgit text only, no blue background. */
 function drawLogoBadge(ctx, x, y) {
   ctx.fillStyle = "#fff"; ctx.font = "400 64px Georgia, 'Times New Roman', serif";
@@ -13317,7 +13317,7 @@ async function drawGitgitQR(ctx, url, right, bottom, box) {
   const x0 = right - box, y0 = bottom - box;
   ctx.beginPath(); ctx.roundRect(x0, y0, box, box, Math.round(box * 0.14));
   ctx.fillStyle = "#fff"; ctx.fill();
-  ctx.strokeStyle = "rgba(13,17,23,0.12)"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.strokeStyle = "rgba(0,0,0,0.12)"; ctx.lineWidth = 2; ctx.stroke();
   const ink = "#000000", r = cell * 0.22;
   const finder = (fx, fy) => {
     ctx.beginPath(); ctx.roundRect(fx, fy, cell * 7, cell * 7, cell * 1.9);
@@ -13343,9 +13343,7 @@ async function drawGitgitQR(ctx, url, right, bottom, box) {
   ctx.beginPath(); ctx.roundRect(bx - 4, by - 4, bw + 8, bw + 8, bw * 0.34);
   ctx.fillStyle = "#fff"; ctx.fill();
   ctx.beginPath(); ctx.roundRect(bx, by, bw, bw, bw * 0.3);
-  const lg = ctx.createLinearGradient(bx, by, bx + bw, by + bw);
-  lg.addColorStop(0, "#0265ff"); lg.addColorStop(0.55, "#2b1ed7"); lg.addColorStop(1, "#9144ce");
-  ctx.fillStyle = lg; ctx.fill(); /* v224 logo gradient badge */
+  ctx.fillStyle = "#000"; ctx.fill(); /* black tile, white git */
   ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.font = `800 ${Math.round(bw * 0.36)}px Georgia, serif`; /* v230 git badge */
   ctx.fillText("git", x0 + box / 2, y0 + box / 2 + bw * 0.04);

@@ -4,6 +4,16 @@
 
 ## 网页版 / Web
 
+### v443 · 2026-12-29
+
+一、图标收尾：离线页、小工具、404 页、分享二维码与年度卡的旧蓝灰全部改成纯黑白中性色，404 图标版本键与全站对齐。
+二、Icon finish: offline page, widget, 404, share QR and annual card drop old blue-grey for neutral black/white; the 404 icon version key now matches the site.
+
+### v442 · 2026-12-29
+
+一、图标统一黑底白 git，旧蓝紫图标删除；白底黑字只用于深色背景。
+二、Icon unified as white git on black; old blue-purple removed, white tile only for dark backgrounds.
+
 ### v439 · 2026-12-29
 
 一、全站头像统一：没有头像时只显示一个首字母，占满圆圈正中；个人主页与通知页头像对齐。

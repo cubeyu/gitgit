@@ -3,9 +3,9 @@
    the shell sat at v158 while the page moved to v161, so an offline
    load could pair a current index with three-versions-old JS/CSS.
    API requests always go to network; feed.json is network-first below. */
-const CACHE = "gitgit-shell-v441";
+const CACHE = "gitgit-shell-v443";
 const FEED_CACHE = "gitgit-feed"; /* v244 pool SWR, survives shell bumps */
-const SHELL = ["/", "/styles.css?v=441", "/app.js?v=441", "/selftrack.js?v=441", "/refresh-core.js?v=441", "/feed-v1.js?v=441", "/live-feed.js?v=441", "/manifest.webmanifest?v=441", "/favicon.svg?v=441", "/icon-180.png?v=441", "/apple-touch-icon.png", "/core-worker.js?v=306", "/core.wasm?v=306"];
+const SHELL = ["/", "/styles.css?v=443", "/app.js?v=443", "/selftrack.js?v=443", "/refresh-core.js?v=443", "/feed-v1.js?v=443", "/live-feed.js?v=443", "/manifest.webmanifest?v=443", "/favicon.svg?v=443", "/icon-180.png?v=443", "/apple-touch-icon.png", "/core-worker.js?v=306", "/core.wasm?v=306"];
 
 self.addEventListener("install", (e) => {
   /* v252 resilient install: one slow/blocked asset (icon/manifest
@@ -56,8 +56,8 @@ self.addEventListener("fetch", (e) => {
           "<body style='background:#000000;color:#fff;font-family:sans-serif;display:grid;place-items:center;height:100vh;margin:0;text-align:center'>" +
           "<div><h1 style='font-family:Georgia'>gitgit</h1>" +
           "<p>网络太慢或打不开，试试备用入口</p>" +
-          "<p><a style='color:#7aa2ff' href='https://gitgit.pages.dev/'>gitgit.pages.dev</a></p>" +
-          "<p><a style='color:#7aa2ff' href='/'>重新加载</a></p></div>" +
+          "<p><a style='color:#ffffff;text-decoration:underline' href='https://gitgit.pages.dev/'>gitgit.pages.dev</a></p>" +
+          "<p><a style='color:#ffffff;text-decoration:underline' href='/'>重新加载</a></p></div>" +
           "</body>", { headers: { "Content-Type": "text/html; charset=utf-8" } });
       }
     })());
