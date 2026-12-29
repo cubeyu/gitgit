@@ -1188,7 +1188,16 @@ async function loadAuth(force = false, echo = false) { /* v252 identity first, e
         }
         if (data.user) authRaceRechecked = false;
         auth.configured = data.configured;
+        const prevLogin = auth.user?.login || null;
         auth.user = data.user || null;
+        /* v433 identity change dirties every channel cache and
+           actively drops the following cache (previous account's
+           feed must never render for the new identity). */
+        if (prevLogin !== (auth.user?.login || null)) {
+          window.__channelCache?.dirty(CHANNEL_IDS, "auth");
+          window.__channelCache?.invalidate("following", "auth");
+          window.__channelCache?.prewarm();
+        }
         /* Legacy broad grant: say so once per page load instead of
            claiming the minimal scope set already applies. */
         if (data.user && data.reauthorize_required && !reauthNoticeShown) {
@@ -1282,6 +1291,8 @@ function renderAuthBtn() {
 /* Token revoked/expired server-side: drop stale login state and offer */
 function sessionExpired(it, type, quiet) {
   auth.user = null; auth.starred = new Set(); auth.state = "ready";
+  window.__channelCache?.dirty(CHANNEL_IDS, "auth"); /* v433 */
+  window.__channelCache?.invalidate("following", "auth"); /* v433 */
   try { localStorage.removeItem("gg-auth-hint"); } catch {}
   authEpoch++; followingSet.clear(); persistPrefs(); /* v187 no cross-account residue */
   if (profileCtx?.data) { profileCtx.data.is_following = false;
@@ -3014,6 +3025,7 @@ function snapshotChannel(chan) {
     cards[Math.max(0, settledIdx)]?.dataset.full || st.anchor);
   st.page = page; st.hasMore = hasMore;
   st.updatedAt = Date.now();
+  window.__channelCache?.touch(st.channel, true); /* v433 LRU */
   return st;
 }
 /* Store a finished batch into a channel the user already left, so
@@ -3040,6 +3052,284 @@ function stashChannelBatch(chan, items, more) {
   st.loading = false; st.error = null; st.updatedAt = Date.now();
   return st;
 }
+
+/* v433 channel preload (keep-alive data layer): every channel's
+   handed cards / scroll anchor / rendered set / page already live
+   in its own queue state (v394); this layer adds the cache policy
+   on top — timestamp + dirty flag per channel, idle prewarm of
+   unvisited channels (neighbours, then recommend/following/news,
+   then visit history), head-media decode, background-only refresh
+   of dirty/stale caches, and a memory cap (recent channels keep
+   full state, the rest keep only their first batch handed).
+   Switching to a cached channel renders synchronously from the
+   queue (tryRestoreChannel) — no skeleton, no await; the skeleton
+   is only for a channel never visited and not prewarmed. */
+const CHAN_CACHE_FULL_KEEP = 4;
+const CHAN_CACHE_FIRST_BATCH = 12;
+const CHAN_CACHE_STALE_MS = 5 * 60 * 1000;
+const chanCacheMeta = new Map(); /* chan -> {ts,dirty,visited,lastUsed} */
+const chanVisitHistory = [];
+function chanMeta(chan) {
+  if (!chanCacheMeta.has(chan))
+    chanCacheMeta.set(chan, { ts: 0, dirty: false, visited: false,
+      lastUsed: 0, prewarming: false, refreshing: false,
+      decoded: new Set() });
+  return chanCacheMeta.get(chan);
+}
+function touchChannelCache(chan, visited) {
+  const m = chanMeta(chan);
+  m.lastUsed = Date.now();
+  if (visited) {
+    m.visited = true;
+    const i = chanVisitHistory.indexOf(chan);
+    if (i >= 0) chanVisitHistory.splice(i, 1);
+    chanVisitHistory.unshift(chan);
+  }
+  return m;
+}
+function markChannelDirty(chans, reason) {
+  for (const chan of chans || []) {
+    const m = chanMeta(chan);
+    m.dirty = true; m.dirtyReason = reason || "";
+  }
+}
+/* Active invalidation: drop the cached queue whole (following
+   after a follow/unfollow or an identity change must never serve
+   the previous set). The next entry rebuilds, or idle prewarm
+   refills it in the background first. */
+function invalidateChannelCache(chan, reason) {
+  const st = channelQueues.peek(chan);
+  if (st) {
+    st.items = []; st.cursor = 0; st.scrollIndex = 0; st.anchor = "";
+    st.displayed = new Set(); st.key = ""; st.page = 0;
+    st.hasMore = true; st.error = null;
+  }
+  const m = chanMeta(chan);
+  m.ts = 0; m.dirty = true; m.dirtyReason = reason || "";
+  m.decoded.clear();
+}
+function channelCacheHas(chan) {
+  const st = channelQueues.peek(chan);
+  return !!(st && st.cursor > 0 &&
+    st.items.slice(0, st.cursor).some((it) => it?.full_name));
+}
+/* Memory cap: the most recent CHAN_CACHE_FULL_KEEP channels (plus
+   the one on screen) keep their full handed history; every other
+   channel keeps only its first batch handed, so switching back
+   still lands on content instantly. Unhanded pool queue entries
+   are shared item references and stay for paging. */
+function trimChannelCache() {
+  const ranked = [...chanCacheMeta.entries()]
+    .sort((a, b) => b[1].lastUsed - a[1].lastUsed)
+    .map(([chan]) => chan);
+  const keep = new Set(ranked.slice(0, CHAN_CACHE_FULL_KEEP));
+  keep.add(channel);
+  for (const chan of ranked) {
+    if (keep.has(chan)) continue;
+    const st = channelQueues.peek(chan);
+    if (!st || st.cursor <= CHAN_CACHE_FIRST_BATCH) continue;
+    const handed = st.items.slice(0, CHAN_CACHE_FIRST_BATCH);
+    const unhanded = st.items.slice(st.cursor);
+    st.items = [...handed, ...unhanded];
+    st.cursor = handed.length;
+    if (!handed.some((it) => it.full_name === st.anchor))
+      RC.setScroll(st, 0, handed[0]?.full_name || "");
+  }
+}
+/* v433 media pre-decode: the first two cards a cached channel
+   will land on (anchor + next) decode their cover image off-DOM
+   ahead of the switch, same decode-then-show mechanism as the
+   v432 anti-flash enrichment, extended to the channel layer. */
+function decodeChannelHeadMedia(chan) {
+  const st = channelQueues.peek(chan);
+  if (!st || document.hidden) return;
+  const m = chanMeta(chan);
+  const from = Math.max(0, st.scrollIndex || 0);
+  for (const it of st.items.slice(from, from + 2)) {
+    if (!it?.full_name || m.decoded.has(it.full_name)) continue;
+    const url = it.kind === "news" ? it.image
+      : carouselSlides(it).find((x) => x.t !== "video" && x.u)?.u;
+    if (!url) continue;
+    m.decoded.add(it.full_name);
+    const im = new Image();
+    im.src = mediaSrc(url);
+    if (im.decode) im.decode().catch(() => {});
+  }
+}
+/* Background refresh of a dirty/stale cache: new items only ever
+   join behind the handed region (stash / silentRefresh tail), so
+   the card on screen never moves, flashes or repeats. Failure
+   keeps the old cache exactly as it was. */
+async function refreshChannelInBackground(chan) {
+  const m = chanMeta(chan);
+  /* following may refill from actively-invalidated empty (v433);
+     other channels only refresh an existing cache. */
+  if (m.refreshing || (!channelCacheHas(chan) && chan !== "following"))
+    return;
+  m.refreshing = true;
+  const before = channelQueues.peek(chan)?.cursor || 0;
+  try {
+    if (chan === "news") {
+      const all = await loadNews().catch(() => []);
+      const st = queueState(chan);
+      const items = (all || []).filter((it) =>
+        (newsCatFilter === "all" || it.category === newsCatFilter) &&
+        !st.displayed.has(it.full_name) &&
+        !notInterested.has(it.full_name)).slice(0, 16);
+      if (items.length) stashChannelBatch(chan, items, true);
+    } else if (chan === "following") {
+      if (auth.state === "ready" && !auth.user) return;
+      const res = await fetchTimeout("/api/following-feed", {}, 9000);
+      if (!res.ok) return;
+      const data = await res.json().catch(() => ({}));
+      const st = queueState(chan);
+      const items = (data.items || []).map(borrowFromPool).filter((it) =>
+        it?.full_name && !st.displayed.has(it.full_name) &&
+        !notInterested.has(it.full_name) &&
+        !blockedAuthors.has(String(it.owner || "").toLowerCase()));
+      if (items.length) stashChannelBatch(chan, items, false);
+    } else if (chan === "gitcode") {
+      const items = await fetchGitcodeFeedItems("AI").catch(() => []);
+      if (items.length) stashChannelBatch(chan, items, false);
+    } else {
+      await loadFeedPool().catch(() => null);
+      if (!feedPool) return;
+      const st = queueState(chan);
+      RC.silentRefresh(st,
+        orderLocal(localItemsFor(chan), chan, sessionSeed),
+        { preserveOrder: true, recentMode: "allow",
+          recentSeen: seen, exclude: feedExcluded });
+      if (RC.unhandedCount(st) > 0) st.hasMore = true;
+    }
+    m.ts = Date.now(); m.dirty = false;
+    decodeChannelHeadMedia(chan);
+    const added = (channelQueues.peek(chan)?.cursor || 0) - before;
+    if (added > 0 && chan === channel && feedMode === "home")
+      showRefreshNotice(added, "newOnly");
+  } catch { /* old cache stays; next entry retries */ }
+  finally { m.refreshing = false; }
+}
+/* Idle prewarm of one unvisited channel: pool channels compute
+   their first batch from the local pool, news pulls loadNews,
+   following pulls following-feed — all stashed into the channel
+   queue so the first switch is a cache hit, not a load. A dirty
+   cached channel refreshes in the background instead. */
+async function prewarmChannel(chan) {
+  const m = chanMeta(chan);
+  if (m.prewarming || chan === channel) return;
+  if (channelCacheHas(chan)) {
+    if (m.dirty || Date.now() - m.ts > CHAN_CACHE_STALE_MS)
+      await refreshChannelInBackground(chan);
+    else decodeChannelHeadMedia(chan);
+    return;
+  }
+  m.prewarming = true;
+  try {
+    if (chan === "news") {
+      const all = await loadNews().catch(() => []);
+      const items = (all || []).filter((it) =>
+        (newsCatFilter === "all" || it.category === newsCatFilter) &&
+        !notInterested.has(it.full_name)).slice(0, 16);
+      if (items.length)
+        stashChannelBatch(chan, items, (all || []).length > items.length);
+    } else if (chan === "following") {
+      if (auth.state === "ready" && !auth.user) return;
+      const res = await fetchTimeout("/api/following-feed", {}, 9000);
+      if (!res.ok) return; /* signed out / upstream: stay uncached */
+      const data = await res.json().catch(() => ({}));
+      const items = (data.items || []).map(borrowFromPool).filter((it) =>
+        it?.full_name && !notInterested.has(it.full_name) &&
+        !blockedAuthors.has(String(it.owner || "").toLowerCase()));
+      if (items.length) stashChannelBatch(chan, items, false);
+    } else if (chan === "gitcode") {
+      const items = await fetchGitcodeFeedItems("AI").catch(() => []);
+      if (items.length) stashChannelBatch(chan, items, false);
+    } else {
+      await loadFeedPool().catch(() => null);
+      if (!feedPool) return;
+      const st = ensureLocalQueue(chan);
+      if (st.cursor === 0) {
+        const batch = RC.take(st, CHAN_CACHE_FIRST_BATCH,
+          { exclude: feedExcluded });
+        for (const it of batch) itemByFull.set(it.full_name, it);
+        if (batch.length && !st.anchor)
+          RC.setScroll(st, 0, batch[0].full_name);
+      }
+      st.page = Math.max(1, st.page);
+      st.hasMore = RC.unhandedCount(st) > 0;
+    }
+    if (channelCacheHas(chan)) {
+      m.ts = Date.now(); m.dirty = false;
+      touchChannelCache(chan, false);
+      decodeChannelHeadMedia(chan);
+      trimChannelCache();
+    }
+  } catch { /* prewarm is best-effort; entry loads normally */ }
+  finally { m.prewarming = false; }
+}
+/* Prewarm priority: adjacent channels first, then the three core
+   channels (recommend/following/news), then visit history, then
+   the rest of the visible strip. Weak network / data saver warms
+   only the single next neighbour and spends nothing else. */
+function channelPrewarmOrder() {
+  const vis = visibleChannels();
+  const idx = vis.indexOf(channel);
+  const order = [];
+  const push = (chan) => {
+    if (chan && chan !== channel && vis.includes(chan) &&
+        !order.includes(chan)) order.push(chan);
+  };
+  if (idx >= 0) { push(vis[idx + 1]); push(vis[idx - 1]); }
+  for (const chan of CORE_CHANNEL_IDS) push(chan);
+  for (const chan of chanVisitHistory) push(chan);
+  for (const chan of vis) push(chan);
+  return order;
+}
+let chanPrewarmScheduled = false, chanPrewarmRunning = false;
+function scheduleChannelPrewarm() {
+  if (chanPrewarmScheduled || chanPrewarmRunning) return;
+  if (document.hidden || feedMode !== "home" ||
+      currentView !== "home") return;
+  chanPrewarmScheduled = true;
+  const run = async () => {
+    chanPrewarmScheduled = false;
+    if (document.hidden || feedMode !== "home" ||
+        currentView !== "home" || feedBusy()) {
+      setTimeout(scheduleChannelPrewarm, 1200);
+      return;
+    }
+    chanPrewarmRunning = true;
+    try {
+      const order = channelPrewarmOrder();
+      const list = weakNet() ? order.slice(0, 1) : order;
+      for (const chan of list) {
+        if (document.hidden || feedMode !== "home" ||
+            currentView !== "home" || feedBusy()) break;
+        await prewarmChannel(chan);
+        /* yield to idle between channels: prewarm never competes
+           with scrolling or the first screen for the main thread */
+        await new Promise((r) => {
+          if (window.requestIdleCallback)
+            requestIdleCallback(r, { timeout: 800 });
+          else setTimeout(r, 60);
+        });
+      }
+    } finally { chanPrewarmRunning = false; }
+  };
+  if (window.requestIdleCallback)
+    requestIdleCallback(run, { timeout: 1500 });
+  else setTimeout(run, 300);
+}
+/* Hook surface for call sites outside this layer (auth, star,
+   follow, pool): optional-chained so segment-extracting tests
+   that stub neighbours never need the whole cache layer. */
+window.__channelCache = { meta: chanCacheMeta,
+  has: channelCacheHas, order: channelPrewarmOrder,
+  prewarm: scheduleChannelPrewarm, touch: touchChannelCache,
+  dirty: markChannelDirty, invalidate: invalidateChannelCache,
+  refresh: refreshChannelInBackground,
+  decode: decodeChannelHeadMedia, trim: trimChannelCache,
+  metaOf: chanMeta };
 
 
 /* Cover chain: OG first (complete 2:1), then README demo media, then a */
@@ -5304,9 +5594,15 @@ async function loadFeedPool(force = false) {
         i.topics = i.topics || []; i.channels = i.channels || [];
         if (!i.description && i.hook) i.description = i.hook;
       }
+      const prevPoolGen = feedPool?.generated_at || "";
       feedPool = { generated_at: data.generated_at, items: data.items,
         untrustedMirror,
         byName: new Map(data.items.map((i) => [i.full_name, i])) };
+      /* v433 a refreshed pool dirties pool-channel caches; they
+         serve the old batch first and refresh behind it. */
+      if (prevPoolGen && prevPoolGen !== data.generated_at)
+        window.__channelCache?.dirty(CHANNEL_IDS.filter((c) =>
+          !["news", "following", "gitcode"].includes(c)), "pool");
       return feedPool;
     };
     /* v293 hedged multi-line race (was serial: worst 6+6+4s of
@@ -6008,7 +6304,8 @@ function tryRestoreChannel(chan, opts = {}) {
   const st = queueState(chan);
   let handed = st.items.slice(0, st.cursor)
     .filter((it) => it?.full_name && !feedExcluded(it));
-  if (!handed.length || !st.anchor) return false;
+  if (!handed.length) return false; /* v433 prewarmed batch hits too */
+  if (!st.anchor) RC.setScroll(st, 0, handed[0].full_name);
   const unhanded = st.items.slice(st.cursor)
     .filter((it) => !handed.some((h) => h.full_name === it.full_name));
   st.items = [...handed, ...unhanded];
@@ -6052,6 +6349,17 @@ function tryRestoreChannel(chan, opts = {}) {
   const ahead = handed.length - 1 - anchorIdx + RC.unhandedCount(st);
   if (hasMore && RC.prefetchPlan(ahead).needed)
     schedulePrefetch(chan, ahead);
+  /* v433 cache hit rendered synchronously above (same frame, no
+     skeleton); a dirty/stale cache refreshes behind the reading
+     position, and neighbours prewarm in idle time. */
+  const cc = window.__channelCache;
+  cc?.touch(chan, true);
+  cc?.decode(chan);
+  const cm = cc?.metaOf(chan);
+  if (cm && (cm.dirty || Date.now() - cm.ts > CHAN_CACHE_STALE_MS))
+    cc.refresh(chan);
+  cc?.trim();
+  cc?.prewarm();
   return true;
 }
 async function loadFeed(reset, opts = {}) {
@@ -6661,6 +6969,18 @@ async function loadFeed(reset, opts = {}) {
         loadFeed(true, queued.opts).then(queued.resolve, queued.resolve);
       else queued.resolve(false);
     }
+    if (loadOk && window.__channelCache) {
+      /* v433 landed load is a fresh cache entry */
+      const cc = window.__channelCache;
+      const cm = cc.metaOf(chan);
+      cm.ts = Date.now(); cm.dirty = false;
+      if (chan === channel) {
+        cc.touch(chan, true);
+        cc.decode(chan);
+        cc.trim();
+        cc.prewarm();
+      }
+    }
     if (resolveCurrent) resolveCurrent(loadOk);
     window.__flushDeferredLoad?.();
   }
@@ -6754,6 +7074,8 @@ async function setStarOnce(it, card, want, delta = want ? 1 : -1, opts = {}) {
       new Error("rate"), { rateLimited: true });
     if (!res.ok) throw new Error("star failed");
     learnTaste(it, want ? 2 : -1);
+    window.__channelCache?.dirty(CHANNEL_IDS.filter((c) =>
+      !["news", "following", "gitcode"].includes(c)), "star"); /* v433 */
     if (want) window.GitGitSelfTrack?.recordAction("star", it);
     /* v301 moose burst on every confirmed star (维护者: 星标改麋鹿
        点赞效果); double-tap passes its tap point, rail/detail
@@ -10548,6 +10870,13 @@ async function toggleFollowOnce(login) {
       new Error("rate"), { rateLimited: true });
     if (!res.ok) throw new Error("follow failed");
     learnTaste({ owner: login }, want ? 1.8 : -1.2); /* v296 follow teaches author taste */
+    /* v433 following cache actively invalidated by a follow
+       change, then refilled in the background (prewarm when away,
+       behind-the-handed refresh when reading it now). */
+    window.__channelCache?.invalidate("following", "follow");
+    if (channel === "following" && feedMode === "home")
+      window.__channelCache?.refresh("following");
+    else window.__channelCache?.prewarm();
     if (want) window.GitGitSelfTrack?.recordAction("follow", null, login);
     /* v304 no redundant success toast: follow button morphs in place */
   } catch (e) {

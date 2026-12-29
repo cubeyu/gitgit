@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-29",
+          "version": "v433",
+          "items": {
+            "zh": [
+              "切换频道不再等加载：热门、关注、资讯等频道会提前备好内容，切过去直接看到，切回来还停在刚才的位置。"
+            ],
+            "en": [
+              "Channel switches no longer wait on loading: Hot, Following, News and the rest are prepared ahead, land instantly, and remember where you left off."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-29",
           "version": "v432",
           "items": {
             "zh": [
