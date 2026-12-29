@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-29",
+          "version": "v437",
+          "items": {
+            "zh": [
+              "划十几个就见底修好了：前方卡片快划完时提前自动补批，连划五十张不断；全站圆角统一为同一套同心阶梯。"
+            ],
+            "en": [
+              "Feed no longer ends after a dozen swipes: batches top up ahead of the finger; corner radii unified into one concentric scale."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-29",
           "version": "v436",
           "items": {
             "zh": [
