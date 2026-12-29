@@ -569,12 +569,12 @@ check("media anti-flash preload and fade (#124)",
     restoreSeg.includes("cc.refresh(chan)") &&
     app.indexOf("if (reset && opts.restore") <
       app.indexOf("feedEl.appendChild(skeletonCard"));
-  check("idle prewarm order neighbours>core>history, weak-net one",
+  check("idle prewarm order neighbours>core>history, weak-net both",
     orderSeg.includes("push(vis[idx + 1]); push(vis[idx - 1]);") &&
     orderSeg.includes("for (const chan of CORE_CHANNEL_IDS) push(chan);") &&
     orderSeg.includes("for (const chan of chanVisitHistory) push(chan);") &&
-    app.includes("const list = weakNet() ? order.slice(0, 1) : order;") &&
-    app.includes("requestIdleCallback(run, { timeout: 1500 })"));
+    app.includes("const list = weakNet() ? order.slice(0, 2) : order;") &&
+    app.includes("requestIdleCallback(run, { timeout: 800 })"));
   check("prewarm computes pool batch, pulls news + following-feed",
     prewarmSeg.includes("ensureLocalQueue(chan)") &&
     prewarmSeg.includes("RC.take(st, CHAN_CACHE_FIRST_BATCH") &&
@@ -596,6 +596,34 @@ check("media anti-flash preload and fade (#124)",
     app.includes("channelQueues.peek(next)") &&
     app.includes("st?.anchor && st.cursor > 0"));
 }
+
+// v434 preload actually reaches the swipe: preview reads the
+// keep-alive cache for every channel, a swipe cache-miss builds
+// the real page (never a shell when a head item exists), prewarm
+// resumes after interruption, and background news failure is silent.
+{
+  const headSeg = app.slice(app.indexOf("const headItemFor"),
+    app.indexOf("const previewCache"));
+  const ensureSeg = app.slice(app.indexOf("const ensurePreview"),
+    app.indexOf("const cacheGeo"));
+  check("preview head from channel cache, all channels",
+    headSeg.includes("st?.cursor > 0") &&
+    headSeg.includes("handed[Math.max(0,"));
+  check("swipe preview miss builds real page, not shell",
+    ensureSeg.includes("hit = buildPreview(next, false);") &&
+    !ensureSeg.includes("buildPreview(next, !explicit)"));
+  check("prewarm resumes after busy break, preview follows data",
+    app.includes("setTimeout(scheduleChannelPrewarm, 600);") &&
+    app.includes("window.__previewPrewarm?.();") &&
+    app.includes("for (const dir of [-2, -1, 1, 2])"));
+  check("background news failure silent, explicit only",
+    app.includes("let newsNoticeExplicit = false;") &&
+    app.includes("if (!newsNoticeExplicit) return;") &&
+    app.includes('if (opts.refreshReceipt === "always") newsNoticeExplicit = true;'));
+  check("news refresh empty keeps readable cards",
+    app.includes("v434 refresh came back empty/failed: readable cards stay"));
+}
+
 console.log(`guards: ${total - fails}/${total} PASS`);
 process.exit(fails ? 1 : 0);
 

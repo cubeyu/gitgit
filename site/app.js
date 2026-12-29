@@ -3301,23 +3301,32 @@ function scheduleChannelPrewarm() {
     chanPrewarmRunning = true;
     try {
       const order = channelPrewarmOrder();
-      const list = weakNet() ? order.slice(0, 1) : order;
+      /* v434 weak net still warms BOTH neighbours: a swipe either
+         way must land on content, not a skeleton. */
+      const list = weakNet() ? order.slice(0, 2) : order;
       for (const chan of list) {
         if (document.hidden || feedMode !== "home" ||
-            currentView !== "home" || feedBusy()) break;
+            currentView !== "home" || feedBusy()) {
+          /* v434 interrupted prewarm resumes itself; breaking
+             without a retry left far channels (Rust) unwarmed
+             after any fast swipe sequence. */
+          setTimeout(scheduleChannelPrewarm, 600);
+          break;
+        }
         await prewarmChannel(chan);
+        window.__previewPrewarm?.(); /* v434 preview follows data */
         /* yield to idle between channels: prewarm never competes
            with scrolling or the first screen for the main thread */
         await new Promise((r) => {
           if (window.requestIdleCallback)
-            requestIdleCallback(r, { timeout: 800 });
+            requestIdleCallback(r, { timeout: 300 });
           else setTimeout(r, 60);
         });
       }
     } finally { chanPrewarmRunning = false; }
   };
   if (window.requestIdleCallback)
-    requestIdleCallback(run, { timeout: 1500 });
+    requestIdleCallback(run, { timeout: 800 });
   else setTimeout(run, 300);
 }
 /* Hook surface for call sites outside this layer (auth, star,
@@ -6487,8 +6496,15 @@ async function loadFeed(reset, opts = {}) {
       resetFeedWindow(); /* v183 */
       clearFeedCards(); /* v189 */
       /* v391 held preview IS the loading surface; a second
-         full-screen skeleton arc behind it = 双转圈/整屏加载 */
-      if (!window.__pagerLoading)
+         full-screen skeleton arc behind it = 双转圈/整屏加载.
+         v434 data already in hand (pool loaded / news LKG) renders
+         in this same turn — a skeleton frame before it is a flash
+         of loading that never needed to exist. */
+      const dataReady = chan === "news" ? !!(newsCache?.length)
+        : ["following", "gitcode"].includes(chan)
+          ? window.__channelCache?.has(chan)
+          : !!feedPool;
+      if (!window.__pagerLoading && !dataReady)
         feedEl.appendChild(skeletonCard($("#loadingText").textContent));
     }
     feedEl.scrollTop = 0;
@@ -6531,6 +6547,9 @@ async function loadFeed(reset, opts = {}) {
       page = 1; hasMore = false; st.page = 1; st.hasMore = false;
       loadOk = true; return true;
     } else if (chan === "news") {
+      /* v434 only an explicit refresh may surface a news-state
+         notice; background/entry failures stay silent. */
+      if (opts.refreshReceipt === "always") newsNoticeExplicit = true;
       const all = await loadNews();
       /* v394 remaining is computed against this channel's own
          displayed layer, not whatever channel is on screen now */
@@ -6546,6 +6565,13 @@ async function loadFeed(reset, opts = {}) {
       page = 1;
       hasMore = remaining.length > items.length; /* v180 was all>page: never false */
       if (bailIfStale(items, hasMore)) return;
+      if (!items.length && reset && keepCards &&
+          feedEl.querySelector(".card[data-full]")) {
+        /* v434 refresh came back empty/failed: readable cards stay,
+           queue rolls back, PTR/retap receipt says it once. */
+        if (st.previous) { RC.restoreSnapshot(st, st.previous); st.previous = null; }
+        loadOk = false; return true;
+      }
       if (!items.length && reset) {
         feedEl.querySelectorAll(".skeleton").forEach((x) => x.remove());
         clearFeedCards();
@@ -9296,16 +9322,21 @@ function selectFeedChannel(nav, chip, fromSwipe) {
   };
   const headCache = new Map();
   const headItemFor = (next) => {
-    /* v394 a visited channel previews its restored anchor card —
-       the page under the finger is where that channel left off,
-       not a freshly scored head it will never land on. */
+    /* v434 the v433 keep-alive cache IS the preview source: any
+       channel with handed items (visited or idle-prewarmed, pool /
+       news / following / gitcode alike) previews the exact card it
+       will land on. Before, only a visited anchor counted and
+       following/gitcode always previewed a skeleton. */
     const st = channelQueues.peek(next);
-    if (st?.anchor && st.cursor > 0) {
-      const anchorItem = st.items.find((it) => it.full_name === st.anchor);
-      /* v427 #97 a restored news anchor outside the active
-         category filter must not preview as the landing card */
-      if (anchorItem && (next !== "news" || newsCatFilter === "all" ||
-          anchorItem.category === newsCatFilter)) return anchorItem;
+    if (st?.cursor > 0) {
+      const handed = st.items.slice(0, st.cursor)
+        .filter((it) => it?.full_name && !feedExcluded(it) &&
+          (next !== "news" || newsCatFilter === "all" ||
+           it.category === newsCatFilter));
+      const anchorItem = handed.find((it) => it.full_name === st.anchor)
+        || handed[Math.max(0, Math.min(handed.length - 1,
+             st.scrollIndex || 0))] || handed[0];
+      if (anchorItem) return anchorItem;
     }
     if (next === "news") return (newsCache || []).find((it) =>
       newsCatFilter === "all" || it.category === newsCatFilter) || null;
@@ -9341,6 +9372,10 @@ function selectFeedChannel(nav, chip, fromSwipe) {
       card.innerHTML = item.kind === "news"
         ? newsCardHTML(item) : cardHTML(item);
       feed.appendChild(card);
+    } else if (next === "following" && auth.state === "ready" && !auth.user) {
+      /* v434 landing state is the sign-in empty state; previewing
+         a skeleton promised content that never arrives. */
+      feed.innerHTML = emptyState(ICONS.people, T.followingLogin);
     } else {
       feed.innerHTML = `<section class="card skeleton load-b-card">`
         + `<div class="load-b load-b-inline">`
@@ -9355,22 +9390,26 @@ function selectFeedChannel(nav, chip, fromSwipe) {
     (channelQueues.peek(next)?.anchor || "");
   const prewarm = () => {
     if (tracking || settling || committing || document.hidden || feedMode !== "home") return;
-    for (const dir of [-1, 1]) {
+    /* v434 two neighbours each way: consecutive fast swipes walk
+       past the first neighbour before idle time ever runs. */
+    const keep = new Set();
+    for (const dir of [-2, -1, 1, 2]) {
       const next = neighbour(dir);
       if (!next) continue;
+      keep.add(next);
       const hit = previewCache.get(next);
       if (!hit || hit.key !== previewKey(next))
         previewCache.set(next, buildPreview(next));
     }
     for (const k of [...previewCache.keys()])
-      if (k !== neighbour(-1) && k !== neighbour(1))
-        previewCache.delete(k);
+      if (!keep.has(k)) previewCache.delete(k);
   };
   const schedulePrewarm = () => {
-    if (window.requestIdleCallback)
-      requestIdleCallback(prewarm, { timeout: 800 });
-    else setTimeout(prewarm, 300);
+    /* v434 next frame, not idle-800: the preview must exist
+       before the next swipe, which can come 300ms after landing. */
+    requestAnimationFrame(() => prewarm());
   };
+  window.__previewPrewarm = schedulePrewarm;
   const dropPreview = () => { preview?.remove(); preview = null;
     previewFor = null; previewItem = null; };
   const ensurePreview = (dir, explicit = null) => {
@@ -9379,16 +9418,15 @@ function selectFeedChannel(nav, chip, fromSwipe) {
     if (previewFor === next && preview) return preview;
     dropPreview();
     let hit = previewCache.get(next);
-    /* v398 #94 cache miss mid-drag: stable loading shell only.
-       Building the real card (cardHTML, scoring, palette) inside
-       pointermove paint was a frame-budget hole on fast swipes;
-       key stays stale so idle prewarm rebuilds the real page.
-       v424 #94 a chip tap is not mid-drag: building the real
-       target page once on tap is the transition's whole point,
-       including non-neighbour channels prewarm never built. */
+    /* v434 cache miss mid-drag builds the REAL page once (first
+       paint of the gesture, never per frame): the v398 shell-only
+       rule made every fast swipe — and every far channel like
+       Rust, whose preview idle-prewarm had not reached — slide a
+       skeleton for the whole settle. Head lookup is a queue read
+       (v433 cache) or one scored head; cardHTML runs once. Only a
+       channel with genuinely nothing to show keeps the shell. */
     if (!hit || hit.key !== previewKey(next)) {
-      hit = buildPreview(next, !explicit);
-      if (!explicit) hit.key = "";
+      hit = buildPreview(next, false);
       previewCache.set(next, hit);
     }
     preview = hit.el; previewFor = next; previewItem = hit.item;
@@ -11659,6 +11697,7 @@ function fetchNewsArticle(it){const u=newsArticleUrl(it);if(!newsArtCache.has(u)
 let newsFailAt = 0, newsPromise = null; /* v183 negative cache + single-flight */
 let newsState = { kind: "idle", at: 0 }; /* v411 ok|partial|stale|error */
 let newsFullAt = 0, newsForce = false, newsNoticeKey = "";
+let newsNoticeExplicit = false; /* v434 background news failure never toasts */
 /* v411 (#96): last-known-good survives reloads. Only a non-empty
    success replaces it; empty/partial/error responses keep serving
    the previous list instead of blanking the channel. */
@@ -11706,6 +11745,11 @@ function newsClock(at) {
    The time shown is the last FULL update, so a mixed partial
    list never masquerades as fresh. */
 function showNewsStateNotice() {
+  /* v434 partial/stale is background state, not an interruption:
+     only an explicit refresh (PTR / retap / retry) surfaces it,
+     once. Entry, prewarm and background refresh stay silent. */
+  if (!newsNoticeExplicit) return;
+  newsNoticeExplicit = false;
   if (channel !== "news") return;
   const { kind, at } = newsState;
   if (kind !== "partial" && kind !== "stale") return;

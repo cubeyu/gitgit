@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-29",
+          "version": "v434",
+          "items": {
+            "zh": [
+              "横滑切换频道不再闪骨架：包括 Rust 在内的每个频道，滑过去直接是内容；资讯刷新失败时先看现有内容，不再弹窗打扰。"
+            ],
+            "en": [
+              "Swiping between channels no longer flashes a skeleton — every channel, Rust included, lands on content; a failed news refresh keeps the current list without interrupting you."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-29",
           "version": "v433",
           "items": {
             "zh": [
