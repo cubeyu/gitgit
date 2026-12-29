@@ -27,10 +27,33 @@ jobs:
       - run: node tests/refresh-architecture.mjs
       - run: node tests/web-experience.mjs
       - run: node tests/env-isolation.mjs
+      # issue #30 executable gate: every deterministic suite in tests/
+      # runs pre-merge; none may live only in local/QA manual runs.
+      - run: node tests/boot-recovery.mjs
+      - run: node tests/detail-position.mjs
+      - run: node tests/github-v288.mjs
+      - run: node tests/github-v290.mjs
+      - run: node tests/public-boundary.mjs
+      - run: node tests/selftrack-guard.mjs
+      - run: node tests/tree-v293.mjs
       # v193 pool CI quality: the committed pool itself must satisfy
       # the same invariants build-feed claims (unique names/ids,
       # channel floors, enrich/media ratios, state fields present).
       - run: node scripts/check-feed-pool.mjs
+      # issue #30 gate self-check: a mutated tree must be rejected.
+      # Bump only the index version marker in a scratch copy of the
+      # checkout; guards must go red, then the file is restored.
+      - name: Gate self-check (mutated version marker must fail)
+        run: |
+          cp site/index.html "$RUNNER_TEMP/index.html.bak"
+          sed -i -E 's/styles\.css\?v=[0-9]+/styles.css?v=999999/' site/index.html
+          if node tests/guards.mjs --full > "$RUNNER_TEMP/mutated-guards.log" 2>&1; then
+            echo "gate failed to reject mutated tree"; cat "$RUNNER_TEMP/mutated-guards.log"; exit 1
+          fi
+          grep -E "^FAIL" "$RUNNER_TEMP/mutated-guards.log" | head -5
+          cp "$RUNNER_TEMP/index.html.bak" site/index.html
+          node tests/guards.mjs --full > /dev/null
+          echo "gate rejects mutated tree and passes restored tree"
 
   touch:
     if: github.event_name == 'pull_request'
