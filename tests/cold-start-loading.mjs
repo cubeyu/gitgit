@@ -249,4 +249,95 @@ check("notice styled", css.includes(".auth-retry-notice{"));
     app.includes("confirmText(bootMe.login)") &&
     app.includes("confirmText(me.login)"));
 }
+// v440 skeleton crossfade behaviour: run the real clearSkeletons /
+// clearFeedCards from app.js against a fake DOM in the reset-commit
+// order. The skeleton must move to the body overlay with
+// .skeleton-leaving, survive the feed clear, gain .skeleton-gone on
+// the next frames, and only then be removed. The pre-v440 order
+// (clear cards first) destroyed it synchronously — hard cut.
+{
+  const grabFn = (start, end) => {
+    const a = app.indexOf(start), b = app.indexOf(end, a);
+    if (a === -1 || b === -1) throw new Error("extract " + start);
+    return app.slice(a, b);
+  };
+  const src = grabFn("function clearSkeletons()", "/* v383 following states") +
+    grabFn("function removeFeedCard(c)", "function resetFeedWindow()");
+  class El {
+    constructor(cls) {
+      this.classes = new Set(cls.split(" ").filter(Boolean));
+      this.children = []; this.parent = null; this.attrs = {};
+      this.classList = {
+        add: (c) => this.classes.add(c),
+        contains: (c) => this.classes.has(c),
+      };
+    }
+    setAttribute(k, v) { this.attrs[k] = v; }
+    appendChild(c) { c.parent?.detach(c); c.parent = this; this.children.push(c); return c; }
+    detach(c) { this.children = this.children.filter((x) => x !== c); }
+    remove() { this.parent?.detach(this); this.parent = null; }
+    querySelectorAll(sel) {
+      const want = sel.replace(".", "");
+      return this.children.filter((c) => c.classes.has(want));
+    }
+    set innerHTML(v) { if (v === "") { this.children.forEach((c) => { c.parent = null; }); this.children = []; } }
+  }
+  const run = (order) => {
+    const feedEl = new El("feed"), body = new El("body");
+    const skel = feedEl.appendChild(new El("card skeleton load-b-card"));
+    feedEl.appendChild(new El("card"));
+    const rafs = [], timers = [];
+    const api = new Function("feedEl", "document", "reducedMotion",
+      "requestAnimationFrame", "setTimeout", "observer", "pauseVideosIn",
+      src + "\nreturn { clearSkeletons, clearFeedCards };")(
+      feedEl, { body }, false,
+      (cb) => rafs.push(cb), (cb, ms) => timers.push([cb, ms]),
+      { unobserve() {} }, () => {});
+    order(api);
+    return { feedEl, body, skel, rafs, timers };
+  };
+  // v440 reset-commit order: skeletons leave, then cards clear.
+  const good = run(({ clearSkeletons, clearFeedCards }) => { clearSkeletons(); clearFeedCards(); });
+  check("skeleton crossfade: leaving overlay survives feed clear (v440)",
+    good.skel.parent === good.body &&
+    good.skel.classes.has("skeleton-leaving") &&
+    good.skel.attrs["aria-hidden"] === "true" &&
+    good.feedEl.children.length === 0);
+  // Removal must not be armed before the fade starts: cold-start
+  // commit work can starve the double rAF past any fixed timer,
+  // which removed the overlay at opacity 1 (QAQ FAIL on PR #154).
+  check("skeleton crossfade: no removal timer before fade starts (v440)",
+    !good.skel.classes.has("skeleton-gone") &&
+    good.timers.length === 1 && good.timers[0][1] === 1500 &&
+    good.skel.parent === good.body);
+  while (good.rafs.length) good.rafs.shift()();
+  check("skeleton crossfade: gone class after frames, still mounted (v440)",
+    good.skel.classes.has("skeleton-gone") && good.skel.parent === good.body);
+  check("skeleton crossfade: removal trails fade start by 300ms (v440)",
+    good.timers.length === 2 && good.timers[1][1] === 300 &&
+    (good.timers[0][0](), good.timers.length === 2) &&
+    (good.timers[1][0](), good.skel.parent === null));
+  // Starved frames: the fallback starts the fade itself instead of
+  // removing, so the transition still runs in full before removal.
+  const slow = run(({ clearSkeletons, clearFeedCards }) => { clearSkeletons(); clearFeedCards(); });
+  slow.timers[0][0]();
+  check("skeleton crossfade: fallback fades, never hard-cuts (v440)",
+    slow.skel.classes.has("skeleton-gone") &&
+    slow.skel.parent === slow.body &&
+    slow.timers.length === 2 && slow.timers[1][1] === 300);
+  while (slow.rafs.length) slow.rafs.shift()();
+  check("skeleton crossfade: late frames do not re-arm removal (v440)",
+    slow.timers.length === 2 &&
+    (slow.timers[1][0](), slow.skel.parent === null));
+  // Counterexample: the old order really did destroy it in place.
+  const bad = run(({ clearSkeletons, clearFeedCards }) => { clearFeedCards(); clearSkeletons(); });
+  check("skeleton crossfade: old order hard-cuts (counterexample)",
+    bad.skel.parent === null && !bad.skel.classes.has("skeleton-leaving"));
+  // Failure path order: clearSkeletons runs before the error card
+  // is appended, so the error card itself never gets faded out.
+  const catchSeg = app.slice(app.indexOf("clearSkeletons();\n      /* v383 keep old cards"));
+  check("failure path: error card appended after skeleton clear (v440)",
+    catchSeg.indexOf("clearSkeletons();") !== -1 &&
+    catchSeg.indexOf("clearSkeletons();") < catchSeg.indexOf("feedErrorCard(e?.userMessage)"));
+}
 process.exit(fails ? 1 : 0);

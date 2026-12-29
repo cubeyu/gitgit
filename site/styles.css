@@ -1451,7 +1451,7 @@ html[data-theme="light"] {
    lost in a big circle (the profile 34-in-88 bug). */
 .avatar-wrap { position: relative; width: 30px; height: 30px; flex: none;
   container-type: inline-size; border-radius: var(--r-circle);
-  corner-shape: round; overflow: hidden; }
+  corner-shape: round; overflow: hidden; background: var(--card-2); }
 .avatar-fallback {
   position: absolute; inset: 0; display: grid; place-items: center;
   border-radius: var(--r-circle); corner-shape: round;
@@ -5308,7 +5308,9 @@ html.perf-lite * { filter:none !important; text-shadow:none !important; }
 
 /* v214 settings icon slot: every row type shares 20px slot */
 .settings-row > svg { width:20px; height:20px; flex:none; display:block; }
-.settings-row > span { flex:1; min-width:0; }
+/* v440: the flexing label span only — the settings avatar is a
+   span.avatar-wrap and must stay a 38px circle, never stretch */
+.settings-row > span:not(.avatar-wrap) { flex:1; min-width:0; }
 .menu-row > svg, .settings-row-btn > svg, .settings-row > svg { align-self:center; }
 /* v214 scroll shadow flicker: shadow constant while scrolling,
    perf-lite already strips it; toggling none/restore every swipe
@@ -5515,15 +5517,10 @@ html[lang^="en"] .news-actions { grid-template-columns: 1.25fr 1fr 1.25fr; }
    no blue background. Overview fixes: tablet-portrait group
    centred as one rhythm (info/action no longer split by a
    flex-grown inner), 1920 centre column larger stage so
-   gravity sits mid-screen, avatar fallback stays visible
-   under a not-yet-loaded img (was black/empty circle). */
+   gravity sits mid-screen. */
 .brand {
   background: none; color: var(--text); border-radius: 0;
   padding: var(--sp-4) var(--sp-2); line-height: var(--lh-1-2);
-}
-.avatar-wrap:has(> img) > .avatar-fallback,
-.rail-avatar-btn:has(> img) > .avatar-fallback {
-  display: grid !important;
 }
 .avatar-wrap img, .rail-avatar-btn > img { background: var(--card-2); }
 @media (min-width: 700px) and (max-width: 1023px) and (orientation: portrait) {
@@ -5871,10 +5868,11 @@ html.perf-lite body {
 /* v233 audit batch (v232 screenshots, same-class sweep):
    1 detail sheet rendered a JS comment as page text (template
      literal) — removed in app.js, guard bans "> /* vN" leaks.
-   2 avatar empty grey circle: fallback initial existed but the
-     not-yet-loaded img painted card-2 over it. avatar img
-     transparent — initial shows until the real avatar lands,
-     loaded avatar covers it. Same for rail/detail/profile.
+   2 avatar empty grey circle: v440 — with an img present the
+     fallback initial is display:none (v148 rule, no later
+     override) and takes no part in layout; the wrap's card-2
+     ground shows while the photo loads, and a failed img
+     removes itself so the initial returns.
    3 news actions one line: Watch later wrapped to two lines
      while Comments/Share stayed one — equal height rhythm,
      nowrap, en columns weighted to the long labels.
@@ -5885,8 +5883,6 @@ html.perf-lite body {
      line clamp with ellipsis, never a raw slice edge. */
 .avatar-wrap img, .rail-avatar-btn > img, .profile-avatar-wrap img,
 .detail-rail-head > img, .meta-author > img { background: transparent; }
-.avatar-wrap:has(> img) > .avatar-fallback,
-.rail-avatar-btn:has(> img) > .avatar-fallback { display: grid !important; }
 .news-actions .btn {
   white-space: nowrap; flex-wrap: nowrap; height: var(--sp-48);
   padding-inline: var(--sp-6); overflow: hidden;
