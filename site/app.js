@@ -341,7 +341,7 @@ const mediaLoaded = (e) => {
      loaded as covers. Reject tiny/strip images, keep fallback. */
   const iw = t.naturalWidth || t.videoWidth || 0, ih = t.naturalHeight || t.videoHeight || 0;
   const tiny = iw > 0 && (iw < 240 || ih < 120 || iw / Math.max(1, ih) > 4 || iw / Math.max(1, ih) < 0.25);
-  if (k === "news") { if (t.naturalWidth >= 600 && t.naturalHeight >= 300) t.classList.add("loaded"); else t.remove(); }
+  if (k === "news") { if (t.naturalWidth >= 600 && t.naturalHeight >= 300) { t.classList.add("loaded"); t.closest(".slide")?.classList.add("slide-loaded"); } else t.closest(".slide")?.classList.add("slide-broken"); }
   else if (tiny && k === "slide") t.closest(".slide")?.classList.add("slide-broken");
   else if (tiny && k === "gallery") t.closest(".gallery-item")?.remove();
   else if (k === "slide") { t.classList.add("loaded"); t.closest(".slide")?.classList.add("slide-loaded"); }
@@ -1467,7 +1467,7 @@ function emptyState(icon, text, actionLabel = "", actionId = "") {
    button (star-list precedent), never a bare login sheet over an
    empty feed. Both paths (known signed-out, server 401) share this. */
 function followingLoginEmpty() {
-  feedEl.querySelectorAll(".skeleton").forEach((x) => x.remove());
+  clearSkeletons();
   clearFeedCards();
   feedEl.innerHTML = emptyState(ICONS.people, T.followingLogin) +
     `<button class="btn primary library-more" id="followingLogin">${T.login}</button>`;
@@ -3415,7 +3415,7 @@ function openGitcodeOriginal(it) {
   if (u) window.open(u, "_blank", "noopener");
 }
 function carouselSlides(it) {
-  if (it.kind === "news") return it.image ? [{ t: "img", u: it.image, k: "news" }] : [];
+  if (it.kind === "news") return it.image ? [{ t: "img", u: it.image, k: "news" }, { t: "info", k: "news-smart" }] : [{ t: "info", k: "news-smart" }];
   /* v304 GitCode cards never borrow a GitHub OG plate (same
      owner/repo on GitHub is a different project) */
   if (isGitcode(it)) return [{ t: "info", k: "smart" }];
@@ -3434,7 +3434,7 @@ function mediaKindLabel(x) {
   /* v198 only informative kinds labelled; 配图/项目卡片/介绍 are
      internal taxonomy filler. Badge renderers hide empty label. */
   return x.t === "video" ? T.mediaVideo : x.t === "gif" ? T.mediaGif
-    : x.k === "arch" ? T.mediaArch : x.k === "demo" ? T.mediaDemo
+    : x.k === "news" ? T.newsTag : x.k === "arch" ? T.mediaArch : x.k === "demo" ? T.mediaDemo
     : x.k === "shot" ? T.mediaShot : "";
 }
 /* v193 tag system: GitHub topics are author-written and include
@@ -3616,11 +3616,25 @@ function infoSlideHTML(x, it) {
     ${cmd ? `<div class="install-cmd"><code data-install-cmd>${cmdTokensHTML(cmd)}</code>${copyBtnHTML("data-copy-install")}</div>` : ""}
     </div>`;
 }
+/* v438 (#138): news smart plate — the switchable second media
+   slide (first when the story has no cover). Source/category/
+   time + summary only; the headline stays single, below. */
+function newsInfoSlideHTML(it) {
+  const when = it.published ? relTime(it.published) : "";
+  const brief = (it.summary || "").trim() ||
+    (LANG === "zh" ? "打开看摘要与原文。" : "Open for the summary and original.");
+  return `<div class="info-slide news-smart">
+    <span class="info-label">${ICONS.compass}${LANG === "zh" ? "资讯速览" : "News brief"}</span>
+    <p class="news-smart-summary">${esc(brief)}</p>
+    <div class="news-smart-meta"><span>${esc(it.source)}</span><span>${esc(newsCatLabel(it))}</span>${when ? `<span>${esc(when)}</span>` : ""}</div>
+    </div>`;
+}
 function slideHTML(x, first, it) {
-  if (x.t === "info") return `<div class="slide slide-info">${infoSlideHTML(x, it)}</div>`;
+  if (x.t === "info") return `<div class="slide slide-info${x.k === "news-smart" ? " news-smart-slide" : ""}">${x.k === "news-smart" ? newsInfoSlideHTML(it) : infoSlideHTML(x, it)}</div>`;
   if (x.t === "video") return `<div class="slide slide-demo">${slideFallbackHTML(it)}<video class="slide-media" src="${esc(mediaSrc(x.u))}" muted loop playsinline preload="${weakNet() ? "none" : "metadata"}" /* v185/v293 weak net: text first, no video bytes */ data-load="slide" data-err="slide"></video></div>`;
   /* #124: media keeps its source ratio on a neutral stage; no
      per-image blurred fill, so every slide shares one ground. */
+  if (x.k === "news") return `<div class="slide slide-shot news-slide"><div class="slide-fallback news-fallback" aria-hidden="true"><span class="fb-owner">${esc(it.source)} · ${esc(T.newsTag)}</span></div><img class="slide-media news-img" src="${esc(mediaSrc(x.u))}" alt="" loading="lazy" decoding="async" data-load="news" data-err="slide"></div>`;
   return `<div class="slide${x.k === "og" ? " slide-og" : x.k === "demo" || x.t === "gif" ? " slide-demo" : " slide-shot"}">${slideFallbackHTML(it)}<img class="slide-media" src="${esc(mediaSrc(x.u))}" alt="" loading="lazy" decoding="async" data-load="slide" data-err="slide"></div>`;
 }
 function summarySources(it) {
@@ -3884,9 +3898,9 @@ function makeCard(it) {
   const card = document.createElement("section");
   /* v121: no README visuals = typographic-cover card; its stage is */
   card.className = "card " + densityClass(it)
-    + ((it.kind === "news" ? !it.image : !mediaListOf(it).length) ? " cover-typo" : "");
+    + ((it.kind !== "news" && !mediaListOf(it).length) ? " cover-typo" : "");
   card.dataset.full = it.full_name;
-  card.style.setProperty("--lang", LANG_COLORS[it.language] || "#2f81f7");
+  card.style.setProperty("--lang", LANG_COLORS[it.language] || "#8a8a8a");
   if (it.kind === "news") {
     card.innerHTML = newsCardHTML(it);
     wireNewsCard(card, it);
@@ -4165,6 +4179,21 @@ function skeletonCard(hint) {
       <span class="load-b-arc"></span>
     </div>`;
   return card;
+}
+/* v438: skeleton leaves as a crossfade over the pure ground —
+   fixed overlay fades while the first cards paint beneath it,
+   so loading never hard-cuts to content. Reduced motion and
+   already-leaving skeletons remove immediately. */
+function clearSkeletons() {
+  feedEl.querySelectorAll(".skeleton").forEach((x) => {
+    if (reducedMotion || x.classList.contains("skeleton-leaving")) { x.remove(); return; }
+    x.classList.add("skeleton-leaving");
+    x.setAttribute("aria-hidden", "true");
+    document.body.appendChild(x);
+    requestAnimationFrame(() => requestAnimationFrame(() =>
+      x.classList.add("skeleton-gone")));
+    setTimeout(() => x.remove(), 320);
+  });
 }
 /* v383 following states: one classifier for every following-feed
    outcome so 403/422/429, partial, bad data and a truly empty
@@ -6556,7 +6585,7 @@ async function loadFeed(reset, opts = {}) {
          and taps open the original, never GitHub actions */
       const gcItems = await fetchGitcodeFeedItems("AI");
       if (bailIfStale(gcItems, false)) return;
-      feedEl.querySelectorAll(".skeleton").forEach((x) => x.remove());
+      clearSkeletons();
       clearFeedCards();
       if (!gcItems.length) {
         feedEl.innerHTML = emptyState(ICONS.compass, T.searchEmpty);
@@ -6601,7 +6630,7 @@ async function loadFeed(reset, opts = {}) {
         loadOk = all.length > 0 && newsState.kind !== "stale"; return loadOk;
       }
       if (!items.length && reset) {
-        feedEl.querySelectorAll(".skeleton").forEach((x) => x.remove());
+        clearSkeletons();
         clearFeedCards();
         /* v411 (#96): a failed/empty fetch with no last-known-good is
            an error with retry, never a fake "no news" result. But a
@@ -6656,7 +6685,7 @@ async function loadFeed(reset, opts = {}) {
           /* Raw items existed but every one was filtered locally:
              that is "nothing to show", never "you follow nobody". */
           const emptyKind = fState.kind === "items" ? "no-works" : fState.kind;
-          feedEl.querySelectorAll(".skeleton").forEach((x) => x.remove());
+          clearSkeletons();
           clearFeedCards();
           feedEl.innerHTML = emptyState(ICONS.person,
             followingStateMessage({ kind: emptyKind }),
@@ -6935,7 +6964,7 @@ async function loadFeed(reset, opts = {}) {
       itemByFull.set(it.full_name, it);
       frag.appendChild(makeCard(it));
     }
-    feedEl.querySelectorAll(".skeleton").forEach((x) => x.remove());
+    clearSkeletons();
     feedEl.appendChild(frag);
     /* v260 dead rightRail removed (hidden, never shown) */
     if (!feedEl.querySelector(".card[data-full]")) feedEl.appendChild(skeletonCard($("#loadingText").textContent));
@@ -7001,7 +7030,7 @@ async function loadFeed(reset, opts = {}) {
         feedEl.querySelectorAll(".card[data-full]")
           .forEach((c) => rendered.add(c.dataset.full));
       }
-      feedEl.querySelectorAll(".skeleton").forEach((x) => x.remove());
+      clearSkeletons();
       /* v383 keep old cards on a failed refresh, but say why;
          with no cards the error card carries the real reason. */
       if (!feedEl.querySelector(".card[data-full]"))
@@ -9401,10 +9430,10 @@ function selectFeedChannel(nav, chip, fromSwipe) {
       const card = document.createElement("section");
       card.className = "card " + densityClass(item)
         + ((item.kind === "news" ? !item.image
-          : !mediaListOf(item).length) ? " cover-typo" : "");
+          : item.kind !== "news" && !mediaListOf(item).length) ? " cover-typo" : "");
       card.dataset.full = item.full_name;
       card.style.setProperty("--lang",
-        LANG_COLORS[item.language] || "#2f81f7");
+        LANG_COLORS[item.language] || "#8a8a8a");
       card.innerHTML = item.kind === "news"
         ? newsCardHTML(item) : cardHTML(item);
       feed.appendChild(card);
@@ -10647,7 +10676,7 @@ function wireWorkTiles(root, items) {
 }
 function workTile(it) {
   /* OG image IS the cover: shown complete at strict 2:1, never cropped. */
-  const langColor = LANG_COLORS[it.language] || "#2f81f7";
+  const langColor = LANG_COLORS[it.language] || "#8a8a8a";
   return `<button class="work-tile" data-full="${esc(it.full_name)}" style="--lang:${langColor}">
     <span class="work-og">
       <span class="work-fallback"><span class="fb-owner">${esc(it.owner)}</span><span class="fb-name">${esc(it.name)}</span>${it.language ? `<span class="fb-lang">${esc(it.language)}</span>` : ""}</span>
@@ -10703,7 +10732,7 @@ function starredGroups(items) {
     groups.get(k).push(it);
   }
   return [...groups.entries()].sort((a, b) => b[1].length - a[1].length)
-    .map(([lang, list]) => `<h3 class="star-group-title"><span class="lang-dot" style="--lang:${LANG_COLORS[lang] || "#8b949e"}"></span>${esc(lang === "—" ? (LANG === "zh" ? "未标注语言" : "No language") : lang)}</h3>
+    .map(([lang, list]) => `<h3 class="star-group-title"><span class="lang-dot" style="--lang:${LANG_COLORS[lang] || "#8a8a8a"}"></span>${esc(lang === "—" ? (LANG === "zh" ? "未标注语言" : "No language") : lang)}</h3>
       <div class="work-grid">${list.map(workTile).join("")}</div>`).join("");
 }
 /* v287 A04 followers/following list: profile sub-state (?list=),
@@ -11896,18 +11925,19 @@ function newsCardHTML(it) {
     ? (LANG === "zh" ? "刚刚" : "just now")
     : ageH < 24 ? (LANG === "zh" ? `${Math.floor(ageH)} 小时前` : `${Math.floor(ageH)}h ago`)
     : new Date(it.published).toLocaleDateString(LANG === "zh" ? "zh-CN" : "en-US"); /* v171 UI locale, not OS */
-  /* v435 (#138): one title per story. No image means no media
-     stage at all (editorial text card, no grey block repeating
-     the title); with an image the loading/failure fallback
-     carries only the source, never a second copy of the title.
-     An empty summary renders nothing instead of a blank hole. */
+  /* v438 (#138): one title per story, media stage restored as a
+     switchable card — cover image and smart plate swipe/auto-
+     switch like project media; no cover means the smart plate
+     is the stage. Fallback carries only the source, never a
+     second copy of the title. Empty summary renders nothing. */
+  const slides = carouselSlides(it);
   return `
-  <div class="card-inner${it.image ? "" : " news-textonly"}">
-    ${it.image ? `<div class="media news-media" data-act="news" role="button" tabindex="0" aria-label="${esc(T.detailLabel)}" style="--slide-img:${esc(cssMediaUrl(it.image))}">
-      <div class="slide-fallback news-fallback" aria-hidden="true"><span class="fb-owner">${esc(it.source)} · ${esc(T.newsTag)}</span></div>
-      <img class="news-img" src="${esc(mediaSrc(it.image))}" alt="" loading="lazy" data-load="news" data-err="remove">
-      <span class="media-badge">${esc(T.newsTag)}</span>
-    </div>` : ""}
+  <div class="card-inner">
+    <div class="media news-media" data-act="news" role="button" tabindex="0" aria-label="${esc(T.detailLabel)}">
+      <div class="carousel">${slides.map((x, i) => slideHTML(x, i === 0, it)).join("")}</div>
+      ${slides.length > 1 ? `<span class="media-badge">${esc(mediaKindLabel(slides[0]))}</span>
+      <div class="carousel-dots">${slides.map((_, i) => `<span class="dot${i === 0 ? " on" : ""}"></span>`).join("")}</div>` : ""}
+    </div>
     <div class="card-info news-info">
       <div class="meta-author news-source">
         <span class="avatar-wrap"><span class="avatar-fallback">${esc((it.source || "?")[0].toUpperCase())}</span></span>
@@ -12016,14 +12046,14 @@ async function buildNewsPosterBlob(it) {
   const ctx = canvas.getContext("2d");
   const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
   const grad = ctx.createLinearGradient(0, 0, 0, 1440);
-  grad.addColorStop(0, "#161b22"); grad.addColorStop(0.55, "#0d1117"); grad.addColorStop(1, "#010409");
+  grad.addColorStop(0, "#141414"); grad.addColorStop(0.55, "#000000"); grad.addColorStop(1, "#000000");
   ctx.fillStyle = grad; ctx.fillRect(0, 0, 1080, 1440);
   drawLogoBadge(ctx, 72, 44);
   ctx.font = "600 30px -apple-system, 'PingFang SC', sans-serif";
   ctx.fillStyle = "rgba(255,255,255,0.55)";
   ctx.fillText(copy.brand, 72, 156);
   rr(72, 196, 936, 468, 32); ctx.save(); ctx.clip();
-  ctx.fillStyle = "#21262d"; ctx.fillRect(72, 196, 936, 468);
+  ctx.fillStyle = "#1f1f1f"; ctx.fillRect(72, 196, 936, 468);
   let covered = false;
   if (it.image) {
     try {
@@ -12047,7 +12077,7 @@ async function buildNewsPosterBlob(it) {
   }
   ctx.restore();
   rr(72, 196, 936, 468, 32);
-  ctx.strokeStyle = "rgba(240,246,252,0.16)"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.strokeStyle = "rgba(255,255,255,0.16)"; ctx.lineWidth = 2; ctx.stroke();
   /* v208 news share speaks the user's content language, same
      contract as the project poster: translate title+summary */
   let title = it.title, summary = it.summary || "";
@@ -12147,6 +12177,7 @@ function openNewsSharePreview(it) {
   copyBtn?.addEventListener("click", () => copyText(url, T.shareCopied));
 }
 function wireNewsCard(card, it) {
+  wireCarousel(card, it);
   const nimg = card.querySelector(".news-img");
   const setAr = () => { /* v256 one plate size, news too */
     card.querySelector(".news-media")?.style.setProperty("--stage-ar", "1.5"); };
@@ -12179,6 +12210,7 @@ function wireNewsCard(card, it) {
   card.querySelectorAll('[data-act="news"]').forEach((el) =>
     el.addEventListener("click", () => {
       if (Date.now() - Number(nmedia?.dataset.longPressedAt || 0) < 500) return;
+      if (Date.now() - Number(nmedia?.dataset.swipedAt || 0) < 350) return;
       openNewsPost(it);
     }));
   /* v207 whole news info (title+summary+source) opens detail,
@@ -13255,7 +13287,7 @@ async function drawGitgitQR(ctx, url, right, bottom, box) {
   ctx.beginPath(); ctx.roundRect(x0, y0, box, box, Math.round(box * 0.14));
   ctx.fillStyle = "#fff"; ctx.fill();
   ctx.strokeStyle = "rgba(13,17,23,0.12)"; ctx.lineWidth = 2; ctx.stroke();
-  const ink = "#0d1117", r = cell * 0.22;
+  const ink = "#000000", r = cell * 0.22;
   const finder = (fx, fy) => {
     ctx.beginPath(); ctx.roundRect(fx, fy, cell * 7, cell * 7, cell * 1.9);
     ctx.fillStyle = ink; ctx.fill();
@@ -13323,7 +13355,7 @@ async function buildPosterBlob(it) {
     const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
     /* ambient gradient stage, brand header */
     const grad = ctx.createLinearGradient(0, 0, 0, 1440);
-    grad.addColorStop(0, "#161b22"); grad.addColorStop(0.55, "#0d1117"); grad.addColorStop(1, "#010409");
+    grad.addColorStop(0, "#141414"); grad.addColorStop(0.55, "#000000"); grad.addColorStop(1, "#000000");
     ctx.fillStyle = grad; ctx.fillRect(0, 0, 1080, 1440);
     drawLogoBadge(ctx, 72, 44);
     ctx.font = "600 30px -apple-system, 'PingFang SC', sans-serif";
@@ -13331,7 +13363,7 @@ async function buildPosterBlob(it) {
     ctx.fillText(copy.brand, 72, 156);
     /* cover, rounded + hairline */
     rr(72, 196, 936, 468, 32); ctx.save(); ctx.clip();
-    ctx.fillStyle = "#21262d"; ctx.fillRect(72, 196, 936, 468);
+    ctx.fillStyle = "#1f1f1f"; ctx.fillRect(72, 196, 936, 468);
     try {
       const img = new Image(); img.crossOrigin = "anonymous";
       /* v183 cover timeout: a hung OG image must not hang the poster */
@@ -13352,7 +13384,7 @@ async function buildPosterBlob(it) {
     }
     ctx.restore();
     rr(72, 196, 936, 468, 32);
-    ctx.strokeStyle = "rgba(240,246,252,0.16)"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,0.16)"; ctx.lineWidth = 2; ctx.stroke();
     /* repo + hook */
     ctx.fillStyle = "rgba(255,255,255,0.6)";
     ctx.font = "600 34px -apple-system, 'PingFang SC', sans-serif";

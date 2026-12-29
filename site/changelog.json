@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-29",
+          "version": "v438",
+          "items": {
+            "zh": [
+              "全程纯黑纯白：去掉蓝灰底色与配图混色，加载骨架淡出不再硬切；资讯恢复可切换的智能配图卡片，封面与速览左右滑、自动切换。"
+            ],
+            "en": [
+              "Pure black and white throughout: blue-grey grounds and cover-colour mixing removed, the loading skeleton crossfades instead of hard-cutting, and news regains its switchable smart media card — swipe or auto-switch between cover and brief."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-29",
           "version": "v437",
           "items": {
             "zh": [

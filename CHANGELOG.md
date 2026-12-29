@@ -4,6 +4,11 @@
 
 ## 网页版 / Web
 
+### v438 · 2026-12-29
+
+一、全程纯黑纯白，去掉蓝灰底色与配图混色；加载骨架淡出不硬切；资讯恢复可切换智能配图卡片。
+二、Pure black/white throughout, no blue-grey or cover mixing; skeleton crossfades; news smart media card restored.
+
 ### v437 · 2026-12-29
 
 一、划十几个就见底修好了：提前自动补批，连划五十张不断；全站圆角统一同心阶梯。
