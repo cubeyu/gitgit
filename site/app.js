@@ -9390,7 +9390,7 @@ function selectFeedChannel(nav, chip, fromSwipe) {
       card.innerHTML = item.kind === "news"
         ? newsCardHTML(item) : cardHTML(item);
       feed.appendChild(card);
-    } else if (next === "following" && auth.state === "ready" && !auth.user) {
+    } else if (next === "following" && typeof auth !== "undefined" && auth.state === "ready" && !auth.user) {
       /* v434 landing state is the sign-in empty state; previewing
          a skeleton promised content that never arrives. */
       feed.innerHTML = emptyState(ICONS.people, T.followingLogin);
@@ -9411,10 +9411,13 @@ function selectFeedChannel(nav, chip, fromSwipe) {
     const head = st?.anchor ||
       st?.items?.[Math.max(0, st?.scrollIndex || 0)]?.full_name || "";
     return [next, sessionSeed, feedPool?.generated_at || "", head,
-      next === "news" ? newsCatFilter : "",
-      auth.state, auth.user?.login || "",
-      notInterested.size, blockedAuthors.size,
-      auth.starred?.size || 0].join(":");
+      next === "news" && typeof newsCatFilter !== "undefined"
+        ? newsCatFilter : "",
+      typeof auth !== "undefined" ? auth.state : "",
+      typeof auth !== "undefined" ? auth.user?.login || "" : "",
+      typeof notInterested !== "undefined" ? notInterested.size : 0,
+      typeof blockedAuthors !== "undefined" ? blockedAuthors.size : 0,
+      typeof auth !== "undefined" ? auth.starred?.size || 0 : 0].join(":");
   };
   const prewarmDirs = (dirs) => {
     if (tracking || settling || committing || document.hidden || feedMode !== "home") return;
