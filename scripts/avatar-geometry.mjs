@@ -75,12 +75,12 @@ const feedReal = fs.readFileSync(path.join(SITE, "feed.json"), "utf8");
 const imgBytes = fs.readFileSync(path.join(SITE, "og.png"));
 
 const SVG = '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="currentColor"><path d="M10.561 8.073a6.005 6.005 0 0 1 3.432 5.142.75.75 0 1 1-1.498.07 4.5 4.5 0 0 0-8.99 0 .75.75 0 0 1-1.498-.07 6.004 6.004 0 0 1 3.431-5.142 3.999 3.999 0 1 1 5.123 0ZM10.5 5a2.5 2.5 0 1 0-5 0 2.5 2.5 0 0 0 5 0Z"></path></svg>';
-const AUTH = '<span class="avatar-fallback">S</span><img src="https://avatars.githubusercontent.com/u/53142663?s=160" alt="" data-err="remove"><span class="auth-name">songsong</span>';
+const AUTH = '<span class="avatar-wrap avatar-auth" aria-hidden="true"><span class="avatar-fallback">S</span><img src="https://avatars.githubusercontent.com/u/53142663?s=160" alt="" data-err="remove"></span><span class="auth-name">songsong</span>';
 const STATES = {
   loggedOut: SVG + '<span class="auth-name">Sign in</span>',
   pending: '<span class="auth-pending" aria-hidden="true"></span>',
   loggedIn: AUTH,
-  fallback: '<span class="avatar-fallback">S</span><span class="auth-name">songsong</span>',
+  fallback: '<span class="avatar-wrap avatar-auth" aria-hidden="true"><span class="avatar-fallback">S</span></span><span class="auth-name">songsong</span>',
 };
 
 let fail = 0, total = 0;
@@ -156,14 +156,14 @@ try {
         if (p) check(`${tag}: pending bar centred`,
           near(p.x + p.w / 2, cx, 0.5) && near(p.y + p.h / 2, cy, 0.5));
       } else if (state === "loggedIn") {
-        const img = vis.find((k) => k.tag === "IMG");
+        const img = vis.find((k) => (k.cls || "").includes("avatar-auth"));
         check(`${tag}: avatar image fills the 38px content circle`,
           !!img && near(img.w, 38, 0.2) && near(img.h, 38, 0.2),
           img ? `${img.w.toFixed(1)}x${img.h.toFixed(1)}` : "missing");
         if (img) check(`${tag}: avatar image centred`,
           near(img.x + img.w / 2, cx, 0.5) && near(img.y + img.h / 2, cy, 0.5));
       } else {
-        const fb = vis.find((k) => k.cls === "avatar-fallback");
+        const fb = vis.find((k) => (k.cls || "").includes("avatar-auth"));
         check(`${tag}: fallback fills 38x38 and is centred`,
           !!fb && near(fb.w, 38, 0.2) && near(fb.h, 38, 0.2) &&
           near(fb.x + fb.w / 2, cx, 0.5) && near(fb.y + fb.h / 2, cy, 0.5),
@@ -224,6 +224,52 @@ try {
       near(g.ic.cx, g.s.cx, 0.5) && near(g.ic.cy, g.s.cy, 0.5),
       g.ic.w.toFixed(1) + "x" + g.ic.h.toFixed(1) + " @ " +
       g.ic.cx.toFixed(1) + "," + g.ic.cy.toFixed(1));
+  }
+
+  /* v439: unified Avatar at every registered size — wrap square,
+     photo fills 100%, single initial centred at ~56% of diameter.
+     Covers profile 88 and notifications 40 explicitly. */
+  for (const w of [360, 390, 430, 768, 1024, 1440]) {
+    await pg.setViewportSize({ width: w, height: w > 1000 ? 900 : 844 });
+    await pg.waitForTimeout(150);
+    const rows = await pg.evaluate(() => {
+      const host = document.createElement("div");
+      host.style.cssText = "position:fixed;inset:0 auto auto 0;z-index:9999;display:flex;gap:8px;align-items:center;background:var(--bg)";
+      const sizes = [["", 30], ["avatar-comment", 36], ["avatar-settings", 38],
+        ["avatar-notif", 40], ["avatar-row", 46], ["profile-avatar-wrap", 88],
+        ["avatar-auth", 40]];
+      host.innerHTML = sizes.map(([cls]) =>
+        `<span class="avatar-wrap ${cls}" data-av="${cls || "base"}"><span class="avatar-fallback">S</span></span>`).join("") +
+        `<span class="avatar-wrap avatar-notif" data-av="photo"><span class="avatar-fallback">S</span><img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="></span>` +
+        [["rail48",48],["rail40",40],["author-line32",32],["right-rail36",36],["auth38",38]]
+          .map(([n,px]) => `<span class="avatar-wrap" data-av="${n}" style="width:${px}px;height:${px}px"><span class="avatar-fallback">S</span></span>`).join("");
+      document.body.appendChild(host);
+      const out = [...host.querySelectorAll("[data-av]")].map((el) => {
+        const r = el.getBoundingClientRect();
+        const fb = el.querySelector(".avatar-fallback");
+        const img = el.querySelector("img");
+        const range = document.createRange(); range.selectNodeContents(fb);
+        const tr = range.getBoundingClientRect();
+        return { cls: el.dataset.av, w: r.width, h: r.height,
+          font: parseFloat(getComputedStyle(fb).fontSize),
+          text: fb.textContent, dx: tr.x + tr.width / 2 - (r.x + r.width / 2),
+          dy: tr.y + tr.height / 2 - (r.y + r.height / 2),
+          imgW: img ? img.getBoundingClientRect().width : 0,
+          imgH: img ? img.getBoundingClientRect().height : 0 };
+      });
+      host.remove(); return out;
+    });
+    for (const r of rows) {
+      const tag = `avatar ${w}px ${r.cls}`;
+      check(`${tag}: square`, near(r.w, r.h, 0.5), `${r.w}x${r.h}`);
+      check(`${tag}: one initial`, [...r.text].length === 1, r.text);
+      check(`${tag}: initial ~56% of diameter`, Math.abs(r.font / r.w - 0.56) < 0.03,
+        `font ${r.font} / ${r.w}`);
+      check(`${tag}: initial centred`, Math.abs(r.dx) <= 1.5 && Math.abs(r.dy) <= 2,
+        `dx ${r.dx.toFixed(2)} dy ${r.dy.toFixed(2)}`);
+      if (r.cls === "photo") check(`${tag}: photo fills 100%`,
+        near(r.imgW, r.w, 0.5) && near(r.imgH, r.h, 0.5), `${r.imgW}x${r.imgH} in ${r.w}x${r.h}`);
+    }
   }
 
   /* every avatar-ish surface: no ellipse anywhere (same class of bug) */

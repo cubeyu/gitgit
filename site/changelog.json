@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-29",
+          "version": "v439",
+          "items": {
+            "zh": [
+              "全站头像统一：没有头像时只显示一个首字母，占满圆圈正中；个人主页与通知页头像对齐，照片不再缩在角落。"
+            ],
+            "en": [
+              "Avatars unified site-wide: a single initial fills and centres its circle when no photo loads; profile and notifications avatars aligned, photos no longer stranded in a corner."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-29",
           "version": "v438",
           "items": {
             "zh": [

@@ -141,6 +141,28 @@ check("click loader present + rapid same-channel clicks join in-flight refresh",
 }
 
 
+// v439 unified Avatar: one component, initial scales with circle.
+check("avatar single component avatarHTML", (app.match(/function avatarHTML/g) || []).length === 1 &&
+  (app.match(/avatar-fallback/g) || []).length === 1 &&
+  (app.match(/avatarHTML\(/g) || []).length >= 13 /* 12 calls + definition */);
+check("avatar initial one grapheme upper", app.includes('Intl.Segmenter') &&
+  app.includes('granularity: "grapheme"'));
+check("avatar initial fills circle 56cqw centred", css.includes("container-type: inline-size") &&
+  css.includes("font-size: 56cqw") && css.includes("place-items: center"));
+check("avatar photo fills wrap 100%", /\.avatar-wrap img \{[^}]*width: 100%; height: 100%/.test(css));
+check("avatar no fixed-px img/initial in wrap", !/\.avatar-wrap img \{[^}]*width: 30px/.test(css) &&
+  !css.includes(".profile-avatar-wrap .avatar-fallback { width: 88px") &&
+  !css.includes(".news-source .avatar-fallback { font-size:"));
+check("avatar no fixed initial font-size anywhere", (() => {
+  const decls = [...css.matchAll(/\.avatar-fallback[^{]*\{([^}]*)\}/g)]
+    .flatMap((m) => [...m[1].matchAll(/font-size:\s*([^;]+)/g)].map((d) => d[1].trim()));
+  return decls.length >= 1 && decls.every((v) => v === "56cqw");
+})());
+check("avatar profile+notif sizes registered", css.includes(".profile-avatar-wrap { width: 88px; height: 88px; }") &&
+  css.includes(".avatar-notif { width: var(--sp-40); height: var(--sp-40); }") &&
+  app.includes('avatarHTML(u.login, u.avatar, "profile-avatar-wrap")') &&
+  app.includes('avatarHTML(i.repo, i.avatar, "avatar-notif")'));
+
 // v385 card labels/media/topbar invariants
 check("no live/fresh source label on cards", !app.includes("live_new: T.srcLiveNew"));
 check("card media lazy enrich present", app.includes("function enrichCardMedia") && app.includes("extractMediaClient(got.md"));
@@ -695,5 +717,5 @@ process.exit(fails ? 1 : 0);
 // v385 card labels/media/topbar invariants
 check("no live/fresh source label on cards", !app.includes("live_new: T.srcLiveNew"));
 check("card media lazy enrich present", app.includes("function enrichCardMedia") && app.includes("extractMediaClient(got.md"));
-check("topbar avatar = search 40px", css.includes(".topbar-shell #authBtn img,.topbar-shell #authBtn .avatar-fallback{\n    width:40px;height:40px"));
+check("topbar avatar = search 40px", css.includes(".topbar-shell #authBtn .avatar-auth{\n    width:40px;height:40px"));
 

@@ -1,4 +1,4 @@
-/* v438 neutral black/white ground, skeleton crossfade, news smart media carousel (#120/#138); v437 feed continuation + concentric radii; v436 following partition hidden, code retained; v435 news single-title text card (#138); v434 swipe preview from channel cache, no skeleton; v433 channel preload keep-alive cache + idle prewarm; v432 media anti-flash preload and fade (#124); v431 neutral media stage + single repository link underline (#124); v430 channel strip never hides clipped chips (#94); v429 device-code button state (#121); v428 web analytics disclosure (#117); v427 news category filter + 36kr fallback (#97); v426 comment report/delete/review refresh-race retry (#121); v424 chip tap pager transition (#94); v423 pure black ground (#120); v422 cancel ambient colour, flat black/white theme (#120); v421 news publisher cap fix (#97) */
+/* v439 unified Avatar: one initial fills its circle (56cqw), image 100% — profile/notifications aligned; v438 neutral black/white ground, skeleton crossfade, news smart media carousel (#120/#138); v437 feed continuation + concentric radii; v436 following partition hidden, code retained; v435 news single-title text card (#138); v434 swipe preview from channel cache, no skeleton; v433 channel preload keep-alive cache + idle prewarm; v432 media anti-flash preload and fade (#124); v431 neutral media stage + single repository link underline (#124); v430 channel strip never hides clipped chips (#94); v429 device-code button state (#121); v428 web analytics disclosure (#117); v427 news category filter + 36kr fallback (#97); v426 comment report/delete/review refresh-race retry (#121); v424 chip tap pager transition (#94); v423 pure black ground (#120); v422 cancel ambient colour, flat black/white theme (#120); v421 news publisher cap fix (#97) */
 /* v415 fast-swipe commit boundary (#94) */
 /* v414 privacy gate length-key fix (#30); v413 mirror reads the live main-domain pool (#55); v412 iOS system appearance follow (#107); v411 news last-known-good; v410 notice compact card (#101); v409 media fallback whole-line budget; v408 project navigation and detail layout; v407 permanent group codes (QQ + Douyin, no expiry); v399 Android 1.0.66 release; v397 canonical git icon; v396 interaction and notices; v394 refresh architecture; v393 type system tokens (web + download + Android ladder) */
 /* gitgit v6 — back to the clean v1 skeleton (centered 2:1 card, info below, */
@@ -569,7 +569,7 @@ a { color: var(--accent); text-decoration: none; }
   padding: var(--sp-12) var(--sp-14); margin-bottom: var(--sp-8); text-align: left;
   background: var(--card); border: 1px solid var(--border); border-radius: var(--r-md);
 }
-.author-row img { width: 46px; height: 46px; border-radius: var(--r-circle); flex: none; }
+.author-row > img { width: 46px; height: 46px; border-radius: var(--r-circle); flex: none; }
 .author-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
 .author-main b { font-size: var(--fs-15-5); font-weight: var(--fw-750); }
 .author-main small {
@@ -740,7 +740,7 @@ button:disabled { opacity: 0.45; pointer-events: none; }
   -webkit-backdrop-filter: blur(16px) saturate(1.5);
 }
 #authBtn:has(img) { padding: var(--sp-2); border-radius: var(--r-circle); }
-#authBtn img { width: 28px; height: 28px; border: 1.5px solid var(--c-b18f30ff); }
+#authBtn > img { width: 28px; height: 28px; border: 1.5px solid var(--c-b18f30ff); }
 /* profile/discover top bar follows system theme */
 body[data-view="profile"] #topbar, body[data-view="discover"] #topbar { color: var(--text); }
 body[data-view="profile"] .brand, body[data-view="discover"] .brand { text-shadow: none; }
@@ -800,7 +800,7 @@ body[data-view="discover"] .chip::after { background: var(--text); }
   border: 2px solid var(--c-6aaa006d); overflow: hidden;
   box-shadow: 0 2px 12px var(--c-17bf2102);
 }
-.rail-avatar-btn img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rail-avatar-btn > img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .rail-plus {
   position: absolute; left: 50%; bottom: calc(var(--sp-9) * -1); transform: translateX(-50%);
   width: 20px; height: 20px; border-radius: var(--r-circle);
@@ -856,6 +856,7 @@ body[data-view="profile"] .nav-btn.active, body[data-view="discover"] .nav-btn.a
 }
 .profile-head { text-align: left; padding: var(--sp-8) 0 0; }
 .profile-row { display: flex; align-items: center; gap: var(--sp-20); }
+.profile-row .profile-avatar-wrap { align-self: center; }
 .profile-avatar {
   width: 88px; height: 88px; margin: 0; flex: none;
   border: 1px solid var(--border);
@@ -1242,7 +1243,7 @@ body { background: var(--bg-deep); }
 .glass-btn.icon-only { width: 38px; padding: 0; display: grid; place-items: center; }
 #authBtn { height: 38px; min-width: 38px; padding: 0 var(--sp-14); background: transparent; border: none; color: var(--text); }
 #authBtn:has(img) { padding: var(--sp-2); }
-#authBtn img { width: 30px; height: 30px; border: none; }
+#authBtn > img { width: 30px; height: 30px; border: none; }
 body[data-view="profile"] #topbar { display: none; }
 #feed { background: var(--bg-deep); padding: 0; }
 .card {
@@ -1268,7 +1269,7 @@ body[data-view="profile"] #topbar { display: none; }
   display: inline-flex; align-items: center; gap: var(--sp-9); padding: 0;
   font-size: var(--fs-15-5); font-weight: var(--fw-600); color: var(--muted);
 }
-.meta-author img { width: 30px; height: 30px; border-radius: var(--r-circle); border: 1px solid var(--border); }
+.meta-author > img { width: 30px; height: 30px; border-radius: var(--r-circle); border: 1px solid var(--border); }
 .repo-title {
   font-size: clamp(26px, 7.4vw, 34px); font-weight: var(--fw-800); letter-spacing: var(--ls-n0-4);
   line-height: var(--lh-1-15); color: var(--text); cursor: pointer;
@@ -1391,7 +1392,7 @@ html[data-theme="light"] {
 .glass-btn, #authBtn { height: 40px; min-width: 40px; }
 .glass-btn.icon-only { width: 40px; }
 #authBtn:has(img) { width: 40px; padding: var(--sp-2); border-radius: var(--r-circle); }
-#authBtn img { width: 34px; height: 34px; border-radius: var(--r-circle); display: block; }
+#authBtn > img { width: 34px; height: 34px; border-radius: var(--r-circle); display: block; }
 .card { padding-top: calc(var(--sp-118) + var(--safe-top)); }
 @media (min-width: 1024px) {
 #topbar { padding: calc(var(--sp-14) + var(--safe-top)) var(--sp-28) var(--sp-12); }
@@ -1440,14 +1441,33 @@ html[data-theme="light"] {
 .work-og { position: relative; }
 .work-og img { opacity: 0; transition: opacity 300ms var(--ease-smooth); background: transparent; }
 .work-og img.loaded { opacity: 1; }
-/* author avatar fallback initial */
-.avatar-wrap { position: relative; width: 30px; height: 30px; flex: none; }
+/* v439 unified Avatar component (avatarHTML in app.js): the wrap
+   is the circle and a size container, so the single initial is
+   always 56% of the diameter and optically centred at every size
+   (30 author / 32 line / 36 comment / 38 settings / 40 notif+auth
+   / 46 row / 48 rail / 88 profile) and the photo always fills
+   100% — never a fixed-px img stranded in a bigger wrap (the
+   notifications 30-in-40 top-left bug) nor a fixed-px initial
+   lost in a big circle (the profile 34-in-88 bug). */
+.avatar-wrap { position: relative; width: 30px; height: 30px; flex: none;
+  container-type: inline-size; border-radius: var(--r-circle);
+  corner-shape: round; overflow: hidden; }
 .avatar-fallback {
   position: absolute; inset: 0; display: grid; place-items: center;
-  border-radius: var(--r-circle); background: var(--card-2); color: var(--muted);
-  font-size: var(--fs-13); font-weight: var(--fw-800); border: 1px solid var(--border);
+  border-radius: var(--r-circle); corner-shape: round;
+  background: var(--card-2); color: var(--muted);
+  font-size: 56cqw; line-height: 1; font-weight: var(--fw-800);
+  border: 1px solid var(--border); box-sizing: border-box;
 }
-.avatar-wrap img { position: absolute; inset: 0; width: 30px; height: 30px; border-radius: var(--r-circle); }
+.avatar-wrap img { position: absolute; inset: 0; width: 100%; height: 100%;
+  border-radius: var(--r-circle); corner-shape: round; object-fit: cover; display: block; }
+.avatar-row { width: 46px; height: 46px; }
+#rightRail .avatar-row { width: 36px; height: 36px; }
+.avatar-comment { width: var(--sp-36); height: var(--sp-36); }
+.avatar-settings { width: 38px; height: 38px; }
+.avatar-auth { width: 40px; height: 40px; }
+.avatar-rail { width: 100%; height: 100%; }
+.avatar-notif { width: var(--sp-40); height: var(--sp-40); }
 /* touch targets + contrast pass */
 .topic-chip { min-height: 36px; display: inline-flex; align-items: center; }
 .meta-author { min-height: 40px; }
@@ -1525,7 +1545,7 @@ body.sheet-open #feed, body.sheet-open #profile, body.sheet-open #discover, body
 .glass-btn, #authBtn { height: 44px; min-width: 44px; }
 .glass-btn.icon-only { width: 44px; display: grid; place-items: center; }
 #authBtn:has(img) { width: 44px; }
-#authBtn img { width: 36px; height: 36px; }
+#authBtn > img { width: 36px; height: 36px; }
 .sheet-close { width: 44px; height: 44px; top: var(--sp-4); right: var(--sp-10); }
 .rail-btn { min-width: 56px; min-height: 44px; }
 .meta-author { min-height: 44px; }
@@ -2392,7 +2412,7 @@ html[data-theme="light"] .menu-list, html[data-theme="light"] .settings-card, ht
 }
 .topbar-shell .glass-btn.icon-only { width: 40px; padding: 0; }
 .topbar-shell #authBtn:has(img) { width: 40px; padding: var(--sp-3); }
-.topbar-shell #authBtn img { width: 32px; height: 32px; }
+.topbar-shell #authBtn > img { width: 32px; height: 32px; }
 #channels {
   flex: 1; min-width: 0; width: auto; height: 44px;
   display: flex; align-items: center; gap: var(--sp-2);
@@ -2490,7 +2510,7 @@ body:not([data-view="home"]) .topbar-shell { justify-content: space-between; }
 }
 .topbar-shell .glass-btn.icon-only { width: 44px; }
 .topbar-shell #authBtn:has(img) { width: 44px; padding: var(--sp-4); }
-.topbar-shell #authBtn img { width: 34px; height: 34px; }
+.topbar-shell #authBtn > img { width: 34px; height: 34px; }
 .card { padding-top: calc(var(--sp-88) + var(--safe-top)); }
 @media (max-height: 500px) {
 .topbar-shell { height: 52px; }
@@ -2623,7 +2643,7 @@ body:not([data-view="home"]) .topbar-shell { justify-content: space-between; }
 @media (min-width: 1024px) {
 .chip-indicator { clip-path: none; top: var(--sp-0); }
 #rightRail .author-row { padding: var(--sp-10) var(--sp-12); gap: var(--sp-10); }
-#rightRail .author-row img { width: 36px; height: 36px; border-radius: var(--r-circle); flex: none; }
+#rightRail .author-row > img { width: 36px; height: 36px; border-radius: var(--r-circle); flex: none; }
 }
 /* v33 audit fixes (v32/v31 screenshots rejected) ---------- */
 #topbar { background: none; }
@@ -2742,7 +2762,7 @@ body:not([data-view="home"]) .topbar-shell { justify-content: space-between; }
     scrollbar-width: thin;
   }
 .detail-rail-head { display: flex; align-items: center; gap: var(--sp-10); }
-.detail-rail-head img { width: 36px; height: 36px; border-radius: var(--r-circle); }
+.detail-rail-head > img { width: 36px; height: 36px; border-radius: var(--r-circle); }
 .detail-rail-title { font-size: var(--fs-19); font-weight: var(--fw-750); line-height: var(--lh-1-3); margin-top: var(--sp-12); }
 .detail-rail-hook { color: var(--text); font-size: var(--fs-15); line-height: var(--lh-1-55); margin-top: var(--sp-8); }
 .detail-rail-sec { margin-top: var(--sp-18); }
@@ -2770,11 +2790,11 @@ body:not([data-view="home"]) .topbar-shell { justify-content: space-between; }
 .repo-title { font-size: var(--fs-34); }
 }
 /* v34 true circles: avatars/circular buttons never squircle-clipped */
-.avatar-wrap, .avatar-wrap img, .avatar-fallback, .profile-avatar, .settings-avatar, .rail-avatar-btn, .rail-avatar-btn img, .author-row img, .sheet-close, .glass-btn.icon-only, #authBtn:has(img), #authBtn img, .rail-btn .circle, .detail-rail-head img {
+.avatar-wrap, .avatar-wrap img, .avatar-fallback, .profile-avatar, .settings-avatar, .rail-avatar-btn, .rail-avatar-btn > img, .author-row > img, .sheet-close, .glass-btn.icon-only, #authBtn:has(img), #authBtn > img, .rail-btn .circle, .detail-rail-head > img {
   border-radius: var(--r-circle); corner-shape: round; clip-path: none;
 }
 .avatar-wrap, .rail-avatar-btn, .sheet-close { overflow: hidden; flex: none; }
-.avatar-wrap img, .profile-avatar, .author-row img, #authBtn img { object-fit: cover; aspect-ratio: 1; }
+.avatar-wrap img, .profile-avatar, .author-row > img, #authBtn > img { object-fit: cover; aspect-ratio: 1; }
 /* v34 audit loop 1: left column fits, action row under info */
 @media (min-width: 1024px) {
 #channels { flex: none; }
@@ -2821,10 +2841,10 @@ body:not([data-view="home"]) .topbar-shell { justify-content: space-between; }
 .detail-rail .install-row code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 #detailRail { overflow-x: hidden; }
 .profile-avatar-wrap { width: 88px; height: 88px; }
-.profile-avatar-wrap img, .profile-avatar-wrap .avatar-fallback { width: 88px; height: 88px; font-size: var(--fs-34); }
+.profile-avatar-wrap { flex: none; } /* initial scales via 56cqw */
 #authBtn { position: relative; overflow: hidden; }
-#authBtn .avatar-fallback { position: absolute; inset: 0; display: grid; place-items: center; }
-#authBtn img { position: relative; }
+#authBtn > .avatar-fallback { position: absolute; inset: 0; display: grid; place-items: center; }
+#authBtn > img { position: relative; }
 .detail-rail .stats { flex-wrap: wrap; }
 #channels { scroll-padding-inline: var(--sp-2); }
 /* v37 layout rhythm system (five sizes, one system) ---------- */
@@ -3132,7 +3152,7 @@ body:not([data-view="home"]) .topbar-shell { justify-content: space-between; }
   }
 #channels .chip.active { background: var(--card); }
 .topbar-shell #authBtn { display: grid; place-items: center; }
-.topbar-shell #authBtn img { width: var(--sp-36); height: var(--sp-36); margin: 0; display: block; align-self: center; justify-self: center; }
+.topbar-shell #authBtn > img { width: var(--sp-36); height: var(--sp-36); margin: 0; display: block; align-self: center; justify-self: center; }
 }
 @media (max-width: 1023px) {
 .topbar-shell #authBtn, .topbar-shell #authBtn:has(img) {
@@ -3160,7 +3180,7 @@ body:not([data-view="home"]) .topbar-shell { justify-content: space-between; }
 #channels .chip { background: transparent; }
 #channels .chip.active { background: transparent; }
 .chip-indicator { background: var(--card); }
-.topbar-shell #authBtn .avatar-fallback { inset: auto; width: var(--sp-36); height: var(--sp-36); }
+.topbar-shell #authBtn > .avatar-fallback { inset: auto; width: var(--sp-36); height: var(--sp-36); }
 }
 #sheet { border: none; }
 .lang-dot { background: var(--lang, var(--muted)); }
@@ -3343,7 +3363,7 @@ input, textarea { font-size: var(--fs-16); }
   border-radius: var(--r-lg); corner-shape: squircle;
   padding: var(--sp-14) var(--sp-16); color: var(--text); width: 100%;
 }
-.notif-row .avatar-wrap { width: var(--sp-40); height: var(--sp-40); flex: none; }
+.notif-row .avatar-wrap { flex: none; align-self: center; }
 .notif-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--sp-3); }
 .notif-main b { font-size: var(--fs-15); font-weight: var(--fw-650); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .notif-row:not(.unread) .notif-main b { font-weight: var(--fw-500); color: var(--muted); }
@@ -3530,7 +3550,6 @@ input, textarea { font-size: var(--fs-16); }
 .news-img.loaded { opacity: 1; }
 .news-info { gap: var(--sp-10); }
 .news-source .avatar-wrap { width: 30px; height: 30px; }
-.news-source .avatar-fallback { font-size: var(--fs-13); }
 .news-title {
   font-size: clamp(21px, 5.8vw, 27px); line-height: var(--lh-1-28);
   -webkit-line-clamp: 2;
@@ -3696,7 +3715,7 @@ body[data-view="discover"] #topbar, body[data-view="notifications"] #topbar { di
   transition: transform 200ms var(--ease-snappy);
 }
 .rail-avatar-btn:active { transform: scale(0.92); }
-.rail-avatar-btn img {
+.rail-avatar-btn > img {
   position: absolute; inset: 0; width: 100%; height: 100%;
   object-fit: cover;
 }
@@ -4128,11 +4147,11 @@ html[data-theme="light"] .carousel .slide::before, html[data-theme="light"] .new
 }
 .topbar-shell #authBtn { font-size: var(--fs-12-5); font-weight: var(--fw-650); white-space: nowrap; overflow: hidden; }
 .topbar-shell #authBtn:has(img) { padding: var(--sp-4); }
-.topbar-shell #authBtn img, .topbar-shell #authBtn .avatar-fallback {
+.topbar-shell #authBtn > img, .topbar-shell #authBtn > .avatar-fallback {
   width: 34px; height: 34px; aspect-ratio: 1; flex: none;
   border-radius: var(--r-circle); corner-shape: round; clip-path: none;
 }
-.avatar-wrap, .avatar-wrap img, .avatar-fallback, .profile-avatar, .settings-avatar, .rail-avatar-btn, .rail-avatar-btn img, .rail-plus, .author-row img, .meta img, .meta-author img, .comment-avatar, .detail-rail-head img, .glass-btn img, .lang-dot, .smart-chip::before, .carousel-dots .dot, .spinner, .skeleton .sk-circle, .sk-rail .sk-circle {
+.avatar-wrap, .avatar-wrap img, .avatar-fallback, .profile-avatar, .settings-avatar, .rail-avatar-btn, .rail-avatar-btn > img, .rail-plus, .author-row > img, .meta img, .meta-author > img, .comment-avatar, .detail-rail-head > img, .glass-btn img, .lang-dot, .smart-chip::before, .carousel-dots .dot, .spinner, .skeleton .sk-circle, .sk-rail .sk-circle {
   aspect-ratio: 1; flex: none; flex-shrink: 0;
   border-radius: var(--r-circle); corner-shape: round; clip-path: none;
 }
@@ -4320,7 +4339,7 @@ body { background-attachment: scroll; }
   }
 .topbar-shell #authBtn:hover { background: var(--card); }
 .topbar-shell #authBtn:has(img) { justify-content: flex-start; padding-left: var(--sp-6); }
-.topbar-shell #authBtn img, .topbar-shell #authBtn .avatar-fallback {
+.topbar-shell #authBtn > img, .topbar-shell #authBtn > .avatar-fallback {
     width: var(--sp-28); height: var(--sp-28); position: static; inset: auto; flex: none;
   }
 .topbar-shell #infoBtn {
@@ -4681,7 +4700,7 @@ body[data-view="discover"] .discover-chip[data-topic] {
 
 /* v144 auth avatar single display: real avatar only, initial fallback
    shows only if the image fails (data-err removes it) */
-#authBtn:has(img) .avatar-fallback { display: none; }
+#authBtn:has(> img) > .avatar-fallback { display: none; }
 
 /* v145 README task list: GitHub task rows, nested depth, no raw text */
 .md-body .md-list {padding-left:var(--sp-20);margin:var(--sp-8) 0}
@@ -4724,7 +4743,7 @@ body[data-view="discover"] .discover-chip[data-topic] {
 }
 
 /* v147 audit batch: auth single avatar measured + PageShell pill true round */
-#authBtn:has(img) .avatar-fallback { display: none !important; }
+#authBtn:has(> img) > .avatar-fallback { display: none !important; }
 @media (min-width: 1024px) {
   #topbar .topbar-shell #authBtn:has(img) { padding-left: var(--sp-6); gap: var(--sp-8); }
 }
@@ -4734,10 +4753,9 @@ body[data-view="discover"] .discover-chip[data-topic] {
    shows ONLY when no real avatar image exists (error removes img);
    never duplicate beside/under a real avatar (维护者 screenshot) */
 .avatar-wrap:has(> img) > .avatar-fallback,
-.rail-avatar-btn:has(> img) > .avatar-fallback,
-#authBtn:has(img) .avatar-fallback { display: none !important; }
+#authBtn:has(> img) > .avatar-fallback { display: none !important; }
 .rail-avatar-btn { position: relative; }
-.rail-avatar-btn img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.rail-avatar-btn > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
 /* v149 audit batch: language-consistent card summary (en never summary_zh) */
 
@@ -5507,7 +5525,7 @@ html[lang^="en"] .news-actions { grid-template-columns: 1.25fr 1fr 1.25fr; }
 .rail-avatar-btn:has(> img) > .avatar-fallback {
   display: grid !important;
 }
-.avatar-wrap img, .rail-avatar-btn img { background: var(--card-2); }
+.avatar-wrap img, .rail-avatar-btn > img { background: var(--card-2); }
 @media (min-width: 700px) and (max-width: 1023px) and (orientation: portrait) {
   .card { justify-content: center; }
   .card-inner {
@@ -5865,8 +5883,8 @@ html.perf-lite body {
      padding + snap keeps a resting strip whole-chip.
    5 desktop rail summary hard-cut mid-word ("helps you ch"):
      line clamp with ellipsis, never a raw slice edge. */
-.avatar-wrap img, .rail-avatar-btn img, .profile-avatar-wrap img,
-.detail-rail-head img, .meta-author img { background: transparent; }
+.avatar-wrap img, .rail-avatar-btn > img, .profile-avatar-wrap img,
+.detail-rail-head > img, .meta-author > img { background: transparent; }
 .avatar-wrap:has(> img) > .avatar-fallback,
 .rail-avatar-btn:has(> img) > .avatar-fallback { display: grid !important; }
 .news-actions .btn {
@@ -6036,7 +6054,7 @@ body{background:radial-gradient(150% 90% at 12% -18%,color-mix(in srgb,var(--amb
 
 /* v239 top-right true circles: auth avatar + info 44x44 logged-in/out, no ellipse */
 .topbar-shell #authBtn:has(img),.topbar-shell #infoBtn{width:44px;height:44px;min-width:44px;min-height:44px;max-width:44px;max-height:44px;aspect-ratio:1;flex:none;flex-shrink:0;padding:0;border-radius:var(--r-circle);corner-shape:round;clip-path:none;display:grid;place-items:center;overflow:hidden}
-.topbar-shell #authBtn img,.topbar-shell #authBtn .avatar-fallback{width:44px;height:44px;min-width:44px;min-height:44px;aspect-ratio:1;flex:none;object-fit:cover;border-radius:var(--r-circle);corner-shape:round}
+.topbar-shell #authBtn > img,.topbar-shell #authBtn > .avatar-fallback{width:44px;height:44px;min-width:44px;min-height:44px;aspect-ratio:1;flex:none;object-fit:cover;border-radius:var(--r-circle);corner-shape:round}
 
 /* v239 tr-toggle small capsule hugging translated text, not far right */
 .tr-toggle{margin-left:var(--sp-6)!important;padding:var(--sp-2) var(--sp-8);min-height:0;font-size:var(--fs-11);line-height:var(--lh-1-5);border-radius:var(--r-pill);background:color-mix(in srgb,var(--text) 7%,transparent);color:var(--muted);flex:none;vertical-align:middle}
@@ -8254,7 +8272,7 @@ body.pager-active,body:has(>.chan-preview-committed){touch-action:pan-y}
     max-width:40px;max-height:40px;padding:0;flex:none;overflow:visible}
   .topbar-shell #searchBtn .ic,.topbar-shell #authBtn .ic{
     width:19px;height:19px}
-  .topbar-shell #authBtn img,.topbar-shell #authBtn .avatar-fallback{
+  .topbar-shell #authBtn > img,.topbar-shell #authBtn > .avatar-fallback{
     width:36px;height:36px;min-width:36px;min-height:36px}
   .topbar-shell .apk-top-btn{height:40px;min-height:40px;
     padding:0 var(--sp-12);gap:var(--sp-5);font-size:var(--fs-13-5)}
@@ -8500,8 +8518,7 @@ body:not(.is-android) #apkTopBtn{display:none!important}
      ("S" = 10.375px), so width:100% on the fallback resolved to
      10.375x38 in macOS WebKit while Blink gave 38x38. A definite px
      size is identical in WebKit, Blink and WebView2. */
-  #topbar .topbar-shell #authBtn > img,
-  #topbar .topbar-shell #authBtn > .avatar-fallback{
+  #topbar .topbar-shell #authBtn > .avatar-auth{
     position:static!important;inset:auto!important;
     width:38px!important;height:38px!important;
     min-width:38px!important;min-height:38px!important;
@@ -8511,11 +8528,7 @@ body:not(.is-android) #apkTopBtn{display:none!important}
     border-radius:50%!important;
     object-fit:cover!important;
   }
-  #topbar .topbar-shell #authBtn:not(:has(img)) > .avatar-fallback{
-    display:grid!important;place-items:center!important;
-    font-size:var(--fs-15)!important;font-weight:var(--fw-800)!important;
-  }
-  #topbar .topbar-shell #authBtn:has(img) > .avatar-fallback{display:none!important}
+  /* initial inside .avatar-auth scales via 56cqw, centred */
   #topbar .topbar-shell #authBtn > .ic{
     width:19px!important;height:19px!important;
     min-width:0!important;min-height:0!important;
@@ -8608,7 +8621,7 @@ body:not(.is-android) #apkTopBtn{display:none!important}
   .topbar-shell #searchBtn,.topbar-shell #authBtn:has(img){
     width:40px;height:40px;min-width:40px;min-height:40px;
     max-width:40px;max-height:40px}
-  .topbar-shell #authBtn img,.topbar-shell #authBtn .avatar-fallback{
+  .topbar-shell #authBtn .avatar-auth{
     width:40px;height:40px;min-width:40px;min-height:40px}
 }
 /* v386 QR cache bust. */
@@ -8684,8 +8697,7 @@ body:not(.is-android) #apkTopBtn{display:none!important}
    inset inside the same card. */
 .author-line.author-card { height: 58px; min-height: 58px; }
 .author-line .meta-author { height: 36px; padding: 0; align-items: center; align-self: center; line-height: 1; }
-.author-line .avatar-wrap, .author-line .avatar-wrap img,
-.author-line .avatar-fallback { width: 32px; height: 32px; }
+.author-line .avatar-wrap { width: 32px; height: 32px; }
 .author-line .author-name { line-height: 1; }
 .author-line .chev { line-height: 1; display: inline-flex; align-items: center; height: 32px; }
 .follow-pill { height: 32px; margin-left: auto; display: inline-flex;

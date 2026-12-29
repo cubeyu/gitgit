@@ -738,6 +738,24 @@ const mediaSrc = (u) => {
   } catch {}
   return out;
 };
+/* v439 unified Avatar component: every avatar surface renders
+   through avatarHTML — one initial only (first grapheme, upper),
+   centred and sized by the circle itself (styles.css 56cqw), real
+   image fills 100% and removes itself on error so the initial
+   shows. No surface hand-rolls fallback+img again. */
+function avatarHTML(name, src, cls = "") {
+  /* true grapheme (flag/combining safe), uppercase expansion
+     (ß -> SS) truncated back to one grapheme */
+  const raw = String(name || "?").trim() || "?";
+  const seg = typeof Intl !== "undefined" && Intl.Segmenter
+    ? [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(raw)][0]?.segment
+    : [...raw][0];
+  const up = (seg || "?").toUpperCase();
+  const initial = (typeof Intl !== "undefined" && Intl.Segmenter
+    ? [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(up)][0]?.segment
+    : [...up][0]) || "?";
+  return `<span class="avatar-wrap${cls ? " " + cls : ""}" aria-hidden="true"><span class="avatar-fallback">${esc(initial)}</span>${src ? `<img src="${esc(mediaSrc(src))}" alt="" loading="lazy" data-err="remove">` : ""}</span>`;
+}
 const cssMediaUrl = (u) => { const v = mediaSrc(u); return v && v !== MEDIA_FALLBACK ? `url(${JSON.stringify(v)})` : "none"; }; /* v359 CN: CSS media via same proxy route */
 /* v168 deep-link/history system: client mirrors of the server v167
    validLogin/validFullName — one calibre both sides. The old
@@ -1271,7 +1289,7 @@ function renderAuthBtn() {
   const btn = $("#authBtn");
   if (auth.user) {
     btn.removeAttribute("aria-busy"); /* v180 */
-    btn.innerHTML = `<span class="avatar-fallback">${esc((auth.user.login||"?")[0].toUpperCase())}</span><img src="${esc(mediaSrc(auth.user.avatar))}" alt="" data-err="remove"><span class="auth-name">${esc(auth.user.login)}</span>`;
+    btn.innerHTML = avatarHTML(auth.user.login, auth.user.avatar, "avatar-auth") + `<span class="auth-name">${esc(auth.user.login)}</span>`;
     btn.setAttribute("aria-label", T.loggedInAs(auth.user.login));
   } else if (auth.state !== "ready") {
     /* v391 main login button always visible and tappable:
@@ -3679,7 +3697,7 @@ function authorRowHTML(it, cls = "", withFollow = true) {
   const following = followState(it.owner); /* v203 unknown paints unknown, never false */
   return `<div class="author-line ${cls}">
     <button class="meta-author" data-author="${esc(it.owner)}"${isGitcode(it) ? ` data-gitcode-url="${esc(safeHref(it.url))}"` : ""} aria-label="${esc(it.owner)}">
-      <span class="avatar-wrap"><span class="avatar-fallback">${esc((it.owner || "?")[0].toUpperCase())}</span><img src="${esc(mediaSrc(it.avatar))}" alt="" loading="lazy" data-err="remove"></span><span class="author-name">${esc(it.owner)}</span><span class="chev" aria-hidden="true">›</span>
+      ${avatarHTML(it.owner, it.avatar)}<span class="author-name">${esc(it.owner)}</span><span class="chev" aria-hidden="true">›</span>
     </button>
     ${withFollow ? "" : repositoryLink(it)}
     ${!withFollow || self || isGitcode(it) ? "" : `<button class="follow-pill${following ? " on" : following === null ? " unknown" : ""}" data-follow="${esc(it.owner)}" aria-pressed="${following === null ? "mixed" : following}">${following ? T.followingBtn : T.follow}</button>`}
@@ -3692,7 +3710,7 @@ function railAuthorHTML(it) {
   const following = followState(it.owner); /* v203 */
   return `<div class="rail-author">
     <button class="rail-avatar-btn" data-author="${esc(it.owner)}"${isGitcode(it) ? ` data-gitcode-url="${esc(safeHref(it.url))}"` : ""} aria-label="${esc(it.owner)}">
-      <span class="avatar-fallback">${esc((it.owner || "?")[0].toUpperCase())}</span><img src="${esc(mediaSrc(it.avatar))}" alt="" loading="lazy" data-err="remove">
+      ${avatarHTML(it.owner, it.avatar, "avatar-rail")}
     </button>
     ${self || isGitcode(it) ? "" :
       `<button class="rail-plus${following ? " on" : following === null ? " unknown" : ""}" data-follow-plus="${esc(it.owner)}" aria-label="${following ? T.followingBtn : T.follow} ${esc(it.owner)}" aria-pressed="${following === null ? "mixed" : !!following}"><span class="fp-bar fp-h"></span><span class="fp-bar fp-v"></span></button>`}
@@ -7678,7 +7696,7 @@ function renderNewsRail(it, rail) {
   const railSwap = rail.dataset.paintedFull !== it.full_name;
   rail.dataset.paintedFull = it.full_name;
   rail.innerHTML = `<div class="detail-rail news-rail${railSwap ? " rail-enter" : ""}">
-    <div class="detail-rail-head news-rail-head"><span class="avatar-wrap"><span class="avatar-fallback">${esc((it.source || "?")[0].toUpperCase())}</span></span><span>${esc(it.source)}</span><span class="news-when">${esc(newsCatLabel(it))}${it.published ? " · " + esc(relTime(it.published)) : ""}</span>${trToggleHTML()}</div>
+    <div class="detail-rail-head news-rail-head">${avatarHTML(it.source, "")}<span>${esc(it.source)}</span><span class="news-when">${esc(newsCatLabel(it))}${it.published ? " · " + esc(relTime(it.published)) : ""}</span>${trToggleHTML()}</div>
     <h2 class="detail-rail-title" id="nrTitle">${esc(it.title)}</h2>
     <div class="detail-rail-actions news-rail-actions">
       <button class="btn primary" id="nrComment">${ICONS.comment}${T.comments}</button>
@@ -10797,7 +10815,7 @@ function peopleListHTML() {
     const following = followState(p.login);
     return `<div class="author-row-wrap">
       <button class="author-row" data-people-login="${esc(p.login)}">
-        <img src="${esc(mediaSrc(p.avatar))}" alt="" loading="lazy" data-err="hide">
+        ${avatarHTML(p.login, p.avatar, "avatar-row")}
         <span class="author-main"><b>@${esc(p.login)}</b></span>
       </button>
       ${self ? "" : `<button class="follow-pill${following ? " on" : following === null ? " unknown" : ""}" data-follow="${esc(p.login)}" aria-pressed="${following === null ? "mixed" : following}">${following ? T.followingBtn : T.follow}</button>`}
@@ -10870,7 +10888,7 @@ function renderProfile() {
     actions: `<button class="icon-btn" id="profileShare" aria-label="${T.share}">${ICONS.share}</button><button class="icon-btn" id="profileSettings" aria-label="${T.settings}">${ICONS.gear}</button>` }) + `
   <div class="profile-head">
     <div class="profile-row">
-      <span class="avatar-wrap profile-avatar-wrap"><span class="avatar-fallback">${esc((u.login||"?")[0].toUpperCase())}</span><img class="profile-avatar" src="${esc(mediaSrc(u.avatar))}" alt="" data-err="remove"></span>
+      ${avatarHTML(u.login, u.avatar, "profile-avatar-wrap")}
       <div class="profile-counts">
         <span><b>${totalStars == null ? "—" : fmt(totalStars)}</b><small>${T.likesCount}</small></span>
         <button class="profile-count-btn" data-people="following"><b>${fmt(u.following)}</b><small>${T.followingCount}</small></button>
@@ -11110,7 +11128,7 @@ async function renderDiscover(force = false) {
       b.addEventListener("click", () => openTopicFeed(`lang:${b.dataset.lang}`)));
     $("#hotAuthors").innerHTML = authors.map((it) => `
       <button class="author-row" data-login="${esc(it.owner)}">
-        <img src="${esc(mediaSrc(it.avatar))}" alt="" loading="lazy" data-err="hide">
+        ${avatarHTML(it.owner, it.avatar, "avatar-row")}
         <span class="author-main"><b>${esc(it.owner)}</b><small>${esc(it.name)}</small></span>
         <span class="author-stars stat-star">${ICONS.star}${fmt(it.stars)}</span>
       </button>`).join(""); /* v198 stars belong to the named repo */
@@ -11452,7 +11470,7 @@ function renderSettings(section) {
     <h3 class="settings-title">${T.account}</h3>
     <div class="settings-card">
       ${auth.user
-        ? `<div class="settings-row"><img class="settings-avatar" src="${esc(mediaSrc(auth.user.avatar))}" alt="" data-err="hide"><span>@${esc(auth.user.login)}</span></div>
+        ? `<div class="settings-row">${avatarHTML(auth.user.login, auth.user.avatar, "avatar-settings")}<span>@${esc(auth.user.login)}</span></div>
            <button class="settings-row-btn" id="settingsReauthorize">${T.reauthorize}</button>
            <button class="settings-row-btn row-danger" id="settingsLogout">${T.logout}</button>`
         : auth.state !== "ready"
@@ -11940,7 +11958,7 @@ function newsCardHTML(it) {
     </div>
     <div class="card-info news-info">
       <div class="meta-author news-source">
-        <span class="avatar-wrap"><span class="avatar-fallback">${esc((it.source || "?")[0].toUpperCase())}</span></span>
+        ${avatarHTML(it.source, "")}
         <span class="news-source-name">${esc(it.source)}</span><span class="news-when">${esc(newsCatLabel(it))}${when ? " · " + esc(when) : ""}</span>
         ${trToggleHTML()}
       </div>
@@ -12327,7 +12345,7 @@ function heldMineNode(h) {
 function commentNode(c, depth, rootId) { /* v163 replies attach to root thread */
   const mine = !!(auth.user && Number.isSafeInteger(c.uid) && auth.user.id === c.uid); /* v163 uid */
   return `<div class="comment" style="--depth:${Math.min(depth, 3)}">
-    <img class="comment-avatar" src="${esc(mediaSrc(c.avatar || `https://github.com/${encodeURIComponent(c.login)}.png?size=72`))}" alt="" loading="lazy" data-err="hide">
+    ${avatarHTML(c.login, c.avatar || `https://github.com/${encodeURIComponent(c.login)}.png?size=72`, "avatar-comment")}
     <div class="comment-main">
       <div class="comment-head"><b>@${esc(c.login)}</b><span>${esc(relTime(c.created_at))}</span></div>
       <p class="comment-body">${esc(c.body)}</p>
@@ -12797,7 +12815,7 @@ function paintSearchResults(data, tab, q) {
   if (tab === "users") {
     box.innerHTML = ((data.users || []).map((u) => `
       <button class="author-row" data-login="${esc(u.login)}">
-        <img src="${esc(mediaSrc(u.avatar))}" alt="" loading="lazy" data-err="hide">
+        ${avatarHTML(u.login, u.avatar, "avatar-row")}
         <span class="author-main"><b>@${esc(u.login)}</b><small>${esc(u.type || "")}</small></span>
       </button>`).join("") || editQuery()) +
       searchNote((data.users || []).length);
@@ -13864,7 +13882,7 @@ function renderNotifList() {
     (items.length ? items.map((i) => `
     <div class="notif-row-wrap">
     <button class="notif-row${i.unread ? " unread" : ""}" data-id="${esc(i.id)}" data-repo="${esc(i.repo)}">
-      <span class="avatar-wrap"><span class="avatar-fallback">${esc((i.repo || "?")[0].toUpperCase())}</span>${i.avatar ? `<img src="${esc(mediaSrc(i.avatar))}" alt="" loading="lazy" data-err="remove">` : ""}</span>
+      ${avatarHTML(i.repo, i.avatar, "avatar-notif")}
       <span class="notif-main"><b>${esc(i.title)}</b>
       <small>${esc(i.repo)} · ${esc(reasonLabel(i.reason))}${relTime(i.updated_at) ? " · " + esc(relTime(i.updated_at)) : ""}</small></span>
       ${i.unread ? `<span class="notif-dot" aria-label="${T.notifUnread}"></span>` : ""}
