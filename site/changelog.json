@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-29",
+          "version": "v443",
+          "items": {
+            "zh": [
+              "图标收尾：离线页、小工具、404 页、分享二维码与年度卡的旧蓝灰全部改成纯黑白中性色，404 图标版本键与全站对齐。"
+            ],
+            "en": [
+              "Icon finish: the offline page, widget, 404 page, share QR and annual card drop their old blue-grey for neutral black/white, and the 404 icon version key now matches the site."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-29",
           "version": "v442",
           "items": {
             "zh": [

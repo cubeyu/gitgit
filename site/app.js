@@ -13317,7 +13317,7 @@ async function drawGitgitQR(ctx, url, right, bottom, box) {
   const x0 = right - box, y0 = bottom - box;
   ctx.beginPath(); ctx.roundRect(x0, y0, box, box, Math.round(box * 0.14));
   ctx.fillStyle = "#fff"; ctx.fill();
-  ctx.strokeStyle = "rgba(13,17,23,0.12)"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.strokeStyle = "rgba(0,0,0,0.12)"; ctx.lineWidth = 2; ctx.stroke();
   const ink = "#000000", r = cell * 0.22;
   const finder = (fx, fy) => {
     ctx.beginPath(); ctx.roundRect(fx, fy, cell * 7, cell * 7, cell * 1.9);

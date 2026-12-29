@@ -458,19 +458,19 @@
         c.width = 1080; c.height = 1350;
         const g = c.getContext("2d");
         const dark = document.documentElement.dataset.theme !== "light";
-        g.fillStyle = dark ? "#010409" : "#ffffff";
+        g.fillStyle = dark ? "#000000" : "#ffffff";
         g.fillRect(0, 0, 1080, 1350);
-        g.fillStyle = dark ? "#f0f6fc" : "#1f2328";
+        g.fillStyle = dark ? "#ffffff" : "#0a0a0a";
         g.font = "700 72px Georgia, serif";
         g.fillText("gitgit", 84, 150);
         g.font = "400 40px sans-serif";
-        g.fillStyle = dark ? "#7d8590" : "#59636e";
+        g.fillStyle = dark ? "#a3a3a3" : "#595959";
         g.fillText(`${s.yearName} · ${L.annual}`, 84, 220);
-        g.fillStyle = dark ? "#f0f6fc" : "#1f2328";
+        g.fillStyle = dark ? "#ffffff" : "#0a0a0a";
         g.font = "800 220px sans-serif";
         g.fillText(String(s.year.views), 84, 500);
         g.font = "400 44px sans-serif";
-        g.fillStyle = dark ? "#7d8590" : "#59636e";
+        g.fillStyle = dark ? "#a3a3a3" : "#595959";
         g.fillText(L.yearViewed, 84, 575);
         const rows = [
           [L.topLang, topLang ? topLang[0] : L.none],
@@ -483,10 +483,10 @@
         rows.forEach(([k, v], i) => {
           const y = 720 + i * 110;
           g.font = "400 40px sans-serif";
-          g.fillStyle = dark ? "#7d8590" : "#59636e";
+          g.fillStyle = dark ? "#a3a3a3" : "#595959";
           g.fillText(k, 84, y);
           g.font = "700 48px sans-serif";
-          g.fillStyle = dark ? "#f0f6fc" : "#1f2328";
+          g.fillStyle = dark ? "#ffffff" : "#0a0a0a";
           g.fillText(String(v), 560, y);
         });
         c.toBlob((blob) => {
