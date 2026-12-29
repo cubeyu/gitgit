@@ -541,7 +541,7 @@ check("media anti-flash preload and fade (#124)",
 // is only for never-visited, unprewarmed channels.
 {
   const restoreSeg = app.slice(app.indexOf("function tryRestoreChannel"),
-    app.indexOf("async function loadFeed"));
+    app.indexOf("async function loadFeed(reset"));
   const prewarmSeg = app.slice(app.indexOf("async function prewarmChannel"),
     app.indexOf("function channelPrewarmOrder"));
   const orderSeg = app.slice(app.indexOf("function channelPrewarmOrder"),
