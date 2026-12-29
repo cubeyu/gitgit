@@ -45,7 +45,12 @@ for (const dir of ["site", "scripts", "tests"]) walk(dir);
 textFiles.push("ICON.md", "README.md", "README.zh-CN.md", "CHANGELOG.md");
 const blueHits = textFiles.filter((p) => /0265ff|2b1ed7|9144ce/i.test(read(p).toString()));
 check("no old blue-purple anywhere (" + textFiles.length + " text files)" + (blueHits.length ? ": " + blueHits.join(",") : ""), blueHits.length === 0);
-check("download icon same version key", read("site/download.html").toString().includes("/icon-512.png?v=" + ver));
+// v447 removed the download hero icon tile (single gitgit wordmark),
+// so download.html no longer references icon-512. Lock every version
+// key it still carries (favicon) to the site version instead.
+check("download icon keys = site v (v447 hero icon removed)",
+  [...read("site/download.html").toString().matchAll(/\/(?:favicon|icon-[\w-]+)\.(?:svg|png|ico)\?v=(\d+)/g)]
+    .every((m) => m[1] === ver));
 // v443 icon finish: every brand surface neutral black/white, every
 // icon version key locked to the site version. Scoped to brand
 // surfaces only: GitHub language colours (LANG_COLORS dots), the
