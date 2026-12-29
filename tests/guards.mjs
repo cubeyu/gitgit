@@ -160,9 +160,9 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
     pager.includes("pendingCommit = { next, dir }")
     && pager.includes("finalizeCommit(p.next, p.dir)")
     && pager.includes("applyDrag(e.clientX)")
-    && pager.includes("buildPreview(next, !explicit)"));
+    && pager.includes("buildPreview(next, false)"));
   check("pager neighbours prebuilt", pager.includes("previewCache")
-    && pager.includes("requestIdleCallback"));
+    && pager.includes("prewarmDirs([-1, 1])"));
   check("pager velocity inherited", pager.includes("velocityX(samples)")
     && pager.includes('springStepper("snappy", offset, target'));
   check("carousel pointer + spring", app.includes('track.addEventListener("pointermove"')
@@ -342,8 +342,8 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
     && app.includes('MotionState.claimIndicator("refresh-loader")')
     && app.includes('MotionState.claimIndicator("loading-pill")')
     && app.includes('MotionState.claimIndicator("ptr")'));
-  check("no skeleton arc behind held preview",
-    app.includes("if (!window.__pagerLoading)\n        feedEl.appendChild(skeletonCard"));
+  check("no skeleton arc behind held preview or ready data",
+    app.includes("if (!window.__pagerLoading && !dataReady)\n        feedEl.appendChild(skeletonCard"));
   check("whole sheet paints together (no swipe misalignment)",
     app.includes("feedEl.style.transform = sheet;")
     && app.includes("if (tb) tb.style.transform = sheet;"));
@@ -493,7 +493,7 @@ check("v410 notice compact card not full-width pill (#101)",
   check("news filtered-empty is caught-up, not an error",
     app.includes("T.newsDone") && app.includes("if (all.length) {"));
   check("news failure is error+retry, not fake empty",
-    app.includes('"newsRetry"') && app.includes("newsForce = true; loadFeed(true)"));
+    app.includes('"newsRetry"') && app.includes("newsForce = true; loadFeed(true, { refreshReceipt: \"always\" })"));
   check("news v420 source layers + summary-only admission (#97)",
     newsFn.includes('source: "IT之家"') && newsFn.includes('source: "开源中国"') &&
     newsFn.includes('source: "V2EX"') && newsFn.includes("selectBalancedNews") &&
@@ -504,7 +504,7 @@ check("v410 notice compact card not full-width pill (#101)",
     newsFn.includes('status: "error"') && newsFn.includes("sources_ok: sourcesOk") &&
     newsFn.includes("updated_at: Date.now()") && newsFn.includes("}, 502, {"));
 }
-// v434 (#138): one title per news story. No-image stories render
+// v435 (#138): one title per news story. No-image stories render
 // no media stage (no grey block repeating the title), the image
 // fallback carries only the source, an empty summary renders
 // nothing, and source/category/time never split mid-word.
@@ -579,12 +579,12 @@ check("media anti-flash preload and fade (#124)",
     restoreSeg.includes("cc.refresh(chan)") &&
     app.indexOf("if (reset && opts.restore") <
       app.indexOf("feedEl.appendChild(skeletonCard"));
-  check("idle prewarm order neighbours>core>history, weak-net one",
+  check("idle prewarm order neighbours>core>history, weak-net both",
     orderSeg.includes("push(vis[idx + 1]); push(vis[idx - 1]);") &&
     orderSeg.includes("for (const chan of CORE_CHANNEL_IDS) push(chan);") &&
     orderSeg.includes("for (const chan of chanVisitHistory) push(chan);") &&
-    app.includes("const list = weakNet() ? order.slice(0, 1) : order;") &&
-    app.includes("requestIdleCallback(run, { timeout: 1500 })"));
+    app.includes("const list = weakNet() ? order.slice(0, 2) : order;") &&
+    app.includes("requestIdleCallback(run, { timeout: 800 })"));
   check("prewarm computes pool batch, pulls news + following-feed",
     prewarmSeg.includes("ensureLocalQueue(chan)") &&
     prewarmSeg.includes("RC.take(st, CHAN_CACHE_FIRST_BATCH") &&
@@ -604,8 +604,54 @@ check("media anti-flash preload and fade (#124)",
   check("click switch reuses pager transition over cached page",
     app.includes("window.__selectChannelAnimated = selectAnimated") &&
     app.includes("channelQueues.peek(next)") &&
-    app.includes("st?.anchor && st.cursor > 0"));
+    app.includes("st?.cursor > 0"));
 }
+
+// v434 preload actually reaches the swipe: preview reads the
+// keep-alive cache for every channel, a swipe cache-miss builds
+// the real page (never a shell when a head item exists), prewarm
+// resumes after interruption, and background news failure is silent.
+{
+  const headSeg = app.slice(app.indexOf("const headItemFor"),
+    app.indexOf("const previewCache"));
+  const ensureSeg = app.slice(app.indexOf("const ensurePreview"),
+    app.indexOf("const cacheGeo"));
+  check("preview head from channel cache, all channels",
+    headSeg.includes("st?.cursor > 0") &&
+    headSeg.includes("handed[Math.max(0,") &&
+    headSeg.includes("!feedExcluded(it)") &&
+    headSeg.includes("it.category === newsCatFilter"));
+  check("swipe preview miss builds real page, not shell",
+    ensureSeg.includes("hit = buildPreview(next, false);") &&
+    !ensureSeg.includes("buildPreview(next, !explicit)"));
+  check("prewarm resumes after busy break, preview follows data",
+    app.includes("setTimeout(scheduleChannelPrewarm, 600);") &&
+    app.includes("window.__previewPrewarm?.();") &&
+    app.includes("prewarmDirs([-2, 2])"));
+  check("background news failure silent, explicit only",
+    app.includes("let newsNoticeExplicit = false;") &&
+    app.includes("if (!newsNoticeExplicit) return;") &&
+    app.includes("newsNoticeExplicit = true; newsNoticeKey = \"\";"));
+  check("news refresh empty keeps readable cards",
+    app.includes("RC.restoreSnapshot(st, st.previous); st.previous = null;") &&
+    app.includes("page = st.page || 1; hasMore = st.hasMore;") &&
+    app.includes("newsState.kind !== \"stale\"") &&
+    app.includes("if (!keepCards) feedEl.scrollTop = 0;"));
+  check("preview key covers category/auth/exclusions/head",
+    app.includes("typeof newsCatFilter") &&
+    app.includes("auth.user?.login") &&
+    app.includes("notInterested.size") && app.includes("blockedAuthors.size"));
+  check("pager head never resurrects excluded card",
+    app.includes("!feedExcluded(pagerHead) &&") &&
+    app.includes('pagerHead.kind !== "news" && !feedExcluded(pagerHead)'));
+  check("following signed-out previews login state, not skeleton",
+    app.includes("emptyState(ICONS.people, T.followingLogin)"));
+  check("preview prewarm split frames, data-ready before clear",
+    app.includes("prewarmDirs([-1, 1])") &&
+    app.includes("prewarmDirs([-2, 2])") &&
+    app.slice(app.indexOf("async function loadFeed(reset")).indexOf("const dataReady") < app.slice(app.indexOf("async function loadFeed(reset")).indexOf("st.items = []; st.cursor = 0"));
+}
+
 console.log(`guards: ${total - fails}/${total} PASS`);
 process.exit(fails ? 1 : 0);
 

@@ -3285,9 +3285,10 @@ function channelPrewarmOrder() {
   for (const chan of vis) push(chan);
   return order;
 }
-let chanPrewarmScheduled = false, chanPrewarmRunning = false;
+let chanPrewarmScheduled = false, chanPrewarmRunning = false, chanPrewarmAgain = false;
 function scheduleChannelPrewarm() {
-  if (chanPrewarmScheduled || chanPrewarmRunning) return;
+  if (chanPrewarmRunning) { chanPrewarmAgain = true; return; }
+  if (chanPrewarmScheduled) return;
   if (document.hidden || feedMode !== "home" ||
       currentView !== "home") return;
   chanPrewarmScheduled = true;
@@ -3301,23 +3302,36 @@ function scheduleChannelPrewarm() {
     chanPrewarmRunning = true;
     try {
       const order = channelPrewarmOrder();
-      const list = weakNet() ? order.slice(0, 1) : order;
+      /* v434 weak net still warms BOTH neighbours: a swipe either
+         way must land on content, not a skeleton. */
+      const list = weakNet() ? order.slice(0, 2) : order;
       for (const chan of list) {
         if (document.hidden || feedMode !== "home" ||
-            currentView !== "home" || feedBusy()) break;
+            currentView !== "home" || feedBusy()) {
+          /* v434 interrupted prewarm resumes itself; breaking
+             without a retry left far channels (Rust) unwarmed
+             after any fast swipe sequence. */
+          setTimeout(scheduleChannelPrewarm, 600);
+          break;
+        }
         await prewarmChannel(chan);
+        window.__previewPrewarm?.(); /* v434 preview follows data */
         /* yield to idle between channels: prewarm never competes
            with scrolling or the first screen for the main thread */
         await new Promise((r) => {
           if (window.requestIdleCallback)
-            requestIdleCallback(r, { timeout: 800 });
+            requestIdleCallback(r, { timeout: 300 });
           else setTimeout(r, 60);
         });
       }
-    } finally { chanPrewarmRunning = false; }
+    } finally {
+      chanPrewarmRunning = false;
+      if (chanPrewarmAgain) { chanPrewarmAgain = false;
+        scheduleChannelPrewarm(); }
+    }
   };
   if (window.requestIdleCallback)
-    requestIdleCallback(run, { timeout: 1500 });
+    requestIdleCallback(run, { timeout: 800 });
   else setTimeout(run, 300);
 }
 /* Hook surface for call sites outside this layer (auth, star,
@@ -6382,6 +6396,9 @@ async function loadFeed(reset, opts = {}) {
   }
   const chan = channel;
   const st = queueState(chan);
+  if (chan === "news" && reset && opts.refreshReceipt === "always") {
+    newsNoticeExplicit = true; newsNoticeKey = "";
+  }
   const keepCards = !!(opts.keep && feedEl.querySelector(".card[data-full]"));
   const previousNames = reset && opts.refreshReceipt === "always"
     ? new Set([...feedEl.querySelectorAll(".card[data-full]")].map(c => c.dataset.full)) : null;
@@ -6475,6 +6492,13 @@ async function loadFeed(reset, opts = {}) {
   }, 700);
   $("#loadingText").textContent = chan === "news" ? T.loadingNews : chan === "following" ? T.loadingFollowing : chan === "gitcode" ? (LANG === "zh" ? "正在看 GitCode…" : "Loading GitCode…") : T.loading; /* v207 per-channel loading copy */
   if (reset) {
+    /* v434 judge readiness BEFORE the queue is cleared below. */
+    const dataReady = chan === "news"
+      ? (newsCache || []).some((it) => !feedExcluded(it) &&
+          (newsCatFilter === "all" || it.category === newsCatFilter))
+      : ["following", "gitcode"].includes(chan)
+        ? !!window.__channelCache?.has(chan)
+        : !!(feedPool && localItemsFor(chan).length);
     page = 0; hasMore = true; rendered.clear();
     /* Rebuild only this channel's queue; the previous snapshot
        above is the failure rollback. Pool channels rebuild through
@@ -6487,11 +6511,14 @@ async function loadFeed(reset, opts = {}) {
       resetFeedWindow(); /* v183 */
       clearFeedCards(); /* v189 */
       /* v391 held preview IS the loading surface; a second
-         full-screen skeleton arc behind it = 双转圈/整屏加载 */
-      if (!window.__pagerLoading)
+         full-screen skeleton arc behind it = 双转圈/整屏加载.
+         v434 data already in hand (pool loaded / news LKG) renders
+         in this same turn — a skeleton frame before it is a flash
+         of loading that never needed to exist. */
+      if (!window.__pagerLoading && !dataReady)
         feedEl.appendChild(skeletonCard($("#loadingText").textContent));
     }
-    feedEl.scrollTop = 0;
+    if (!keepCards) feedEl.scrollTop = 0; /* v434 kept cards keep place */
     /* v391 no whole-feed entrance fade: it started on the
        skeleton and cards landing inside it faded title/intro
        with the page (first-brush disappearance). The complete
@@ -6539,13 +6566,28 @@ async function loadFeed(reset, opts = {}) {
         !st.displayed.has(it.full_name) &&
         !notInterested.has(it.full_name)); /* v293 A20 NI news stays gone */
       items = remaining.slice(0, 16);
-      if (pagerHead?.kind === "news" &&
+      if (pagerHead?.kind === "news" && !feedExcluded(pagerHead) &&
           (newsCatFilter === "all" || pagerHead.category === newsCatFilter))
         items = [pagerHead,
           ...items.filter((x) => x.full_name !== pagerHead.full_name)];
       page = 1;
       hasMore = remaining.length > items.length; /* v180 was all>page: never false */
       if (bailIfStale(items, hasMore)) return;
+      if (reset && keepCards &&
+          feedEl.querySelector(".card[data-full]") &&
+          (!items.length ||
+           (opts.refreshReceipt === "always" && newsState.kind === "stale"))) {
+        /* v434 refresh empty/failed: readable cards stay, queue
+           rolls back whole, rendered/page/hasMore resync from the
+           DOM and snapshot. Caught-up (list exists, all seen) is
+           success; only a truly empty/failed fetch reports fail. */
+        if (st.previous) { RC.restoreSnapshot(st, st.previous); st.previous = null; }
+        rendered.clear();
+        feedEl.querySelectorAll(".card[data-full]")
+          .forEach((c) => rendered.add(c.dataset.full));
+        page = st.page || 1; hasMore = st.hasMore;
+        loadOk = all.length > 0 && newsState.kind !== "stale"; return loadOk;
+      }
       if (!items.length && reset) {
         feedEl.querySelectorAll(".skeleton").forEach((x) => x.remove());
         clearFeedCards();
@@ -6559,7 +6601,7 @@ async function loadFeed(reset, opts = {}) {
         }
         feedEl.innerHTML = emptyState(ICONS.compass, T.newsEmpty, T.retry, "newsRetry");
         $("#newsRetry")?.addEventListener("click", () => {
-          newsFailAt = 0; newsCacheAt = 0; newsForce = true; loadFeed(true);
+          newsFailAt = 0; newsCacheAt = 0; newsForce = true; loadFeed(true, { refreshReceipt: "always" });
         });
         loadOk = false; return true;
       }
@@ -6642,7 +6684,7 @@ async function loadFeed(reset, opts = {}) {
         : Math.max(10, Math.min(20, opts.prefetchBatch || 12));
       items = nextLocalBatch(chan, batchCount);
       queueConsumed = true;
-      if (pagerHead && pagerHead.kind !== "news") {
+      if (pagerHead && pagerHead.kind !== "news" && !feedExcluded(pagerHead)) {
         items = [pagerHead,
           ...items.filter((x) => x.full_name !== pagerHead.full_name)];
       }
@@ -9236,7 +9278,8 @@ function selectFeedChannel(nav, chip, fromSwipe) {
     freshSeed();
     showRefreshLoader();
     Promise.resolve(loadFeed(true, { keep: true, refreshReceipt: "always" }))
-      .catch(() => {}).finally(hideRefreshLoader);
+      .then((ok) => { if (!ok) toast(T.refreshFail); })
+      .catch(() => toast(T.refreshFail)).finally(hideRefreshLoader);
     return;
   }
   /* v394 pointer switch: snapshot the channel being left into
@@ -9296,19 +9339,25 @@ function selectFeedChannel(nav, chip, fromSwipe) {
   };
   const headCache = new Map();
   const headItemFor = (next) => {
-    /* v394 a visited channel previews its restored anchor card —
-       the page under the finger is where that channel left off,
-       not a freshly scored head it will never land on. */
+    /* v434 the v433 keep-alive cache IS the preview source: any
+       channel with handed items (visited or idle-prewarmed, pool /
+       news / following / gitcode alike) previews the exact card it
+       will land on. Before, only a visited anchor counted and
+       following/gitcode always previewed a skeleton. */
     const st = channelQueues.peek(next);
-    if (st?.anchor && st.cursor > 0) {
-      const anchorItem = st.items.find((it) => it.full_name === st.anchor);
-      /* v427 #97 a restored news anchor outside the active
-         category filter must not preview as the landing card */
-      if (anchorItem && (next !== "news" || newsCatFilter === "all" ||
-          anchorItem.category === newsCatFilter)) return anchorItem;
+    if (st?.cursor > 0) {
+      const handed = st.items.slice(0, st.cursor)
+        .filter((it) => it?.full_name && !feedExcluded(it) &&
+          (next !== "news" || newsCatFilter === "all" ||
+           it.category === newsCatFilter));
+      const anchorItem = handed.find((it) => it.full_name === st.anchor)
+        || handed[Math.max(0, Math.min(handed.length - 1,
+             st.scrollIndex || 0))] || handed[0];
+      if (anchorItem) return anchorItem;
     }
     if (next === "news") return (newsCache || []).find((it) =>
-      newsCatFilter === "all" || it.category === newsCatFilter) || null;
+      !feedExcluded(it) &&
+      (newsCatFilter === "all" || it.category === newsCatFilter)) || null;
     if (["following", "gitcode"].includes(next) || !feedPool) return null;
     const key = next + ":" + sessionSeed + ":" + feedPool.generated_at;
     if (!headCache.has(key)) {
@@ -9341,6 +9390,10 @@ function selectFeedChannel(nav, chip, fromSwipe) {
       card.innerHTML = item.kind === "news"
         ? newsCardHTML(item) : cardHTML(item);
       feed.appendChild(card);
+    } else if (next === "following" && typeof auth !== "undefined" && auth.state === "ready" && !auth.user) {
+      /* v434 landing state is the sign-in empty state; previewing
+         a skeleton promised content that never arrives. */
+      feed.innerHTML = emptyState(ICONS.people, T.followingLogin);
     } else {
       feed.innerHTML = `<section class="card skeleton load-b-card">`
         + `<div class="load-b load-b-inline">`
@@ -9351,26 +9404,51 @@ function selectFeedChannel(nav, chip, fromSwipe) {
     el.appendChild(feed);
     return { el, item, key: previewKey(next) };
   };
-  const previewKey = (next) => next + ":" + sessionSeed + ":" + (feedPool?.generated_at || "") + ":" +
-    (channelQueues.peek(next)?.anchor || "");
-  const prewarm = () => {
+  const previewKey = (next) => {
+    /* v434 every dimension that decides the preview card is in
+       the key: category, identity, exclusion-set size, head. */
+    const st = channelQueues.peek(next);
+    const head = st?.anchor ||
+      st?.items?.[Math.max(0, st?.scrollIndex || 0)]?.full_name || "";
+    return [next, sessionSeed, feedPool?.generated_at || "", head,
+      next === "news" && typeof newsCatFilter !== "undefined"
+        ? newsCatFilter : "",
+      typeof auth !== "undefined" ? auth.state : "",
+      typeof auth !== "undefined" ? auth.user?.login || "" : "",
+      typeof notInterested !== "undefined" ? notInterested.size : 0,
+      typeof blockedAuthors !== "undefined" ? blockedAuthors.size : 0,
+      typeof auth !== "undefined" ? auth.starred?.size || 0 : 0].join(":");
+  };
+  const prewarmDirs = (dirs) => {
     if (tracking || settling || committing || document.hidden || feedMode !== "home") return;
-    for (const dir of [-1, 1]) {
+    for (const dir of dirs) {
       const next = neighbour(dir);
       if (!next) continue;
       const hit = previewCache.get(next);
       if (!hit || hit.key !== previewKey(next))
         previewCache.set(next, buildPreview(next));
     }
+    const keep = new Set([-2, -1, 1, 2].map(neighbour).filter(Boolean));
     for (const k of [...previewCache.keys()])
-      if (k !== neighbour(-1) && k !== neighbour(1))
-        previewCache.delete(k);
+      if (!keep.has(k)) previewCache.delete(k);
   };
+  let prewarmQueued = false;
   const schedulePrewarm = () => {
-    if (window.requestIdleCallback)
-      requestIdleCallback(prewarm, { timeout: 800 });
-    else setTimeout(prewarm, 300);
+    /* v434 immediate neighbours next frame (before the next
+       swipe, ~300ms after landing); second neighbours in idle
+       time so the landing frame never builds four cards. */
+    if (prewarmQueued) return;
+    prewarmQueued = true;
+    requestAnimationFrame(() => {
+      prewarmQueued = false;
+      prewarmDirs([-1, 1]);
+      const idle = () => prewarmDirs([-2, 2]);
+      if (window.requestIdleCallback)
+        requestIdleCallback(idle, { timeout: 600 });
+      else setTimeout(idle, 120);
+    });
   };
+  window.__previewPrewarm = schedulePrewarm;
   const dropPreview = () => { preview?.remove(); preview = null;
     previewFor = null; previewItem = null; };
   const ensurePreview = (dir, explicit = null) => {
@@ -9379,16 +9457,15 @@ function selectFeedChannel(nav, chip, fromSwipe) {
     if (previewFor === next && preview) return preview;
     dropPreview();
     let hit = previewCache.get(next);
-    /* v398 #94 cache miss mid-drag: stable loading shell only.
-       Building the real card (cardHTML, scoring, palette) inside
-       pointermove paint was a frame-budget hole on fast swipes;
-       key stays stale so idle prewarm rebuilds the real page.
-       v424 #94 a chip tap is not mid-drag: building the real
-       target page once on tap is the transition's whole point,
-       including non-neighbour channels prewarm never built. */
+    /* v434 cache miss mid-drag builds the REAL page once (first
+       paint of the gesture, never per frame): the v398 shell-only
+       rule made every fast swipe — and every far channel like
+       Rust, whose preview idle-prewarm had not reached — slide a
+       skeleton for the whole settle. Head lookup is a queue read
+       (v433 cache) or one scored head; cardHTML runs once. Only a
+       channel with genuinely nothing to show keeps the shell. */
     if (!hit || hit.key !== previewKey(next)) {
-      hit = buildPreview(next, !explicit);
-      if (!explicit) hit.key = "";
+      hit = buildPreview(next, false);
       previewCache.set(next, hit);
     }
     preview = hit.el; previewFor = next; previewItem = hit.item;
@@ -11659,6 +11736,7 @@ function fetchNewsArticle(it){const u=newsArticleUrl(it);if(!newsArtCache.has(u)
 let newsFailAt = 0, newsPromise = null; /* v183 negative cache + single-flight */
 let newsState = { kind: "idle", at: 0 }; /* v411 ok|partial|stale|error */
 let newsFullAt = 0, newsForce = false, newsNoticeKey = "";
+let newsNoticeExplicit = false; /* v434 background news failure never toasts */
 /* v411 (#96): last-known-good survives reloads. Only a non-empty
    success replaces it; empty/partial/error responses keep serving
    the previous list instead of blanking the channel. */
@@ -11706,9 +11784,16 @@ function newsClock(at) {
    The time shown is the last FULL update, so a mixed partial
    list never masquerades as fresh. */
 function showNewsStateNotice() {
+  /* v434 partial/stale is background state, not an interruption:
+     only an explicit refresh (PTR / retap / retry) surfaces it,
+     once. Entry, prewarm and background refresh stay silent. */
+  if (!newsNoticeExplicit) return;
+  newsNoticeExplicit = false;
   if (channel !== "news") return;
   const { kind, at } = newsState;
-  if (kind !== "partial" && kind !== "stale") return;
+  /* v434 stale = refresh failed: the PTR/retap failure receipt
+     already says it once; only partial adds information here. */
+  if (kind !== "partial") return;
   const key = `${kind}:${at}`;
   if (key === newsNoticeKey) return;
   newsNoticeKey = key;
@@ -11793,7 +11878,7 @@ function newsCardHTML(it) {
     ? (LANG === "zh" ? "刚刚" : "just now")
     : ageH < 24 ? (LANG === "zh" ? `${Math.floor(ageH)} 小时前` : `${Math.floor(ageH)}h ago`)
     : new Date(it.published).toLocaleDateString(LANG === "zh" ? "zh-CN" : "en-US"); /* v171 UI locale, not OS */
-  /* v434 (#138): one title per story. No image means no media
+  /* v435 (#138): one title per story. No image means no media
      stage at all (editorial text card, no grey block repeating
      the title); with an image the loading/failure fallback
      carries only the source, never a second copy of the title.
@@ -12087,7 +12172,7 @@ function wireNewsCard(card, it) {
   });
   card.querySelector(".act-share")?.addEventListener("click", (e) => { fxTap(e.currentTarget); openNewsSharePreview(it); });
   card.querySelector(".act-comment")?.addEventListener("click", (e) => { fxTap(e.currentTarget); openComments(it); });
-  /* v434 (#138): single title node, translated once */
+  /* v435 (#138): single title node, translated once */
   wireNewsZh(card.querySelector(".news-title"), it.title);
   wireNewsZh(card.querySelector(".news-summary"), it.summary || "", true);
 }
