@@ -536,6 +536,55 @@ check("media anti-flash preload and fade (#124)",
   app.includes('children[1]\n      ?.querySelector("img.slide-media")') &&
   app.includes("im.decode().then(res, res)") &&
   app.includes("new Promise((res) => setTimeout(res, 2500))"));
+// v433 channel preload: keep-alive cache + idle prewarm. A cached
+// channel switch renders synchronously with no skeleton; skeleton
+// is only for never-visited, unprewarmed channels.
+{
+  const restoreSeg = app.slice(app.indexOf("function tryRestoreChannel"),
+    app.indexOf("async function loadFeed"));
+  const prewarmSeg = app.slice(app.indexOf("async function prewarmChannel"),
+    app.indexOf("function channelPrewarmOrder"));
+  const orderSeg = app.slice(app.indexOf("function channelPrewarmOrder"),
+    app.indexOf("let chanPrewarmScheduled"));
+  check("channel cache layer present (meta/dirty/invalidate/trim)",
+    app.includes("const chanCacheMeta = new Map()") &&
+    app.includes("function markChannelDirty(chans, reason)") &&
+    app.includes("function invalidateChannelCache(chan, reason)") &&
+    app.includes("function trimChannelCache()") &&
+    app.includes("CHAN_CACHE_FULL_KEEP = 4") &&
+    app.includes("CHAN_CACHE_FIRST_BATCH = 12"));
+  check("cache-hit switch same frame, no skeleton in restore path",
+    !restoreSeg.includes("skeletonCard") && !restoreSeg.includes("await ") &&
+    restoreSeg.includes("refreshChannelInBackground(chan)") &&
+    app.indexOf("if (reset && opts.restore") <
+      app.indexOf("feedEl.appendChild(skeletonCard"));
+  check("idle prewarm order neighbours>core>history, weak-net one",
+    orderSeg.includes("push(vis[idx + 1]); push(vis[idx - 1]);") &&
+    orderSeg.includes("for (const chan of CORE_CHANNEL_IDS) push(chan);") &&
+    orderSeg.includes("for (const chan of chanVisitHistory) push(chan);") &&
+    app.includes("const list = weakNet() ? order.slice(0, 1) : order;") &&
+    app.includes("requestIdleCallback(run, { timeout: 1500 })"));
+  check("prewarm computes pool batch, pulls news + following-feed",
+    prewarmSeg.includes("ensureLocalQueue(chan)") &&
+    prewarmSeg.includes("RC.take(st, CHAN_CACHE_FIRST_BATCH") &&
+    prewarmSeg.includes("await loadNews()") &&
+    prewarmSeg.includes('fetchTimeout("/api/following-feed"'));
+  check("head media of cached channel pre-decoded (first two)",
+    app.includes("function decodeChannelHeadMedia(chan)") &&
+    app.includes("st.items.slice(from, from + 2)") &&
+    app.includes("im.decode().catch(() => {})"));
+  check("invalidation: pool/auth/star dirty, follow drops following",
+    app.includes('markChannelDirty(CHANNEL_IDS, "auth")') &&
+    app.includes('invalidateChannelCache("following", "auth")') &&
+    app.includes('invalidateChannelCache("following", "follow")') &&
+    (app.match(/"pool"\)/g) || []).length >= 1 &&
+    (app.match(/"star"\)/g) || []).length >= 1 &&
+    app.includes("CHAN_CACHE_STALE_MS"));
+  check("click switch reuses pager transition over cached page",
+    app.includes("window.__selectChannelAnimated = selectAnimated") &&
+    app.includes("channelQueues.peek(next)") &&
+    app.includes("st?.anchor && st.cursor > 0"));
+}
 console.log(`guards: ${total - fails}/${total} PASS`);
 process.exit(fails ? 1 : 0);
 
