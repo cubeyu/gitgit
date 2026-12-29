@@ -79,11 +79,14 @@ export async function founderLedgerState(env, uid) {
        (SELECT COUNT(*) FROM founder_manual_bindings
          WHERE github_uid=?) AS manual_mine,
        (SELECT COUNT(*) FROM watcha_entitlements
-         WHERE entitlement_id=?) AS watcha_total,
-       (SELECT COUNT(*) FROM seats) AS manual_total`)
+         WHERE entitlement_id=?) AS watcha_total`)
     .bind(uid, ent, uid, ent).first();
   const watchaTotal = Number(mine?.watcha_total) || 0;
-  const manualTotal = Number(mine?.manual_total) || 0;
+  let manualTotal = Number(env?.FOUNDER_MANUAL_SEATS) || 0;
+  try {
+    const s = await db.prepare(`SELECT COUNT(*) AS n FROM seats`).first();
+    if (Number(s?.n) > 0) manualTotal = Number(s.n);
+  } catch { /* private ledger table absent: env count stands */ }
   const total = manualTotal + watchaTotal;
   return {
     alreadyGranted: (Number(mine?.watcha_mine) || 0) > 0 ||
