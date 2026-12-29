@@ -5,6 +5,20 @@
       "entries": [
         {
           "date": "2026-12-29",
+          "version": "v427",
+          "items": {
+            "zh": [
+              "资讯可以按分类筛选了：全部、科技、开源、产品更新、社区，选好会记住。",
+              "36氪资讯源修复：主入口被拦时自动切官方备用入口。"
+            ],
+            "en": [
+              "News can now be filtered by category: All, Tech, Open source, Product and Community; your choice is remembered.",
+              "36Kr source fixed: falls back to the official alternate feed when the main one is blocked."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-29",
           "version": "v426",
           "items": {
             "zh": [

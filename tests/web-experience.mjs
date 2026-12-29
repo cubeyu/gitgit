@@ -90,7 +90,7 @@ const context={
   feedMode:"home",currentView:"home",sheetState:"closed",sheetOpen:false,
   reducedMotion:true,channel:"recommend",feedPool:null,topicGen:0,esc:x=>x,T:{},
   MotionState:{begin(){this.owner="channel"},finish(){this.owner=null},blend(){}},
-  snapshotChannel(){},hideRefreshNotice(){},bumpAuthIntent(){},showView(){},pushRoute(){},
+  snapshotChannel(){},hideRefreshNotice(){},bumpAuthIntent(){},showView(){},pushRoute(){},renderNewsCats(){},
   moveChipIndicator(){},fitChannels(){},isDesktop:()=>false,
   loadFeed(reset,opts){assert.ok(reset && opts.restore && opts.refreshReceipt==="newOnly")}
 };

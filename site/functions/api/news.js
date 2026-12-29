@@ -16,7 +16,16 @@ const FEEDS = [
   { source: "IT之家", url: "https://www.ithome.com/rss/", category: "tech", lang: "zh", cap: 6, timeoutMs: 7000 },
   { source: "开源中国", url: "https://www.oschina.net/news/rss", category: "opensource", lang: "zh", cap: 6 },
   { source: "InfoQ 中文", url: "https://www.infoq.cn/feed", category: "opensource", lang: "zh", cap: 5 },
-  { source: "36氪", url: "https://www.36kr.com/feed", category: "tech", lang: "zh", cap: 5 },
+  /* v427 (#97) 36氪 adaptation: www/feed answers the edge with a
+     200 anti-bot HTML page (rawBlocks 0, measured 2026-12-29),
+     while the same official RSS centre's feed-article /
+     feed-newsflash endpoints serve RSS. Try them in order with
+     a browser-shaped UA; all three are official public feeds,
+     summary+link only like every summary source. */
+  { source: "36氪", url: "https://www.36kr.com/feed", category: "tech", lang: "zh", cap: 5,
+    fallbacks: ["https://www.36kr.com/feed-article", "https://www.36kr.com/feed-newsflash"],
+    headers: { "User-Agent": "Mozilla/5.0 (compatible; gitgit/1.0; +https://gitgit.songsong.win)",
+      "Accept-Language": "zh-CN,zh;q=0.9" } },
   { source: "少数派", url: "https://sspai.com/feed", category: "tech", lang: "zh", cap: 4 },
   { source: "V2EX", url: "https://www.v2ex.com/feed/tab/tech.xml", category: "community", lang: "zh", cap: 4 },
   { source: "Hacker News", url: "https://hnrss.org/frontpage?points=100", category: "community", lang: "en", cap: 4, filter: true },
@@ -735,12 +744,38 @@ async function newsGet({ request, env }, precharged = false) {
        RSS 403/503 for 30min under the handler's 300s negative
        cache. The parameterless list URL's s-maxage already
        shields origin; regeneration fetches 7 feeds per colo. */
-    const got = await fetchPublicHttps(f.url, {
-      signal: AbortSignal.timeout(Math.max(50, Math.min(f.timeoutMs || 4500, deadline.remaining() - 800))), /* v420 slow source never eats image/sign reserve */
-      headers: { "User-Agent": "gitgit (gitgit.songsong.win)", Accept: "application/rss+xml, application/atom+xml, text/xml" },
-    });
-    if (!got || !got.res.ok) throw new Error(String(got?.res.status || "blocked"));
-    return parseFeed(await readBoundedText(got.res, 2000000), f);
+    /* v427 (#97): a source may declare official fallback feed
+       URLs; a 200 anti-bot HTML page (rawBlocks 0) or a failed
+       fetch moves to the next official endpoint inside the same
+       per-source budget, never to a mirror or cookie route. */
+    let lastError = "blocked";
+    /* v427 shared per-source budget: fallback attempts split one
+       budget (primary capped so a hang cannot starve the official
+       alternates), and a body-read abort moves to the next URL. */
+    const srcDeadline = Date.now() + (f.timeoutMs || 4500) +
+      (f.fallbacks?.length ? 2000 : 0);
+    for (const url of [f.url, ...(f.fallbacks || [])]) {
+      const budget = Math.min(f.fallbacks?.length ? 2600 : (f.timeoutMs || 4500),
+        srcDeadline - Date.now(), deadline.remaining() - 800);
+      if (budget <= 50) break;
+      try {
+        const got = await fetchPublicHttps(url, {
+          signal: AbortSignal.timeout(Math.max(50, budget)), /* v420 slow source never eats image/sign reserve */
+          headers: { "User-Agent": "gitgit (gitgit.songsong.win)",
+            Accept: "application/rss+xml, application/atom+xml, text/xml",
+            ...(f.headers || {}) },
+        });
+        if (!got || !got.res.ok) {
+          lastError = String(got?.res.status || "blocked");
+          try { await got?.res.body?.cancel(); } catch { /* closed */ }
+          continue;
+        }
+        const parsed = parseFeed(await readBoundedText(got.res, 2000000), f);
+        if (parsed.rawBlocks > 0) return parsed;
+        lastError = "empty";
+      } catch { lastError = "timeout"; }
+    }
+    throw new Error(lastError);
   }));
   const items = settled.flatMap((r) =>
     (r.status === "fulfilled" ? r.value.items : []));
