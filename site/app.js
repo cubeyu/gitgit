@@ -4561,8 +4561,9 @@ const observer = new IntersectionObserver((entries) => {
     if (feedMode === "home") {
       const st = queueState(channel);
       RC.setScroll(st, prunedFeedItems.length + idx, full);
-      const ahead = (cards.length - 1 - idx) + feedTailItems.length +
-        RC.unhandedCount(st);
+      /* v437 ahead = reachable cards only (DOM+tail); unhanded
+         stock counting locked feed at first 12 (划十几个见底). */
+      const ahead = (cards.length - 1 - idx) + feedTailItems.length;
       if (hasMore && RC.prefetchPlan(ahead).needed)
         schedulePrefetch(channel, ahead);
     }
@@ -6256,7 +6257,13 @@ function schedulePrefetch(chan, ahead) {
   if (feedMode !== "home" || chan !== channel || !hasMore) return;
   const plan = RC.prefetchPlan(ahead);
   if (!plan.needed) return;
-  if (feedBusy() || loadByChannel.has(chan)) {
+  if (loadByChannel.has(chan)) {
+    prefetchPending = { chan, ahead };
+    setTimeout(() => window.__flushDeferredLoad?.(), 300);
+    return;
+  }
+  if (ahead <= 5) { loadFeed(false, { prefetchBatch: plan.batch, appendOnly: true }); return; }
+  if (feedBusy()) {
     prefetchPending = { chan, ahead };
     setTimeout(() => window.__flushDeferredLoad?.(), 300);
     return;
@@ -6365,7 +6372,7 @@ function tryRestoreChannel(chan, opts = {}) {
   if (v1PendingItems.length) inserted += v1InsertAfterCurrent([], chan);
   if (inserted && opts.refreshReceipt)
     showRefreshNotice(inserted, opts.refreshReceipt);
-  const ahead = handed.length - 1 - anchorIdx + RC.unhandedCount(st);
+  const ahead = handed.length - 1 - anchorIdx; /* v437 reachable only */
   if (hasMore && RC.prefetchPlan(ahead).needed)
     schedulePrefetch(chan, ahead);
   /* v433 cache hit rendered synchronously above (same frame, no
@@ -6382,8 +6389,8 @@ function tryRestoreChannel(chan, opts = {}) {
   return true;
 }
 async function loadFeed(reset, opts = {}) {
-  if (MotionState.phase === "dragging" ||
-      MotionState.phase === "settling") {
+  if (!opts.appendOnly && (MotionState.phase === "dragging" ||
+      MotionState.phase === "settling")) {
     if (!deferredLoad || deferredLoad.chan !== channel) {
       if (deferredLoad) deferredLoad.resolve(false);
       let resolve; const promise = new Promise((r) => { resolve = r; });
@@ -6890,7 +6897,8 @@ async function loadFeed(reset, opts = {}) {
         }
       }
       page += 1;
-      hasMore = RC.unhandedCount(st) > 0 || discHasMore;
+      hasMore = RC.unhandedCount(st) > 0 || discHasMore ||
+        liveRateLimited || items.length >= batchCount; /* v437 */
       st.page = page; st.hasMore = hasMore;
       if (!items.length && reset) throw new Error("pool exhausted");
     }
@@ -6911,7 +6919,7 @@ async function loadFeed(reset, opts = {}) {
       drainedNew = freshHead.length;
       if (freshHead.length) items = [...freshHead, ...items];
     }
-    await waitMotionIdle(); /* v391 no DOM commit under a live swipe */
+    if (!opts.appendOnly) await waitMotionIdle(); /* v437 tail append exempt */
     if (bailIfStale(items, hasMore)) return;
     /* v391 atomic render: build the whole batch off-DOM, then
        skeleton-out + cards-in in one synchronous commit — no
@@ -6944,10 +6952,15 @@ async function loadFeed(reset, opts = {}) {
     /* Watermark: a short batch that still leaves <8 ahead tops up
        once more in idle time instead of waiting for the next swipe
        to discover the shortfall. */
+    if (!loadOk && liveRateLimited && chan === channel)
+      setTimeout(() => { if (channel === chan && feedMode === "home")
+        schedulePrefetch(chan, 0); },
+        Math.min(120, Math.max(5, liveRetryAfter || 30)) * 1000);
     if (hasMore && loadOk) {
       const cardsNow = feedEl.querySelectorAll(".card[data-full]").length;
-      const aheadNow = Math.max(0, cardsNow - 1 - st.scrollIndex) +
-        feedTailItems.length + RC.unhandedCount(st);
+      const aheadNow = Math.max(0, cardsNow - 1 -
+        Math.max(0, st.scrollIndex - prunedFeedItems.length)) +
+        feedTailItems.length; /* v437 reachable only */
       if (RC.prefetchPlan(aheadNow).needed)
         schedulePrefetch(chan, aheadNow);
     }
