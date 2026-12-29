@@ -516,6 +516,17 @@ check("channel strip never hides clipped chips (#94)",
   css.includes('#channels[data-fade-left="1"]{--fade-l:18px}') &&
   css.includes('#channels[data-fade-right="1"]{--fade-r:18px}') &&
   !css.includes("#channels { mask-image: none !important"));
+// #124 media preview: source ratio complete on a neutral stage,
+// no per-image blurred fill; repository link is one underlined group.
+check("media preview neutral contain stage (#124)",
+  !app.includes('first ? ` style="--slide-img:') &&
+  css.includes(".carousel .slide{background:var(--card-2)}") &&
+  css.includes(".carousel .slide::before,.carousel .slide::after{content:none}") &&
+  css.includes(".carousel .slide-media,.carousel .slide-og .slide-media{background:transparent;object-fit:contain;border-radius:0;corner-shape:initial}"));
+check("repository link single underlined group (#124)",
+  app.includes('<span class="repo-origin-label">${label}<span class="repo-origin-arrow"') &&
+  css.includes(".repo-origin-label { text-decoration:underline; text-underline-offset:3px; }") &&
+  css.includes(".repo-origin-arrow { margin-inline-start:4px; }"));
 console.log(`guards: ${total - fails}/${total} PASS`);
 process.exit(fails ? 1 : 0);
 

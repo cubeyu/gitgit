@@ -3652,10 +3652,12 @@ body[data-view="discover"] #topbar, body[data-view="notifications"] #topbar { di
 .author-line .repo-origin { margin-inline-start:auto; }
 .repo-origin {
   display:inline-flex; align-items:center; justify-content:center;
-  min-height:44px; flex:none; gap:4px; white-space:nowrap;
+  min-height:44px; flex:none; white-space:nowrap;
   color:var(--text); font-size:var(--fs-14); font-weight:var(--fw-600);
-  text-decoration:underline; text-underline-offset:3px;
+  text-decoration:none;
 }
+.repo-origin-label { text-decoration:underline; text-underline-offset:3px; }
+.repo-origin-arrow { margin-inline-start:4px; }
 .repo-origin:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
 .follow-pill {
   display:inline-flex; align-items:center; justify-content:center;
@@ -6071,11 +6073,11 @@ body{background:radial-gradient(180% 90% at 50% -30%,color-mix(in srgb,var(--amb
   #topbar{background:linear-gradient(180deg,color-mix(in srgb,var(--amb-b) 40%,transparent) 0%,transparent 100%)!important;mask-image:none!important;-webkit-mask-image:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
   #feed{mask-image:none!important;-webkit-mask-image:none!important}
 }
-/* media letterbox: contain foreground over blurred cover fill
-   of the same image (video: ambient stage), never white bands */
-.carousel .slide{background:color-mix(in srgb,var(--amb-c) 55%,var(--card-2))}
-.carousel .slide::before{content:"";position:absolute;inset:calc(var(--sp-24)*-1);background-image:var(--slide-img,none);background-size:cover;background-position:center;filter:blur(var(--sp-28)) saturate(1.2);opacity:.55;pointer-events:none}
-.carousel .slide-media,.carousel .slide-og .slide-media{background:transparent}
+/* #124 media letterbox: source ratio stays complete on one
+   neutral semantic ground; no blurred copy or ambient tint. */
+.carousel .slide{background:var(--card-2)}
+.carousel .slide::before,.carousel .slide::after{content:none}
+.carousel .slide-media,.carousel .slide-og .slide-media{background:transparent;object-fit:contain;border-radius:0;corner-shape:initial}
 .carousel .slide-fallback{z-index:0}
 .carousel .slide-media{z-index:1}
 /* bottom void: stage absorbs height again (v242 cap too
@@ -6098,7 +6100,7 @@ body{background:radial-gradient(180% 90% at 50% -30%,color-mix(in srgb,var(--amb
     border-radius: var(--r-xl); corner-shape: squircle; overflow: hidden;
   }
   .card .media .carousel, .card .media .slide,
-  .card .media .slide-media, .news-media img, .news-media video {
+  .news-media img, .news-media video {
     border-radius: inherit; corner-shape: squircle;
   }
 }
@@ -6109,7 +6111,7 @@ body{background:radial-gradient(180% 90% at 50% -30%,color-mix(in srgb,var(--amb
    centred filler text. Sidebar channel list owns the flexible middle
    and scrolls internally — GitCode/later partitions never clip
    behind the nav/auth block at any desktop height. */
-.slide-info, .carousel .slide {
+.slide-info {
   background:
     radial-gradient(120% 90% at 85% -10%, color-mix(in srgb, var(--amb-a) 26%, transparent), transparent 60%),
     radial-gradient(90% 80% at -10% 110%, color-mix(in srgb, var(--amb-b) 20%, transparent), transparent 55%),
@@ -7580,7 +7582,7 @@ body.squircle-fallback .card .media:has(>.carousel>.slide-info.slide-on){clip-pa
 #feed{mask-image:none!important;-webkit-mask-image:none!important}
 .card-inner{will-change:auto}
 .card.settled .card-inner{will-change:transform}
-.carousel .slide::before,.news-media::before{filter:blur(24px) saturate(1.25) brightness(.66)}
+.news-media::before{filter:blur(24px) saturate(1.25) brightness(.66)}
 body{background:var(--bg-deep)}
 /* v422 (#120): flat semantic ground, no ambient gradient */
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
