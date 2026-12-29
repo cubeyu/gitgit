@@ -4,6 +4,11 @@
 
 ## 网页版 / Web
 
+### v437 · 2026-12-29
+
+一、划十几个就见底修好了：提前自动补批，连划五十张不断；全站圆角统一同心阶梯。
+二、Feed continuation fixed; concentric radii unified.
+
 ### v428 · 2026-12-29
 
 一、隐私说明写清：保留 Cloudflare Web Analytics，关于与设置页披露其记录的聚合页面浏览、来源、国家/地区与性能数据，不用 Cookie 识别个人，不记录看过或星标的项目。

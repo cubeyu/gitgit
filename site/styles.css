@@ -1,4 +1,4 @@
-/* v436 following partition hidden, code retained; v435 news single-title text card (#138); v434 swipe preview from channel cache, no skeleton; v433 channel preload keep-alive cache + idle prewarm; v432 media anti-flash preload and fade (#124); v431 neutral media stage + single repository link underline (#124); v430 channel strip never hides clipped chips (#94); v429 device-code button state (#121); v428 web analytics disclosure (#117); v427 news category filter + 36kr fallback (#97); v426 comment report/delete/review refresh-race retry (#121); v424 chip tap pager transition (#94); v423 pure black ground (#120); v422 cancel ambient colour, flat black/white theme (#120); v421 news publisher cap fix (#97) */
+/* v437 feed continuation + concentric radii; v436 following partition hidden, code retained; v435 news single-title text card (#138); v434 swipe preview from channel cache, no skeleton; v433 channel preload keep-alive cache + idle prewarm; v432 media anti-flash preload and fade (#124); v431 neutral media stage + single repository link underline (#124); v430 channel strip never hides clipped chips (#94); v429 device-code button state (#121); v428 web analytics disclosure (#117); v427 news category filter + 36kr fallback (#97); v426 comment report/delete/review refresh-race retry (#121); v424 chip tap pager transition (#94); v423 pure black ground (#120); v422 cancel ambient colour, flat black/white theme (#120); v421 news publisher cap fix (#97) */
 /* v415 fast-swipe commit boundary (#94) */
 /* v414 privacy gate length-key fix (#30); v413 mirror reads the live main-domain pool (#55); v412 iOS system appearance follow (#107); v411 news last-known-good; v410 notice compact card (#101); v409 media fallback whole-line budget; v408 project navigation and detail layout; v407 permanent group codes (QQ + Douyin, no expiry); v399 Android 1.0.66 release; v397 canonical git icon; v396 interaction and notices; v394 refresh architecture; v393 type system tokens (web + download + Android ladder) */
 /* gitgit v6 — back to the clean v1 skeleton (centered 2:1 card, info below, */
@@ -119,7 +119,7 @@
   --ls-4: 4px;
   --ls-display: var(--ls-n0-02e); --ls-title: var(--ls-n0-3);
   --ls-body: 0;
-  --r-xs: 10px; --r-sm: 14px; --r-md: 18px; --r-lg: 24px;
+  --r-micro: 3px; --r-xs: 10px; --r-sm: 14px; --r-md: 18px; --r-lg: 24px;
   --r-xl: 28px; --r-sheet: 32px; --r-pill: 999px;
   --control-height: 48px;
   --control-text: 16px;
@@ -203,15 +203,6 @@
   --c-f9c4db36: rgba(255,255,255,0.28);
   --c-fb14c2c2: rgba(255,255,255,0.20);
   --r-circle: 50%;
-  --rad-10: 10px;
-  --rad-14: 14px;
-  --rad-18: 18px;
-  --rad-2: 2px;
-  --rad-22: 22px;
-  --rad-26: 26px;
-  --rad-3: 3px;
-  --rad-5: 5px;
-  --rad-9: 9px;
   --sp-0: 0px;
   --sp-1: 1px;
   --sp-10: 10px;
@@ -373,7 +364,7 @@ a { color: var(--accent); text-decoration: none; }
   cursor: pointer;
 }
 .media {
-  position: relative; border-radius: var(--rad-22); overflow: hidden;
+  position: relative; border-radius: var(--r-xl); overflow: hidden;
   border: none; background: var(--card);
   aspect-ratio: 2 / 1; width: 100%;
   box-shadow: var(--shadow); cursor: pointer; flex: none;
@@ -415,9 +406,9 @@ a { color: var(--accent); text-decoration: none; }
 .rail-btn .label { font-size: var(--fs-11); font-weight: var(--fw-700); color: var(--muted); }
 .rail-btn.starred .circle { color: var(--star); border-color: color-mix(in srgb, var(--star) 55%, transparent); }
 .rail-btn.starred .label { color: var(--star); }
-.skeleton .sk { border-radius: var(--rad-14); background: var(--card-2); opacity: 0.55; }
+.skeleton .sk { border-radius: var(--r-sm); background: var(--card-2); opacity: 0.55; }
 .skeleton .sk-hook { height: 76px; }
-.skeleton .sk-media { aspect-ratio: 2 / 1; border-radius: var(--rad-22); }
+.skeleton .sk-media { aspect-ratio: 2 / 1; border-radius: var(--r-xl); }
 #sheetBackdrop {
   position: fixed; inset: 0; z-index: 40; background: var(--c-bd339c4f);
   opacity: 0; transition: opacity 260ms var(--ease-smooth);
@@ -427,15 +418,15 @@ a { color: var(--accent); text-decoration: none; }
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 41;
   max-height: 86vh;max-height: 86dvh; overflow-y: auto;
   background: var(--sheet); color: var(--text);
-  border-radius: var(--rad-26) var(--rad-26) 0 0; border-top: 1px solid var(--border);
+  border-radius: var(--r-sheet) var(--r-sheet) 0 0; border-top: 1px solid var(--border);
   box-shadow: var(--shadow);
   padding: var(--sp-10) var(--sp-20) calc(var(--sp-22) + var(--safe-bottom));
   will-change: transform;
 }
 @media (min-width: 760px) {
-#sheet { left: 50%; right: auto; width: 560px; margin-left: calc(var(--sp-280) * -1); border-radius: var(--rad-26); bottom: var(--sp-24); }
+#sheet { left: 50%; right: auto; width: 560px; margin-left: calc(var(--sp-280) * -1); border-radius: var(--r-sheet); bottom: var(--sp-24); }
 }
-.sheet-handle { width: 40px; height: 5px; border-radius: var(--rad-3); background: var(--muted); opacity: 0.45; margin: var(--sp-2) auto var(--sp-14); }
+.sheet-handle { width: 40px; height: 5px; border-radius: var(--r-micro); background: var(--muted); opacity: 0.45; margin: var(--sp-2) auto var(--sp-14); }
 #sheetBody h2 { font-size: var(--fs-21); font-weight: var(--fw-750); line-height: var(--lh-1-35); margin-bottom: var(--sp-8); user-select: text; -webkit-user-select: text; }
 #sheetBody p { font-size: var(--fs-15); line-height: var(--lh-1-65); color: var(--muted); margin-bottom: var(--sp-12); user-select: text; -webkit-user-select: text; white-space: pre-wrap; }
 #sheetBody .legal { font-size: var(--fs-12-5); line-height: var(--lh-1-6); }
@@ -443,7 +434,7 @@ a { color: var(--accent); text-decoration: none; }
 .sheet-media { width: 100%; max-height: 300px; object-fit: contain; border-radius: var(--r-md); border: 1px solid var(--border); background: var(--card); margin-bottom: var(--sp-14); display: block; }
 .install-row {
   display: flex; align-items: center; gap: var(--sp-10);
-  background: var(--bg-deep); border: 1px solid var(--border); border-radius: var(--rad-14);
+  background: var(--bg-deep); border: 1px solid var(--border); border-radius: var(--r-sm);
   padding: var(--sp-12) var(--sp-14); margin-bottom: var(--sp-14);
 }
 @media (prefers-color-scheme: light) {
@@ -455,7 +446,7 @@ a { color: var(--accent); text-decoration: none; }
   user-select: text; -webkit-user-select: text;
 }
 .install-row code::-webkit-scrollbar { display: none; }
-.copy-btn { flex: none; font-size: var(--fs-13); font-weight: var(--fw-700); color: var(--accent); padding: var(--sp-6) var(--sp-10); border-radius: var(--rad-10); background: color-mix(in srgb, var(--accent) 13%, transparent); }
+.copy-btn { flex: none; font-size: var(--fs-13); font-weight: var(--fw-700); color: var(--accent); padding: var(--sp-6) var(--sp-10); border-radius: var(--r-xs); background: color-mix(in srgb, var(--accent) 13%, transparent); }
 .sheet-actions { display: flex; flex-direction: column; gap: var(--sp-10); margin-top: var(--sp-16); }
 .btn {
   display: flex; align-items: center; justify-content: center; gap: var(--sp-8);
@@ -559,7 +550,7 @@ a { color: var(--accent); text-decoration: none; }
 }
 .work-tile {
   position: relative; aspect-ratio: 3 / 4; overflow: hidden;
-  border-radius: var(--rad-5); background: var(--card); padding: 0; text-align: left;
+  border-radius: var(--r-xs); background: var(--card); padding: 0; text-align: left;
 }
 .work-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .work-name {
@@ -576,7 +567,7 @@ a { color: var(--accent); text-decoration: none; }
 .author-row {
   display: flex; align-items: center; gap: var(--sp-13); width: 100%;
   padding: var(--sp-12) var(--sp-14); margin-bottom: var(--sp-8); text-align: left;
-  background: var(--card); border: 1px solid var(--border); border-radius: var(--rad-18);
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--r-md);
 }
 .author-row img { width: 46px; height: 46px; border-radius: var(--r-circle); flex: none; }
 .author-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
@@ -736,7 +727,7 @@ button:disabled { opacity: 0.45; pointer-events: none; }
 }
 .chip::after {
   content: ""; position: absolute; left: 50%; bottom: var(--sp-4);
-  width: 22px; height: 3px; border-radius: var(--rad-2); background: var(--c-6aaa006d);
+  width: 22px; height: 3px; border-radius: var(--r-micro); background: var(--c-6aaa006d);
   transform: translateX(-50%) scaleX(0);
   transition: transform 260ms var(--spring);
 }
@@ -890,7 +881,7 @@ body[data-view="profile"] .nav-btn.active, body[data-view="discover"] .nav-btn.a
 .profile-tabs button { min-height: 46px; position: relative; border-bottom: none; }
 .profile-tabs button::after {
   content: ""; position: absolute; left: 50%; bottom: 0;
-  width: 28px; height: 3px; border-radius: var(--rad-2); background: var(--text);
+  width: 28px; height: 3px; border-radius: var(--r-micro); background: var(--text);
   transform: translateX(-50%) scaleX(0); transition: transform 260ms var(--spring);
 }
 .profile-tabs button.active { border-bottom: none; font-weight: var(--fw-800); }
@@ -1022,13 +1013,13 @@ html[data-theme="light"] #profile, html[data-theme="light"] #discover, html[data
 }
 .settings-card {
   background: var(--card); border: 1px solid var(--border);
-  border-radius: var(--rad-18); padding: var(--sp-14); display: flex; flex-direction: column; gap: var(--sp-12);
+  border-radius: var(--r-md); padding: var(--sp-14); display: flex; flex-direction: column; gap: var(--sp-12);
 }
 .segmented {
   display: flex; background: var(--card-2); border-radius: var(--r-sm); padding: var(--sp-3); gap: var(--sp-3);
 }
 .segmented button {
-  flex: 1; min-height: 40px; border-radius: var(--rad-9);
+  flex: 1; min-height: 40px; border-radius: var(--r-xs);
   font-size: var(--fs-14-5); font-weight: var(--fw-600); color: var(--muted);
   transition: transform 180ms var(--spring), background-color 160ms var(--ease-smooth), color 160ms var(--ease-smooth);
 }
@@ -1090,7 +1081,7 @@ body[data-view="search"] .nav-btn, body[data-view="library"] .nav-btn { color: v
 body[data-view="search"] .nav-btn.active, body[data-view="library"] .nav-btn.active { color: var(--text); }
 .search-box { margin: var(--sp-10) 0 var(--sp-14); }
 .search-box input {
-  width: 100%; min-height: 48px; border-radius: var(--rad-14);
+  width: 100%; min-height: 48px; border-radius: var(--r-sm);
   border: 1px solid var(--border); background: var(--card); color: var(--text);
   padding: 0 var(--sp-16); font-size: var(--fs-16); outline: none;
   -webkit-appearance: none; appearance: none;
@@ -1314,7 +1305,7 @@ body[data-view="profile"] #topbar { display: none; }
 .rail-btn.starred .circle { color: var(--c-dfb4cb90); border-color: color-mix(in srgb, var(--c-dfb4cb90) 55%, transparent); }
 .rail-btn.starred .label { color: var(--c-dfb4cb90); }
 /* skeleton in v1 shape */
-.skeleton .sk { display: block; border-radius: var(--rad-10); background: var(--card-2); animation: skPulse 1.4s ease-in-out infinite; }
+.skeleton .sk { display: block; border-radius: var(--r-xs); background: var(--card-2); animation: skPulse 1.4s ease-in-out infinite; }
 .skeleton .sk-media { aspect-ratio: 2 / 1; border-radius: var(--r-xl); }
 .skeleton .sk-author { width: 120px; height: 30px; border-radius: var(--r-pill); }
 .skeleton .sk-title { width: 78%; height: 34px; }
@@ -1484,7 +1475,7 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 }
 .sheet-head:active { cursor: grabbing; }
 .sheet-handle {
-  width: 40px; height: 5px; border-radius: var(--rad-3); margin: 0 auto;
+  width: 40px; height: 5px; border-radius: var(--r-micro); margin: 0 auto;
   background: var(--muted); opacity: 0.45;
 }
 .sheet-close {
@@ -1540,7 +1531,7 @@ body.sheet-open #feed, body.sheet-open #profile, body.sheet-open #discover, body
 .meta-author { min-height: 44px; }
 .chip { min-height: 42px; }
 .profile-partial {
-  margin: var(--sp-4) var(--sp-18) var(--sp-12); padding: var(--sp-10) var(--sp-14); border-radius: var(--rad-14);
+  margin: var(--sp-4) var(--sp-18) var(--sp-12); padding: var(--sp-10) var(--sp-14); border-radius: var(--r-sm);
   background: var(--card-2); border: 1px solid var(--border);
   color: var(--muted); font-size: var(--fs-13-5); line-height: var(--lh-1-5); text-align: center;
 }
@@ -1551,14 +1542,14 @@ body.sheet-open #feed, body.sheet-open #profile, body.sheet-open #discover, body
 }
 .card .media { border-radius: var(--r-xl); }
 .skeleton .sk-media { border-radius: var(--r-xl); }
-.skeleton .sk-title, .skeleton .sk-hook { border-radius: var(--rad-10); }
+.skeleton .sk-title, .skeleton .sk-hook { border-radius: var(--r-xs); }
 .skeleton .sk-stats { border-radius: var(--r-pill); }
 .work-tile { border-radius: var(--r-lg); }
 .author-row { border-radius: var(--r-lg); }
 .settings-card { border-radius: var(--r-lg); }
 .settings-row-btn { border-radius: var(--r-sm); }
 .segmented { border-radius: var(--r-sm); }
-.segmented button { border-radius: calc(var(--r-sm) - var(--rad-3)); }
+.segmented button { border-radius: calc(var(--r-sm) - var(--r-micro)); }
 .btn, .follow-btn { border-radius: var(--r-md); }
 .search-box input { border-radius: var(--r-md); }
 .sheet-cover { border-radius: var(--r-md); }
@@ -1632,7 +1623,7 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 .segmented { position: relative; }
 .segmented .seg-thumb {
   position: absolute; top: var(--sp-3); bottom: var(--sp-3); left: 0;
-  border-radius: calc(var(--r-sm) - var(--rad-3)); background: var(--bg-deep);
+  border-radius: calc(var(--r-sm) - var(--r-micro)); background: var(--bg-deep);
   box-shadow: 0 1px 6px var(--c-5cd87efe);
   transition: transform 400ms var(--ease-snappy), width 400ms var(--ease-snappy);
   pointer-events: none;
@@ -3224,7 +3215,7 @@ body:not([data-view="home"]) .topbar-shell { justify-content: space-between; }
   }
 #channels .chip-indicator {
     background: var(--text); border: none; box-shadow: none;
-    border-radius: var(--rad-2); corner-shape: round;
+    border-radius: var(--r-micro); corner-shape: round;
   }
 }
 /* v42 not-interested is a real button: same height/surface as later, */
@@ -4353,7 +4344,7 @@ button, a, .chip, .topic-link, .gallery-item img { cursor: pointer; }
 #sheet {
     inset: 0; margin: auto; height: fit-content;
     width: min(var(--sp-664), calc(100vw - var(--sp-64))); max-height: calc(100vh - var(--sp-64));max-height: calc(100dvh - var(--sp-64));
-    border-radius: var(--rad-26); corner-shape: squircle;
+    border-radius: var(--r-sheet); corner-shape: squircle;
     padding: var(--sp-8) var(--sp-28) var(--sp-26);
   }
 #sheet.sheet-comments { height: min(72vh, var(--sp-664));height: min(72dvh, var(--sp-664)); max-height: min(72vh, var(--sp-664));max-height: min(72dvh, var(--sp-664)); }
@@ -4549,7 +4540,7 @@ body.feed-scrolling .card .media, body.feed-scrolling .news-media {
   display: flex; flex-direction: column; justify-content: center;
   gap: var(--sp-10); aspect-ratio: 2 / 1; padding: var(--sp-20) var(--sp-24);
   background: var(--card-face); border: 1px solid var(--card-edge);
-  border-radius: var(--rad-18); box-shadow: var(--edge-hl);
+  border-radius: var(--r-md); box-shadow: var(--edge-hl);
   margin-top: var(--sp-18);
 }
 .news-smart-cover .nsc-source { font-size: var(--fs-12-5); font-weight: var(--fw-700); color: var(--muted); letter-spacing: var(--ls-0-04e); }
@@ -5763,7 +5754,7 @@ html[data-theme="light"] { --danger: #d1242f; }
 .segmented { border-radius: var(--r-sm); corner-shape: squircle; }
 .segmented button {
   flex: 1 1 0; min-width: 0; white-space: nowrap;
-  border-radius: calc(var(--r-sm) - var(--rad-3)); corner-shape: squircle;
+  border-radius: calc(var(--r-sm) - var(--r-micro)); corner-shape: squircle;
 }
 .settings-card .segmented { margin: var(--sp-12) var(--sp-16); }
 .settings-card .segmented:first-child { margin-top: var(--sp-16); }
@@ -6951,7 +6942,7 @@ body.view-switching .settings-card,body.view-switching .menu-list{
 /* v270 topbar mask straight band, underline unclipped (维护者:
    一加模糊小横条就被裁切，遮罩做成椭圆的). Measured root:
    the blur layer itself was already a full-width linear band,
-   but #channels still carried pill-era border-radius:999px
+   but #channels still carried pill-era border-radius:var(--r-pill)
    (v48 list) with overflow-x:auto/overflow-y:hidden, so its
    clip region was a stadium/ellipse-ended box. The active
    underline rests 4px from the strip's left edge and 9px from
@@ -7290,7 +7281,7 @@ html[data-theme] .settings-card:has(> .qr-block) { padding: 0; border: 0; backgr
 html[data-theme="dark"] .card::before {
   content: ""; position: absolute; inset: var(--sp-8);
   border: 1px solid color-mix(in srgb, var(--text) 36%, transparent);
-  border-radius: var(--rad-26); corner-shape: squircle;
+  border-radius: var(--r-sheet); corner-shape: squircle;
   background: linear-gradient(180deg,
     color-mix(in srgb, var(--card-2) 42%, transparent),
     color-mix(in srgb, var(--card) 30%, transparent));
@@ -7482,7 +7473,7 @@ html[data-theme="dark"] .card::before {
    springs (--ease-smooth/snappy/bouncy), transform+opacity only,
    interruptible, reduced-motion = instant state, no hard cuts. */
 /* follow + morphs to check */
-.rail-plus .fp-bar{position:absolute;left:50%;top:50%;background:var(--c-6aaa006d);border-radius:var(--rad-2);
+.rail-plus .fp-bar{position:absolute;left:50%;top:50%;background:var(--c-6aaa006d);border-radius:var(--r-micro);
   transition:transform 320ms var(--ease-snappy),opacity 200ms var(--ease-smooth)}
 .rail-plus .fp-h{width:10px;height:2px;transform:translate(-50%,-50%)}
 .rail-plus .fp-v{width:2px;height:10px;transform:translate(-50%,-50%)}
@@ -7935,7 +7926,7 @@ html[data-theme="light"]{--float-edge:inset 0 1px 0 rgba(255,255,255,.65);
    corner cell) — squircle track, button radius = track - pad. */
 .segmented button{border-radius:var(--r-pill);corner-shape:round}
 .segmented.lang-grid{border-radius:var(--r-xl);corner-shape:squircle}
-.segmented.lang-grid button{border-radius:calc(var(--r-xl) - var(--rad-3));corner-shape:squircle}
+.segmented.lang-grid button{border-radius:calc(var(--r-xl) - var(--r-micro));corner-shape:squircle}
 .chip,.partition-chip{background:var(--float-surface)!important;
   border:1px solid var(--glass-border)!important;box-shadow:var(--float-shadow)!important;
   backdrop-filter:var(--float-blur)!important;-webkit-backdrop-filter:var(--float-blur)!important}
@@ -7949,7 +7940,7 @@ html[data-theme="light"]{--float-edge:inset 0 1px 0 rgba(255,255,255,.65);
    the body. Long copy (legacy-grant migration) wraps left-aligned
    in a 400px card above the nav; desktop anchors bottom-right so
    it never covers the centred card or the side rail. */
-#toast{max-width:min(400px,calc(100vw - var(--safe-left) - var(--safe-right) - var(--sp-32)));border-radius:14px;text-align:left;padding:var(--sp-11) var(--sp-14)}
+#toast{max-width:min(400px,calc(100vw - var(--safe-left) - var(--safe-right) - var(--sp-32)));border-radius:var(--r-sm);text-align:left;padding:var(--sp-11) var(--sp-14)}
 #toast.toast-short{text-align:center;border-radius:var(--r-pill);padding:var(--sp-9) var(--sp-16)}
 @media (min-width:1024px){#toast{left:auto;right:calc(var(--sp-24) + var(--safe-right));transform:translateY(8px)}#toast.show{transform:none}}
 #toast,#refreshNotice,#loading{background:var(--float-surface);border:1px solid var(--glass-border);
@@ -8414,7 +8405,7 @@ body.pager-active #feed{animation:none!important}
 /* v323 topic hover: bg and fg together, never white on white */
 .topic-chip:hover,.topic-link[data-topic]:hover,.discover-chip[data-topic]:hover{background:var(--topic-bg-hover)!important;color:var(--topic-fg-hover)!important;border-color:transparent!important}
 
-.platform-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:14px 0}.platform-card{display:flex;flex-direction:column;gap:4px;padding:16px;border:1px solid var(--border);border-radius:20px;color:var(--text);text-decoration:none;background:var(--float-surface)}.platform-card small{color:var(--muted)}.platform-card.soon{opacity:.55}
+.platform-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:14px 0}.platform-card{display:flex;flex-direction:column;gap:4px;padding:16px;border:1px solid var(--border);border-radius:var(--r-lg);color:var(--text);text-decoration:none;background:var(--float-surface)}.platform-card small{color:var(--muted)}.platform-card.soon{opacity:.55}
 
 /* v324 download page */
 
@@ -8469,7 +8460,7 @@ body:not(.is-android) #apkTopBtn{display:none!important}
 /* v347 avatar circle hard cap (moved into the v360 block) */
 /* v348 deep link scope */
 /* v349 star lists */
-.donate-box{border:1px solid var(--line,#ddd);border-radius:20px;padding:16px;margin:12px 0}
+.donate-box{border:1px solid var(--line,#ddd);border-radius:var(--r-lg);padding:16px;margin:12px 0}
 /* v351 download page direct (v350 donate entry) */
 /* v351 download page */
 /* v352 remove prices */
@@ -8755,7 +8746,7 @@ body:not(.is-android) #apkTopBtn{display:none!important}
   gap: var(--sp-12); min-height: 52px; font-size: var(--fs-16);
   font-weight: var(--fw-600); }
 .st-year-del select { margin-left: var(--sp-10); min-height: var(--sp-36, 36px);
-  border: 1px solid var(--border); border-radius: var(--rad-10);
+  border: 1px solid var(--border); border-radius: var(--r-xs);
   background: var(--card-2); color: var(--text); padding: 0 var(--sp-10);
   font: inherit; font-size: var(--fs-14); }
 @media (max-width: 420px) {

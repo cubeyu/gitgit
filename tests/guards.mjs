@@ -664,6 +664,19 @@ check("media anti-flash preload and fade (#124)",
     app.includes("function followingFeedState") &&
     !app.includes('channel = "following"'));
 }
+
+/* v437 feed续流+圆角守卫 */
+{
+  const aheadLines = app.split("\n").filter((l) => /const ahead/.test(l));
+  check("v437 ahead excludes unhanded stock",
+    aheadLines.length >= 3 && aheadLines.every((l) => !l.includes("unhandedCount")));
+  check("v437 critical watermark appends while swiping",
+    app.includes("ahead <= 5") && app.includes("appendOnly: true"));
+  const bare = css.match(/border-radius:\s*[1-9]\d*px/g) || [];
+  check("v437 radius tokens only",
+    bare.length === 0 && !css.includes("--rad-") && css.includes("--r-micro"));
+}
+
 console.log(`guards: ${total - fails}/${total} PASS`);
 process.exit(fails ? 1 : 0);
 
