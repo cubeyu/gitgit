@@ -314,6 +314,11 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
     && app.includes('id="loginDevice"')
     && app.includes("T.loginJumping") && app.includes("T.loginJumpFail")
     && app.includes("T.loginDeviceGetting"));
+  check("device code ready retires getting button, reset restores it (#121)",
+    app.includes('btn.dataset.deviceState = "waiting";')
+    && app.includes("btn.hidden = true; btn.disabled = false;")
+    && app.includes("btn.hidden = false; btn.disabled = false;")
+    && app.includes("if (btn.dataset.deviceState) return;"));
   check("login direct-first, code fallback only on timeout, both visible",
     app.includes('class="btn github primary" id="loginGo"')
     && app.includes('id="loginFallbackHint" hidden')
