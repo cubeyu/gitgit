@@ -639,7 +639,7 @@ check("media anti-flash preload and fade (#124)",
   check("preview prewarm split frames, data-ready before clear",
     app.includes("prewarmDirs([-1, 1])") &&
     app.includes("prewarmDirs([-2, 2])") &&
-    app.indexOf("const dataReady") < app.indexOf("st.items = []; st.cursor = 0"));
+    app.slice(app.indexOf("async function loadFeed(reset")).indexOf("const dataReady") < app.slice(app.indexOf("async function loadFeed(reset")).indexOf("st.items = []; st.cursor = 0"));
 }
 
 console.log(`guards: ${total - fails}/${total} PASS`);
