@@ -162,6 +162,29 @@ check("avatar profile+notif sizes registered", css.includes(".profile-avatar-wra
   css.includes(".avatar-notif { width: var(--sp-40); height: var(--sp-40); }") &&
   app.includes('avatarHTML(u.login, u.avatar, "profile-avatar-wrap")') &&
   app.includes('avatarHTML(i.repo, i.avatar, "avatar-notif")'));
+// v440: settings-row label span flexes, the avatar span never does
+// (QAQ measured 156x38 ellipse when the bare span rule hit it).
+check("settings avatar span not flexed (v440)",
+  css.includes(".settings-row > span:not(.avatar-wrap) { flex:1; min-width:0; }") &&
+  !css.includes(".settings-row > span {") &&
+  css.includes(".avatar-settings { width: 38px; height: 38px; }"));
+// v440: with a photo present the fallback initial is display:none
+// and out of layout; no later rule may resurrect it under the img.
+// A failed img removes itself (data-err="remove"), initial returns.
+check("avatar fallback hidden under photo, no grid override (v440)",
+  css.includes(".avatar-wrap:has(> img) > .avatar-fallback,\n#authBtn:has(> img) > .avatar-fallback { display: none !important; }") &&
+  !/has\(> img\) > \.avatar-fallback[^}]*display:\s*grid/.test(css) &&
+  app.includes('data-err="remove"'));
+// v440: reset commit sends skeletons to the crossfade overlay
+// BEFORE clearing cards, or the cold-start skeleton is destroyed
+// synchronously and hard-cuts (behaviour proof in
+// tests/cold-start-loading.mjs).
+check("reset commit: skeleton crossfade before card clear (v440)", (() => {
+  const seg = app.slice(app.indexOf("if (reset) { resetFeedWindow();"));
+  const line = seg.slice(0, seg.indexOf("\n"));
+  return line.indexOf("clearSkeletons()") !== -1 &&
+    line.indexOf("clearSkeletons()") < line.indexOf("clearFeedCards()");
+})());
 
 // v385 card labels/media/topbar invariants
 check("no live/fresh source label on cards", !app.includes("live_new: T.srcLiveNew"));
@@ -193,7 +216,7 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
   check("pager surface touch-action pan-y mid-settle",
     css.includes("body.pager-active,body:has(>.chan-preview-committed){touch-action:pan-y}"));
   check("channel restore never joins in-flight load",
-    app.includes("!opts.restore") && app.includes("if (reset) { resetFeedWindow(); clearFeedCards(); rendered.clear(); }"));
+    app.includes("!opts.restore") && app.includes("if (reset) { resetFeedWindow(); clearSkeletons(); clearFeedCards(); rendered.clear(); }"));
   check("pager mid-settle grab beats rail/button exclusion (#98)",
     pager.includes("const pagerBusy = !!(pendingCommit || settling || committing)")
     && pager.includes("if (!pagerBusy && !edge && !inTabs && e.target.closest(\".topic-row, .rail-actions, button")

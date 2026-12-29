@@ -6975,7 +6975,10 @@ async function loadFeed(reset, opts = {}) {
        appends onto whatever is on screen now: the DOM may have been
        rebuilt for another channel while this load waited out a
        swipe, and appending under it mixed two channels in one feed. */
-    if (reset) { resetFeedWindow(); clearFeedCards(); rendered.clear(); }
+    /* v440: skeletons leave first — clearSkeletons moves them to
+       the fixed crossfade overlay; clearing cards first destroyed
+       the cold-start skeleton synchronously, so it hard-cut. */
+    if (reset) { resetFeedWindow(); clearSkeletons(); clearFeedCards(); rendered.clear(); }
     const frag = document.createDocumentFragment();
     for (const it of items) {
       rendered.add(it.full_name);

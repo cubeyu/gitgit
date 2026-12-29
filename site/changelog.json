@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-29",
+          "version": "v440",
+          "items": {
+            "zh": [
+              "修复设置页登录头像被拉成椭圆；冷启动加载骨架现在真正交叉淡出到首屏卡片，不再硬切。"
+            ],
+            "en": [
+              "Fixed the signed-in settings avatar stretching into an ellipse; the cold-start loading skeleton now truly crossfades into the first cards instead of hard-cutting."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-29",
           "version": "v439",
           "items": {
             "zh": [

@@ -251,6 +251,7 @@ try {
         const range = document.createRange(); range.selectNodeContents(fb);
         const tr = range.getBoundingClientRect();
         return { cls: el.dataset.av, w: r.width, h: r.height,
+          fbDisplay: getComputedStyle(fb).display,
           font: parseFloat(getComputedStyle(fb).fontSize),
           text: fb.textContent, dx: tr.x + tr.width / 2 - (r.x + r.width / 2),
           dy: tr.y + tr.height / 2 - (r.y + r.height / 2),
@@ -265,11 +266,57 @@ try {
       check(`${tag}: one initial`, [...r.text].length === 1, r.text);
       check(`${tag}: initial ~56% of diameter`, Math.abs(r.font / r.w - 0.56) < 0.03,
         `font ${r.font} / ${r.w}`);
-      check(`${tag}: initial centred`, Math.abs(r.dx) <= 1.5 && Math.abs(r.dy) <= 2,
+      /* v440: under a photo the fallback is display:none (out of
+         layout), so there is no initial to centre — assert that
+         instead; without a photo the initial must be centred. */
+      if (r.cls === "photo") check(`${tag}: fallback hidden under photo`,
+        r.fbDisplay === "none", `fb display ${r.fbDisplay}`);
+      else check(`${tag}: initial centred`, Math.abs(r.dx) <= 1.5 && Math.abs(r.dy) <= 2,
         `dx ${r.dx.toFixed(2)} dy ${r.dy.toFixed(2)}`);
       if (r.cls === "photo") check(`${tag}: photo fills 100%`,
         near(r.imgW, r.w, 0.5) && near(r.imgH, r.h, 0.5), `${r.imgW}x${r.imgH} in ${r.w}x${r.h}`);
     }
+  }
+
+  /* v440: signed-in settings row — the avatar span must stay a
+     38x38 circle with flex none (the bare .settings-row > span
+     flex rule stretched it to a 156x38 ellipse), the label span
+     takes the slack, and the fallback initial is display:none
+     under a photo but grid when the photo is absent/failed. */
+  for (const w of [360, 390, 430, 768, 1024, 1440]) {
+    await pg.setViewportSize({ width: w, height: w > 1000 ? 900 : 844 });
+    await pg.waitForTimeout(150);
+    const m = await pg.evaluate(() => {
+      const host = document.createElement("div");
+      host.style.cssText = "position:fixed;inset:0 auto auto 0;z-index:9999;width:320px;background:var(--bg)";
+      host.innerHTML =
+        `<div class="settings-row" data-row="photo"><span class="avatar-wrap avatar-settings" aria-hidden="true"><span class="avatar-fallback">S</span><img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="></span><span>@songsong</span></div>` +
+        `<div class="settings-row" data-row="initial"><span class="avatar-wrap avatar-settings" aria-hidden="true"><span class="avatar-fallback">S</span></span><span>@songsong</span></div>`;
+      document.body.appendChild(host);
+      const out = {};
+      for (const row of host.querySelectorAll("[data-row]")) {
+        const av = row.querySelector(".avatar-wrap");
+        const fb = row.querySelector(".avatar-fallback");
+        const label = row.children[1];
+        const r = av.getBoundingClientRect(), cs = getComputedStyle(av);
+        out[row.dataset.row] = { w: r.width, h: r.height,
+          flexGrow: cs.flexGrow, flexShrink: cs.flexShrink,
+          fbDisplay: getComputedStyle(fb).display,
+          labelW: label.getBoundingClientRect().width };
+      }
+      host.remove(); return out;
+    });
+    const tag = `settings row ${w}px`;
+    check(`${tag}: avatar 38x38 flex none`,
+      near(m.photo.w, 38, 0.5) && near(m.photo.h, 38, 0.5) &&
+      m.photo.flexGrow === "0" && m.photo.flexShrink === "0",
+      `${m.photo.w}x${m.photo.h} flex ${m.photo.flexGrow}/${m.photo.flexShrink}`);
+    check(`${tag}: label span takes the slack`, m.photo.labelW > 100,
+      `label ${m.photo.labelW.toFixed(1)}px`);
+    check(`${tag}: fallback hidden under photo, shown without`,
+      m.photo.fbDisplay === "none" && m.initial.fbDisplay === "grid" &&
+      near(m.initial.w, 38, 0.5) && near(m.initial.h, 38, 0.5),
+      `photo fb ${m.photo.fbDisplay}, initial fb ${m.initial.fbDisplay}`);
   }
 
   /* every avatar-ish surface: no ellipse anywhere (same class of bug) */
