@@ -789,7 +789,7 @@ def _deploy_staged(args, ver, staging, manifest):
             if s7 == 200 and sha256_bytes(feed_b) != local_sha("site/feed.json"):
                 problems.append("feed sha256")
             # v241 icon readback: versioned URLs must serve the new
-            # blue-purple git bytes, manifest must point at them —
+            # black-tile white-git bytes, manifest must point at them —
             # an unversioned icon let iOS keep the old fork icon.
             for rel in ("icon-180.png", "icon-192.png", "icon-512.png",
                         "icon-maskable-512.png", "favicon.svg", "favicon.ico"):

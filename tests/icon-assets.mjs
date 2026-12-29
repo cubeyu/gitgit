@@ -26,7 +26,12 @@ const index = read("site/index.html").toString();
 const ver = (index.match(/styles\.css\?v=(\d+)/) || [])[1];
 const manifest = JSON.parse(read("site/manifest.webmanifest").toString());
 check("manifest icons same version key", manifest.icons.every((i) => i.src.endsWith("?v=" + ver)));
-check("adaptive favicon tracks colour scheme", read("site/favicon.svg").toString().includes("prefers-color-scheme"));
+const fav = read("site/favicon.svg").toString();
+check("favicon default black tile white git", fav.includes("--bg: #000; --ink: #fff;"));
+check("favicon white tile only in dark scheme", /prefers-color-scheme: dark\) \{ :root \{ --bg: #fff; --ink: #000;/.test(fav));
+for (const p of ["site/app.js", "site/styles.css", "site/favicon.svg", "ICON.md", "site/download.html"])
+  check(p + " no old blue-purple", !/0265ff|2b1ed7|9144ce/i.test(read(p).toString()));
+check("download icon same version key", read("site/download.html").toString().includes("/icon-512.png?v=" + ver));
 check("favicon svg rounded transparent corners", /<rect class="background"[^>]*rx="229"/.test(read("site/favicon.svg").toString()));
 // First-scanline alpha of an 8-bit RGBA PNG (prev row is zero, so every
 // filter type is computable for row 0).

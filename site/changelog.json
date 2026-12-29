@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-29",
+          "version": "v442",
+          "items": {
+            "zh": [
+              "图标统一黑底白 git，旧蓝紫图标删除；白底黑字只用于深色背景。"
+            ],
+            "en": [
+              "Icon unified as white git on black; the old blue-purple icon is removed and the white tile is only for dark backgrounds."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-29",
           "version": "v441",
           "items": {
             "zh": [
