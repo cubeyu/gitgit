@@ -582,8 +582,11 @@ check("mirror reads live main pool, stale snapshot cannot win (#55)",
 check("author card row height includes card padding (#104)",
   css.includes(".author-line.author-card { height: 58px; min-height: 58px; }") &&
   css.includes(".author-line .meta-author { height: 36px; padding: 0; align-items: center; align-self: center;"));
-check("payment entry: WeChat merchant only, Alipay voluntary (#109)",
+check("payment entry: founder Alipay + WeChat fallback, passphrase voluntary",
+  read("site/download.html").includes('data-watcha-buy="founder"') &&
+  (read("site/download.html").match(/data-watcha-buy=/g) || []).length === 1 &&
   read("site/download.html").includes("微信经营扫码收款") &&
+  read("site/download.html").includes("19 席不要重复购买") &&
   read("site/download.html").includes("qr-qq-vanguard-group.jpg") &&
   read("site/download.html").includes("qr-qq-user-group.jpg") &&
   !read("site/download.html").includes("按捐赠金额兑换") &&

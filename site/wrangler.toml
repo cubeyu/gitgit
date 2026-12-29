@@ -26,8 +26,12 @@ GITHUB_CLIENT_ID = "Ov23liUwHg11li0TptZf"
 # Production: the only environment bound to the production
 # comments D1, the production analytics dataset and the
 # production OAuth app. Secrets (GITHUB_CLIENT_SECRET,
-# SESSION_SECRET) are set per environment in the dashboard /
-# `wrangler pages secret put`, never in this file.
+# SESSION_SECRET, WATCHA_API_KEY for the founder-tier
+# WatchaPay entitlement check) are set per environment in the
+# dashboard / `wrangler pages secret put`, never in this file.
+# Without WATCHA_API_KEY the founder purchase endpoint fails
+# closed (503) and the download page degrades to the WeChat
+# manual channel; preview never gets the production key.
 [[env.production.analytics_engine_datasets]]
 binding = "AE"
 dataset = "gitgit_events"

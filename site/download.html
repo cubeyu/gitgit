@@ -64,6 +64,16 @@ footer a{color:var(--accent);text-decoration:none}
 .price-row .amount{font-size:var(--fs-15);font-weight:var(--fw-700);white-space:nowrap;text-align:right}
 .price-row .amount small{margin-top:2px}
 .price-group .note{border-top:1px solid var(--line)}
+.founder-buy{padding:0 16px 16px}
+.founder-buy .btn{width:100%;min-height:48px;font-size:var(--fs-15);cursor:pointer;font-family:inherit}
+.founder-buy .btn[disabled]{opacity:.55;cursor:default}
+.founder-status{color:var(--muted);font-size:var(--fs-13);line-height:var(--lh-1-65);margin-top:10px;overflow-wrap:anywhere}
+.founder-status a{color:var(--accent)}
+.founder-pay{display:none;margin-top:12px;text-align:center}
+.founder-pay.open{display:block}
+.founder-pay img{width:min(240px,100%);height:auto;display:block;margin:0 auto;border-radius:var(--r-md);background:#fff}
+.founder-pay .btn{margin-top:12px}
+.founder-recheck{margin-top:10px}
 @media(min-width:768px){body{padding-top:24px}.hero{padding:36px 0 28px}h1{font-size:var(--fs-48)}.hero img{width:88px;height:88px;border-radius:var(--r-xl)}.row{padding:16px 20px;grid-template-columns:40px minmax(0,1fr) 116px;gap:16px}}
 @media(max-width:380px){.qr-row{gap:8px;padding:12px}.qr-group h2{padding:14px 12px 0}.row{grid-template-columns:36px minmax(0,1fr) 84px;gap:8px;padding:12px 10px}.platform-icon{width:36px;height:36px}.btn{padding:0 8px;font-size:var(--fs-13)}.tag{font-size:var(--fs-11)}.price-group h2{padding:14px 12px 0}.price-row{padding:12px 10px;gap:10px}}
 </style>
@@ -124,6 +134,15 @@ footer a{color:var(--accent);text-decoration:none}
       <div class="grow"><strong data-zh="创始众筹 · 终身" data-en="Founder crowdfunding · Lifetime">创始众筹 · 终身</strong><small data-zh="上架前，限量 200 份" data-en="Before launch, limited to 200">上架前，限量 200 份</small></div>
       <span class="amount">¥29<small>$4.99</small></span>
     </div>
+    <div class="founder-buy">
+      <button class="btn primary" id="founderBuyBtn" type="button" data-watcha-buy="founder" data-zh="支付宝购买创始档 · ¥29" data-en="Buy founder tier with Alipay · ¥29">支付宝购买创始档 · ¥29</button>
+      <p class="founder-status" id="founderStatus" role="status" aria-live="polite"></p>
+      <div class="founder-pay" id="founderPay">
+        <img id="founderQr" alt="支付宝付款二维码" hidden>
+        <a class="btn primary" id="founderPayLink" href="#" target="_blank" rel="noopener" data-zh="打开支付宝付款" data-en="Open Alipay to pay">打开支付宝付款</a>
+        <button class="btn founder-recheck" id="founderRecheckBtn" type="button" data-zh="我已付款，重新检查" data-en="I have paid — check again">我已付款，重新检查</button>
+      </div>
+    </div>
     <div class="price-row">
       <div class="grow"><strong data-zh="早鸟 · 终身" data-en="Early bird · Lifetime">早鸟 · 终身</strong><small data-zh="上架后 90 天内" data-en="First 90 days after launch">上架后 90 天内</small></div>
       <span class="amount">¥49<small>$7.99</small></span>
@@ -136,7 +155,7 @@ footer a{color:var(--accent);text-decoration:none}
       <div class="grow"><strong data-zh="30 天时长包" data-en="30-day pass">30 天时长包</strong><small data-zh="可叠加，最多同时持有 720 天，到期不自动扣款" data-en="Stackable up to 720 days held at once; no auto-renewal charge">可叠加，最多同时持有 720 天，到期不自动扣款</small></div>
       <span class="amount">¥12<small>$1.99</small></span>
     </div>
-    <p class="note" data-zh="网页版免费，基础刷项目不受影响；付费对应的是独立客户端的完整 GitHub 客户端功能，各平台陆续上架。四个档位权益相同，区别只在价格和时长。国内与海外同价，人民币与美元为对应档位。创始众筹与软件购买只走下方微信经营扫码收款，付款时留下后续认领邮箱，核实到账后发送收款确认函，上架后按金额开通。" data-en="The web version is free for browsing projects. Paid tiers unlock the full GitHub client features in the standalone apps, rolling out platform by platform. All four tiers include the same benefits; only the price and duration differ. Pricing is the same in China and overseas, with CNY and USD as matching tiers. Founder crowdfunding and software purchases use only the WeChat merchant QR below; leave your claim email when paying, and a payment confirmation is sent after the payment is verified; access is activated by amount after launch.">网页版免费，基础刷项目不受影响；付费对应的是独立客户端的完整 GitHub 客户端功能，各平台陆续上架。四个档位权益相同，区别只在价格和时长。国内与海外同价，人民币与美元为对应档位。创始众筹与软件购买只走下方微信经营扫码收款，付款时留下后续认领邮箱，核实到账后发送收款确认函，上架后按金额开通。</p>
+    <p class="note" data-zh="网页版免费，基础刷项目不受影响；付费对应的是独立客户端的完整 GitHub 客户端功能，各平台陆续上架。四个档位权益相同，区别只在价格和时长。国内与海外同价，人民币与美元为对应档位。创始档可点上方按钮用支付宝购买（先登录 GitHub，权益绑这个账号，付完回本页重新检查即开通）；也可以走下方微信经营扫码收款人工通道，付款时留下后续认领邮箱，核实到账后发送收款确认函，上架后按金额开通。已通过微信付过创始档的 19 席不要重复购买，权益按原台账的认领邮箱开通，不重复收费。早鸟、正式价与 30 天时长包暂未开售，上架后再开放购买。" data-en="The web version is free for browsing projects. Paid tiers unlock the full GitHub client features in the standalone apps, rolling out platform by platform. All four tiers include the same benefits; only the price and duration differ. Pricing is the same in China and overseas, with CNY and USD as matching tiers. The founder tier can be bought with Alipay via the button above (sign in with GitHub first; the entitlement binds to that account, and re-checking on this page after payment activates it), or through the manual WeChat merchant QR below — leave your claim email when paying, and a payment confirmation is sent after the payment is verified; access is activated by amount after launch. The 19 founder seats already paid via WeChat must not buy again: their access activates from the original ledger claim email, with no second charge. Early-bird, standard and the 30-day pass are not on sale yet; they open after launch.">网页版免费，基础刷项目不受影响；付费对应的是独立客户端的完整 GitHub 客户端功能，各平台陆续上架。四个档位权益相同，区别只在价格和时长。国内与海外同价，人民币与美元为对应档位。创始档可点上方按钮用支付宝购买（先登录 GitHub，权益绑这个账号，付完回本页重新检查即开通）；也可以走下方微信经营扫码收款人工通道，付款时留下后续认领邮箱，核实到账后发送收款确认函，上架后按金额开通。已通过微信付过创始档的 19 席不要重复购买，权益按原台账的认领邮箱开通，不重复收费。早鸟、正式价与 30 天时长包暂未开售，上架后再开放购买。</p>
   </section>
 
   <section class="group qr-group" aria-label="Founder crowdfunding and community">
@@ -146,9 +165,9 @@ footer a{color:var(--accent);text-decoration:none}
       <figure><img src="/qr-qq-user-group.jpg?v=407" alt="QQ用户群二维码" loading="lazy"><figcaption><span data-zh="QQ用户群" data-en="QQ user group">QQ用户群</span><small data-zh="群号 1087351306，长按保存后扫码加入" data-en="Group 1087351306. Long-press to save, then scan">群号 1087351306，长按保存后扫码加入</small></figcaption></figure>
       <figure><img src="/qr-douyin-user-group-group-496763808485.jpg?v=407" alt="抖音用户群群二维码" loading="lazy"><figcaption><span data-zh="抖音用户群群" data-en="Douyin user-group group">抖音用户群群</span><small data-zh="群号 496763808485，长按保存后扫码加入" data-en="Group 496763808485. Long-press to save, then scan">群号 496763808485，长按保存后扫码加入</small></figcaption></figure>
       <figure><img src="/qr-douyin-user-group-793669913088.jpg?v=407" alt="抖音用户群二维码" loading="lazy"><figcaption><span data-zh="抖音用户群" data-en="Douyin user group">抖音用户群</span><small data-zh="群号 793669913088，长按保存后扫码加入" data-en="Group 793669913088. Long-press to save, then scan">群号 793669913088，长按保存后扫码加入</small></figcaption></figure>
-      <figure><img src="/qr-wechat-pay.jpg?v=407" alt="微信经营收款二维码" loading="lazy"><figcaption><span data-zh="微信经营扫码收款" data-en="Pay via WeChat merchant QR">微信经营扫码收款</span><small data-zh="创始众筹与购买只走这里，付款时留下认领邮箱" data-en="Crowdfunding and purchases only here; leave your claim email when paying">创始众筹与购买只走这里，付款时留下认领邮箱</small></figcaption></figure>
+      <figure id="wechatPayFigure"><img src="/qr-wechat-pay.jpg?v=407" alt="微信经营收款二维码" loading="lazy"><figcaption><span data-zh="微信经营扫码收款" data-en="Pay via WeChat merchant QR">微信经营扫码收款</span><small data-zh="创始档人工兜底通道，付款时留下认领邮箱" data-en="Manual fallback for the founder tier; leave your claim email when paying">创始档人工兜底通道，付款时留下认领邮箱</small></figcaption></figure>
     </div>
-    <p class="note" data-zh="支付宝口令仅为自愿支持作者：口令发邮件到 eason@songsong.win。它不是购买或众筹入口，不兑换会员或软件权益。网页永远免费。" data-en="The Alipay passphrase is only voluntary support for the author: email it to eason@songsong.win. It is not a purchase or crowdfunding channel and does not convert to membership or software benefits. The web version stays free.">支付宝口令仅为自愿支持作者：口令发邮件到 eason@songsong.win。它不是购买或众筹入口，不兑换会员或软件权益。网页永远免费。</p>
+    <p class="note" data-zh="支付宝购买创始档请点上方定价区的按钮。支付宝口令仅为自愿支持作者：口令发邮件到 eason@songsong.win。它不是购买或众筹入口，不兑换会员或软件权益。网页永远免费。" data-en="To buy the founder tier with Alipay, use the button in the pricing section above. The Alipay passphrase is only voluntary support for the author: email it to eason@songsong.win. It is not a purchase or crowdfunding channel and does not convert to membership or software benefits. The web version stays free.">支付宝口令仅为自愿支持作者：口令发邮件到 eason@songsong.win。它不是购买或众筹入口，不兑换会员或软件权益。网页永远免费。</p>
   </section>
 
   <footer>
