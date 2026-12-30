@@ -98,25 +98,28 @@ gitgit 网页版永远免费。如果它对你有帮助，欢迎捐赠——用�
 
 <img src="site/qr-wechat-pay.jpg" alt="微信支付捐赠二维码" width="220">
 
-加入社群，两个微信群分工不同：
+加入社群：两个 QQ 群、两个抖音群，四张都是永久二维码，群号一并标清作双保险。
 
-- **GitGit 用户群**：面向所有用户的正常用户群，交流使用问题、反馈
-  bug、看更新动态。（群码 2027 年 1 月 3 日前有效，过期后更新）
-- **GitGit 先遣队**：面向愿意参与众筹支持的用户，参与前期开发讨论
-  和所有提前测试。（群码 2027 年 1 月 4 日前有效，过期后更新）
-- 抖音群（群码 2027 年 1 月 1 日前有效，过期后更新）
+- **QQ 用户群 `1087351306`**：任何人直接加，交流使用问题、反馈 bug、看更新动态。
+- **QQ 先遣队 `799845369`**：创始众筹专属，参与前期开发讨论和提前测试；入群申请写参与众筹时填写的邮箱，验证资格后通过。
+- **抖音用户群 `793669913088`**
+- **抖音用户群 `496763808485`**
 
-GitGit 用户群：
+QQ 用户群 `1087351306`：
 
-<img src="site/qr-wechat-user-group.jpg" alt="GitGit 用户群微信二维码" width="220">
+<img src="site/qr-qq-user-group.jpg" alt="GitGit QQ 用户群二维码" width="220">
 
-GitGit 先遣队：
+QQ 先遣队 `799845369`：
 
-<img src="site/qr-wechat-group.jpg" alt="GitGit 先遣队微信二维码" width="220">
+<img src="site/qr-qq-vanguard-group.jpg" alt="GitGit QQ 先遣队二维码" width="220">
 
-抖音群：
+抖音用户群 `793669913088`：
 
-<img src="site/qr-douyin-group.jpg" alt="抖音群二维码" width="220">
+<img src="site/qr-douyin-user-group-793669913088.jpg" alt="GitGit 抖音用户群二维码" width="220">
+
+抖音用户群 `496763808485`：
+
+<img src="site/qr-douyin-user-group-group-496763808485.jpg" alt="GitGit 抖音用户群二维码" width="220">
 
 ## 致谢
 

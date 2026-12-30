@@ -4,6 +4,18 @@
     {
       "entries": [
         {
+          "date": "2026-12-31",
+          "version": "v454",
+          "items": {
+            "zh": [
+              "修复顶栏搜索与头像按钮大小不一致（未登录时头像圈偏大），并加守卫防止再次出现。"
+            ],
+            "en": [
+              "Fixed the top-bar search and account buttons rendering at different sizes when signed out, with a guard against relapse."
+            ]
+          }
+        },
+        {
           "date": "2026-12-30",
           "version": "v453",
           "items": {

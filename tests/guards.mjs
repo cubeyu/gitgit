@@ -824,5 +824,17 @@ check("v453 vertical swipe native + deferred settle",
   && app.includes("if (aheadCards <= 5) {")
   && app.includes('document.body.classList.contains("feed-scrolling")'));
 
+/* v454 topbar circles: search and account buttons are ONE diameter
+   in EVERY auth state. Relapsed five times because each fix pinned
+   only one state (v385: photo only; signed-out glyph stayed 44px
+   vs search 40px, glyph 21px vs 19px). The owning block must name
+   #authBtn without a state qualifier, and no later/older mobile
+   rule may re-inflate it. Rendered proof: scripts/topbar-geometry.mjs. */
+check("v454 topbar circles equal in every auth state",
+  css.includes("#topbar .topbar-shell #searchBtn,#topbar .topbar-shell #authBtn{\n    width:40px;height:40px;min-width:40px;min-height:40px;")
+  && css.includes("#topbar .topbar-shell #searchBtn .ic,#topbar .topbar-shell #authBtn .ic{\n    width:19px;height:19px}")
+  && !css.includes(".topbar-shell #authBtn{width:44px")
+  && !css.includes(".topbar-shell #authBtn .ic{width:21px"));
+
 console.log(`guards: ${total - fails}/${total} PASS`);
 process.exit(fails ? 1 : 0);
