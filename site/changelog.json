@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-30",
+          "version": "v453",
+          "items": {
+            "zh": [
+              "上下滑动更丝滑：内容完全跟手，滑动时不再做额外变换，重活等停稳后再做。"
+            ],
+            "en": [
+              "Smoother vertical swiping: content tracks your finger 1:1, heavy work waits until scrolling rests."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-30",
           "version": "v452",
           "items": {
             "zh": [

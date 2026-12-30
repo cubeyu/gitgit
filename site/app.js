@@ -4426,6 +4426,21 @@ function maybeRestorePruned() {
     requestAnimationFrame(maybeRestorePruned);
 }
 let settledFull = null, settledSince = 0, settledCardEl = null; /* v452 */
+/* v453: heavy settle work waits for scroll rest. Latest card wins;
+   fast consecutive swipes never pay for cards they flew past. */
+let settleHeavyPending = null, settleHeavyTimer = 0;
+function queueSettleHeavy(fn) {
+  settleHeavyPending = fn;
+  clearTimeout(settleHeavyTimer);
+  const arm = () => {
+    settleHeavyTimer = setTimeout(() => {
+      if (document.body.classList.contains("feed-scrolling")) { arm(); return; }
+      const run = settleHeavyPending; settleHeavyPending = null;
+      run?.();
+    }, 160);
+  };
+  arm();
+}
 const observer = new IntersectionObserver((entries) => {
   for (const e of entries) {
     if (!e.isIntersecting) continue;
@@ -4452,19 +4467,26 @@ const observer = new IntersectionObserver((entries) => {
       /* v418 self-tracking: viewed repo, local only (selftrack.js) */
       window.GitGitSelfTrack?.recordView(itemByFull.get(full), channel);
     }
-    const cards = [...feedEl.querySelectorAll(".card[data-full]")];
-    const idx = cards.indexOf(card);
-    /* v452: touch only prev+current card. The old loop toggled class
-       on every card and read scrollLeft/clientWidth of every carousel
-       per settle — style recalc + layout on the swipe path. */
-    if (settledCardEl && settledCardEl !== card) {
-      settledCardEl.classList.remove("settled");
-      settledCardEl.querySelectorAll(".carousel video").forEach((v) => {
+    /* v453 vertical swipe: the observer fires at 60% visibility,
+       mid-gesture. Only light work runs here (settled class, video,
+       inert on the two cards involved, next image eager). Everything
+       heavy — DOM append/prune, enrich, rail rebuild, translation
+       promotion, detail fetches — is deferred until scrolling stops
+       (queueSettleHeavy below), latest card only. Apple paging rule:
+       the gesture owns the main thread; work waits for rest. */
+    const prevCardEl = settledCardEl;
+    if (prevCardEl && prevCardEl !== card) {
+      prevCardEl.classList.remove("settled");
+      prevCardEl.querySelectorAll(".carousel video").forEach((v) => {
         if (!v.paused) v.pause();
       });
+      const focusInPrev = prevCardEl.contains(document.activeElement);
+      prevCardEl.inert = true;
+      if (focusInPrev) feedEl.focus({ preventScroll: true });
     }
     card.classList.add("settled");
     settledCardEl = card;
+    card.inert = sheetOpen || currentView !== "home";
     card.querySelectorAll(".carousel video").forEach((v) => {
       const tr = v.closest(".carousel");
       const cur = tr ? Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth)) : 0;
@@ -4474,7 +4496,41 @@ const observer = new IntersectionObserver((entries) => {
         v.play().catch(() => {});
       else if (!v.paused) v.pause(); /* v135+v183 only current slide plays */
     });
-    syncCardInert(); /* v183 only settled card interactive */
+    /* light, immediate: warm settled + next first image so the
+       landing frame is decoded, never a blank stage */
+    const firstImg = card.querySelector(".media img");
+    if (firstImg) { firstImg.loading = "eager"; firstImg.fetchPriority = "high"; }
+    let nextCardEl = card.nextElementSibling;
+    while (nextCardEl && !nextCardEl.matches(".card[data-full]"))
+      nextCardEl = nextCardEl.nextElementSibling;
+    const nextImg = nextCardEl?.querySelector(".media img");
+    if (nextImg && nextImg.loading === "lazy") nextImg.loading = "eager";
+    const secondImg = card.querySelector(".media .carousel")?.children[1]
+      ?.querySelector("img.slide-media");
+    if (secondImg && !weakNet() && secondImg.loading === "lazy")
+      secondImg.loading = "eager";
+    /* v453 critical watermark stays immediate (QA P1): deferring
+       append/prefetch starves under continuous swiping — the user
+       reaches the DOM end while the tail still holds cards.
+       Count ahead by siblings (cap 6), no full query. */
+    let aheadCards = 0;
+    for (let s = nextCardEl; s && aheadCards <= 5; s = s.nextElementSibling)
+      if (s.matches(".card[data-full]")) aheadCards++;
+    if (aheadCards <= 5) {
+      const aheadNow = aheadCards + feedTailItems.length;
+      appendFeedTail();
+      let idxNow = 0;
+      for (let s = card.previousElementSibling; s; s = s.previousElementSibling)
+        if (s.matches(".card[data-full]")) idxNow++;
+      pruneFeedWindow(idxNow);
+      if (feedMode === "home" && hasMore && aheadNow <= 5)
+        schedulePrefetch(channel, aheadNow);
+    }
+    queueSettleHeavy(() => {
+    if (!card.isConnected || settledCardEl !== card) return;
+    const cards = [...feedEl.querySelectorAll(".card[data-full]")];
+    const idx = cards.indexOf(card);
+    if (idx < 0) return;
     /* v187 promote what the user is actually looking at */
     card.querySelectorAll("[data-tr-key]").forEach((el, i) => {
       trPromote(el.dataset.trKey, i ? 1 : 0);
@@ -4532,22 +4588,6 @@ const observer = new IntersectionObserver((entries) => {
        the snap frame; stale settle never paints */
     refreshCommentCounts();
     renderDetailRail(itemByFull.get(full));
-    /* v198 preload only next card's first image; settled first
-       image is the LCP candidate, rest stay lazy (was: next 3
-       cards x all slides eager + duplicate Image() preloads). */
-    const firstImg = card.querySelector(".media img");
-    if (firstImg) { firstImg.loading = "eager"; firstImg.fetchPriority = "high"; }
-    const nextCard = cards[idx + 1];
-    const nextImg = nextCard?.querySelector(".media img");
-    if (nextImg && nextImg.loading === "lazy") nextImg.loading = "eager";
-    /* #124 anti-flash: warm the settled card's second slide at
-       settle time, so auto-advance / first manual swipe lands on a
-       decoded image instead of the fallback plate. Weak net keeps
-       lazy. Only the one next slide, never the whole carousel. */
-    const secondImg = card.querySelector(".media .carousel")?.children[1]
-      ?.querySelector("img.slide-media");
-    if (secondImg && !weakNet() && secondImg.loading === "lazy")
-      secondImg.loading = "eager";
     for (const near of [cards[idx + 1], cards[idx - 1]]) {
       const nFull = near?.dataset.full;
       if (nFull && near && itemByFull.get(nFull)?.kind !== "news" && !detailCacheGet(nFull) && feedPool?.byName.has(nFull))
@@ -4568,67 +4608,29 @@ const observer = new IntersectionObserver((entries) => {
     }
     if (idx >= cards.length - 6) appendFeedTail(); /* v184 author/list tail */
     pruneFeedWindow(idx);
+    });
   }
 }, { root: feedEl, threshold: 0.6 });
 
 
-/* Swipe depth: the card leaving the snap point shrinks/fades a touch, */
-(function wireFeedDepth() {
-  let ticking = false;
+/* v453 vertical swipe, Apple paging standard: native scroll-snap
+   owns the gesture 1:1 — no JS transform on the card per frame.
+   The old depth effect scaled .card-inner every rAF, repainting a
+   full-screen contained layer each frame for a 2% shrink. Removed.
+   Scroll handler now only flips the scrolling state (shadow/blur
+   off while moving, MOTION.md rule 6) and restores pruned cards. */
+(function wireFeedScrollState() {
   let scrollEndT = 0;
-  /* v296 perf (维护者真机滑动卡/抽搐): the old handler ran
-     querySelectorAll over every card + offsetHeight layout reads
-     on EVERY scroll frame, and re-set transforms unquantized.
-     Cache the card list + geometry; invalidate on DOM mutation
-     or resize only. Scroll frame = scrollTop read + <=3 style
-     writes, nothing else. */
-  let cache = null;
-  const invalidate = () => { cache = null; };
-  new MutationObserver(invalidate).observe(feedEl, { childList: true });
-  addEventListener("resize", invalidate, { passive: true });
-  const geometry = () => {
-    if (cache) return cache;
-    const cards = [...feedEl.querySelectorAll(".card[data-full]")];
-    /* v207: measure the real card box (100svh), not clientHeight,
-       so settled pos is exactly integer — no residual scale. */
-    const cardH = cards[0]?.offsetHeight || feedEl.clientHeight || 1;
-    const spacerH = feedEl.querySelector(".feed-spacer")?.offsetHeight || 0;
-    cache = { cards, cardH, spacerH,
-      inners: cards.map((c) => c.querySelector(".card-inner")) };
-    return cache;
-  };
   feedEl.addEventListener("scroll", () => {
     maybeRestorePruned(); /* v183 back-scroll restores pruned cards */
-    if (!document.body.classList.contains("feed-scrolling")) {
+    if (!document.body.classList.contains("feed-scrolling"))
       document.body.classList.add("feed-scrolling");
-    }
     clearTimeout(scrollEndT);
     scrollEndT = setTimeout(() => {
       document.body.classList.remove("feed-scrolling");
       /* v394 stopped: deferred loads/prefetch may run now */
       window.__flushDeferredLoad?.();
     }, 140);
-    if (ticking) return;
-    ticking = true;
-    requestAnimationFrame(() => {
-      ticking = false;
-      const { cards, cardH, spacerH, inners } = geometry();
-      if (!cards.length) return;
-      const pos = (feedEl.scrollTop - spacerH) / cardH;
-      if (!reducedMotion) {
-        for (let i = Math.max(0, Math.floor(pos) - 1);
-             i <= Math.min(cards.length - 1, Math.ceil(pos) + 1); i++) {
-          const inner = inners[i];
-          if (!inner) continue;
-          const d = Math.min(1, Math.abs(pos - i));
-          const s = Math.round((1 - d * 0.02) * 1000) / 1000;
-          if (inner._depthScale !== s) {
-            inner._depthScale = s;
-            inner.style.transform = s === 1 ? "" : `scale(${s})`; /* v180 */
-          }
-        }
-      }
-    });
   }, { passive: true });
 })();
 

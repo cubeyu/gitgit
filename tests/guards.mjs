@@ -810,8 +810,19 @@ check("v451 news cats mobile clearance + no loading crop",
 check("v452 swipe hot-path cuts",
   app.includes("syncBadge(carIdx); stageAspect(media, track.children[carIdx]);")
   && app.includes("if (idx === carIdx) return;")
-  && app.includes("settledCardEl.classList.remove(\"settled\")")
+  && app.includes("prevCardEl.classList.remove(\"settled\")")
   && !app.includes("cards.forEach((c, ci) => {\n      c.classList.toggle(\"settled\""));
+
+/* v453 vertical swipe: no per-frame card transform (depth scale
+   removed), heavy settle work deferred to scroll rest, latest only. */
+check("v453 vertical swipe native + deferred settle",
+  !app.includes("_depthScale")
+  && !app.includes("wireFeedDepth")
+  && app.includes("function queueSettleHeavy(fn)")
+  && app.includes("queueSettleHeavy(() => {")
+  && app.includes("critical watermark stays immediate")
+  && app.includes("if (aheadCards <= 5) {")
+  && app.includes('document.body.classList.contains("feed-scrolling")'));
 
 console.log(`guards: ${total - fails}/${total} PASS`);
 process.exit(fails ? 1 : 0);
