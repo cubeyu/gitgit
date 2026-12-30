@@ -119,27 +119,33 @@ app launches, donations convert to membership by amount.
 
 <img src="site/qr-wechat-pay.jpg" alt="WeChat Pay donation QR code" width="220">
 
-Join the community — the two WeChat groups serve different purposes:
+Join the community — two QQ groups and two Douyin groups. All four
+QR codes are permanent; the group numbers are listed as a backup.
 
-- **GitGit 用户群 (user group)**: the regular group for all users —
-  questions, bug reports, and update news. (Code valid until Jan 3,
-  2027; refreshed after expiry.)
-- **GitGit 先遣队 (pioneer team)**: for supporters joining the
-  crowdfunding, early development discussion, and all pre-release
-  testing. (Code valid until Jan 4, 2027; refreshed after expiry.)
-- Douyin group (code valid until Jan 1, 2027; refreshed after expiry)
+- **QQ user group `1087351306`** — open to everyone: questions, bug
+  reports, and update news.
+- **QQ pioneer team `799845369`** — for founding crowdfunding
+  supporters, early development discussion, and pre-release testing.
+  Put the email you used for the crowdfunding in your join request
+  so we can verify you.
+- **Douyin user group `793669913088`**
+- **Douyin user group `496763808485`**
 
-GitGit 用户群 (user group):
+QQ user group `1087351306`:
 
-<img src="site/qr-wechat-user-group.jpg" alt="GitGit user group WeChat QR code" width="220">
+<img src="site/qr-qq-user-group.jpg" alt="GitGit QQ user group QR code" width="220">
 
-GitGit 先遣队 (pioneer team):
+QQ pioneer team `799845369`:
 
-<img src="site/qr-wechat-group.jpg" alt="GitGit pioneer team WeChat QR code" width="220">
+<img src="site/qr-qq-vanguard-group.jpg" alt="GitGit QQ pioneer team QR code" width="220">
 
-Douyin group:
+Douyin user group `793669913088`:
 
-<img src="site/qr-douyin-group.jpg" alt="Douyin group QR code" width="220">
+<img src="site/qr-douyin-user-group-793669913088.jpg" alt="GitGit Douyin user group QR code" width="220">
+
+Douyin user group `496763808485`:
+
+<img src="site/qr-douyin-user-group-group-496763808485.jpg" alt="GitGit Douyin user group QR code" width="220">
 
 ## Acknowledgements
 
