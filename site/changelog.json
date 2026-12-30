@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-30",
+          "version": "v452",
+          "items": {
+            "zh": [
+              "滑动性能优化：横滑与竖刷时减少样式重算和布局读取，帧率更稳。"
+            ],
+            "en": [
+              "Smoother swiping: less style recalculation and layout work on the scroll path."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-30",
           "version": "v451",
           "items": {
             "zh": [

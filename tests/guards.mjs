@@ -805,11 +805,13 @@ check("v451 news cats mobile clearance + no loading crop",
   && css.includes("min(5.4vw, 7cqh)")
   && !css.includes("5.4cqw, var(--fs-28)"));
 
+/* v452 perf hot path: no layout reads in load handler, no same-slide
+   DOM writes, settle touches prev+current card only. */
+check("v452 swipe hot-path cuts",
+  app.includes("syncBadge(carIdx); stageAspect(media, track.children[carIdx]);")
+  && app.includes("if (idx === carIdx) return;")
+  && app.includes("settledCardEl.classList.remove(\"settled\")")
+  && !app.includes("cards.forEach((c, ci) => {\n      c.classList.toggle(\"settled\""));
+
 console.log(`guards: ${total - fails}/${total} PASS`);
 process.exit(fails ? 1 : 0);
-
-// v385 card labels/media/topbar invariants
-check("no live/fresh source label on cards", !app.includes("live_new: T.srcLiveNew"));
-check("card media lazy enrich present", app.includes("function enrichCardMedia") && app.includes("extractMediaClient(got.md"));
-check("topbar avatar = search 40px", css.includes(".topbar-shell #authBtn .avatar-auth{\n    width:40px;height:40px"));
-

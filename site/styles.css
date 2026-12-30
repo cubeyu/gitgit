@@ -1,4 +1,4 @@
-/* v451 news cats mobile clearance + smart summary no loading crop + scroll blur cut; v450 founder claim-email full-auto; v448 og: versioned black og-v448.png busts platform preview cache; v447 download hero: single gitgit wordmark, duplicate git icon removed; v446 founder binding: short download copy, granted ledger + 200-seat brake, login returns to /download; v445 download price CSS + 404 light button fixes (#160/#161); v444 android shell retired: download page native-status only, no package; v443 icon surfaces: offline page, widget, 404, share-QR and annual card neutral black/white, stale 404 icon key fixed; v442 icon: black tile white git default, white tile only on dark ground, blue-purple removed; v441 download pricing wording: 30-day pass, stackable to 720 days, no auto-renewal (#145); v439 unified Avatar: one initial fills its circle (56cqw), image 100% — profile/notifications aligned; v438 neutral black/white ground, skeleton crossfade, news smart media carousel (#120/#138); v437 feed continuation + concentric radii; v436 following partition hidden, code retained; v435 news single-title text card (#138); v434 swipe preview from channel cache, no skeleton; v433 channel preload keep-alive cache + idle prewarm; v432 media anti-flash preload and fade (#124); v431 neutral media stage + single repository link underline (#124); v430 channel strip never hides clipped chips (#94); v429 device-code button state (#121); v428 web analytics disclosure (#117); v427 news category filter + 36kr fallback (#97); v426 comment report/delete/review refresh-race retry (#121); v424 chip tap pager transition (#94); v423 pure black ground (#120); v422 cancel ambient colour, flat black/white theme (#120); v421 news publisher cap fix (#97) */
+/* v452 perf: swipe hot-path DOM/layout cuts; v451 news cats mobile clearance + smart summary no loading crop + scroll blur cut; v450 founder claim-email full-auto; v448 og: versioned black og-v448.png busts platform preview cache; v447 download hero: single gitgit wordmark, duplicate git icon removed; v446 founder binding: short download copy, granted ledger + 200-seat brake, login returns to /download; v445 download price CSS + 404 light button fixes (#160/#161); v444 android shell retired: download page native-status only, no package; v443 icon surfaces: offline page, widget, 404, share-QR and annual card neutral black/white, stale 404 icon key fixed; v442 icon: black tile white git default, white tile only on dark ground, blue-purple removed; v441 download pricing wording: 30-day pass, stackable to 720 days, no auto-renewal (#145); v439 unified Avatar: one initial fills its circle (56cqw), image 100% — profile/notifications aligned; v438 neutral black/white ground, skeleton crossfade, news smart media carousel (#120/#138); v437 feed continuation + concentric radii; v436 following partition hidden, code retained; v435 news single-title text card (#138); v434 swipe preview from channel cache, no skeleton; v433 channel preload keep-alive cache + idle prewarm; v432 media anti-flash preload and fade (#124); v431 neutral media stage + single repository link underline (#124); v430 channel strip never hides clipped chips (#94); v429 device-code button state (#121); v428 web analytics disclosure (#117); v427 news category filter + 36kr fallback (#97); v426 comment report/delete/review refresh-race retry (#121); v424 chip tap pager transition (#94); v423 pure black ground (#120); v422 cancel ambient colour, flat black/white theme (#120); v421 news publisher cap fix (#97) */
 /* v415 fast-swipe commit boundary (#94) */
 /* v414 privacy gate length-key fix (#30); v413 mirror reads the live main-domain pool (#55); v412 iOS system appearance follow (#107); v411 news last-known-good; v410 notice compact card (#101); v409 media fallback whole-line budget; v408 project navigation and detail layout; v407 permanent group codes (QQ + Douyin, no expiry); v399 Android 1.0.66 release; v397 canonical git icon; v396 interaction and notices; v394 refresh architecture; v393 type system tokens (web + download + Android ladder) */
 /* gitgit v6 — back to the clean v1 skeleton (centered 2:1 card, info below, */
@@ -1664,7 +1664,6 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 .work-grid, .discover-channels, #hotAuthors { animation: view-enter 340ms var(--ease-smooth) both; }
 /* feed swipe physics: snap + per-card depth from scroll progress */
 #feed { scroll-snap-type: y mandatory; -webkit-overflow-scrolling: touch; }
-.card-inner { will-change: transform, opacity; }
 .work-og img, .sheet-cover .sheet-media {
   transform: scale(1.035);
   transition: opacity 420ms var(--ease-smooth), transform 640ms var(--ease-smooth);
@@ -3849,7 +3848,6 @@ body[data-view="discover"] #topbar, body[data-view="notifications"] #topbar { di
   overscroll-behavior-y: contain;
 }
 .card { scroll-snap-align: start; scroll-snap-stop: always; }
-.card-inner { will-change: transform; }
 /* v52 alignment spec: author/source rows optically centered — */
 .news-source, .author-line .meta-author {
   display: flex; align-items: center; gap: var(--sp-8);
@@ -4246,8 +4244,6 @@ body.feed-scrolling .card .media, body.feed-scrolling .news-media { box-shadow: 
 body.feed-scrolling .topbar-shell {
   backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
 }
-.card-inner { will-change: auto; }
-.card.settled .card-inner { will-change: transform; }
 /* v123 ambient soft system (维护者截图: 上下色带硬切/右上圆角露白边): */
 body {
   background:

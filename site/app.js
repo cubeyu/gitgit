@@ -1055,7 +1055,7 @@ function writePrefs() {
 function persistPrefs() {
   persistDirty = true;
   if (persistTimer) return;
-  persistTimer = setTimeout(() => { persistTimer = 0; if (persistDirty) writePrefs(); }, 500);
+  persistTimer = setTimeout(() => { persistTimer = 0; if (persistDirty) writePrefs(); }, 2500); /* v452: keep setItem out of the swipe window; pagehide flushes */
 }
 function flushPrefs() { if (persistTimer) { clearTimeout(persistTimer); persistTimer = 0; }
   return persistDirty ? writePrefs() : true; }
@@ -3864,7 +3864,7 @@ function stageAspect(media, slide) {
   /* v256 ONE plate size: stage aspect fixed 3/2 for every slide
      kind and every card (was natural/OG/info-varying — plate size
      jumped card to card). Contain + ambient fill letterboxes. */
-  if (!media) return;
+  if (!media || media.dataset.stageFixed) return; /* v452: same value write recalced the whole card subtree */
   media.style.setProperty("--stage-ar", "1.5");
   media.dataset.stageFixed = "1";
 }
@@ -3914,17 +3914,23 @@ function wireCarousel(card, it) {
   });
   const syncBadge = (idx) => {
     if (!badge) return;
-    badge.textContent = mediaKindLabel(slides[idx]);
+    const label = mediaKindLabel(slides[idx]);
+    if (badge.textContent !== label) badge.textContent = label;
     const el = track.children[idx];
-    badge.classList.toggle("show", !!badge.textContent &&
+    badge.classList.toggle("show", !!label &&
       el?.classList.contains("slide-loaded"));
   };
   syncBadge(0);
   track.children[0]?.classList.add("slide-on"); /* v250 current covers neighbour edge */
+  let carIdx = 0;
   const syncAsset = () => {
-    const i = Math.min(slides.length - 1,
-      Math.max(0, Math.round(track.scrollLeft / Math.max(1, track.clientWidth))));
-    syncBadge(i); stageAspect(media, track.children[i]);
+    /* v452: no scrollLeft/clientWidth read here — image load events
+       fire mid-swipe and each read forced synchronous layout. The
+       scroll handler already tracks the current slide in carIdx.
+       No index guard: a neighbour slide loading first must not
+       poison the badge for the current slide (QA catch); syncBadge
+       and stageAspect both no-op on unchanged state. */
+    syncBadge(carIdx); stageAspect(media, track.children[carIdx]);
   };
   track.addEventListener("load", syncAsset, true);
   track.addEventListener("loadeddata", syncAsset, true);
@@ -3937,15 +3943,17 @@ function wireCarousel(card, it) {
       raf = 0;
       const idx = Math.min(slides.length - 1,
         Math.max(0, Math.round(track.scrollLeft / Math.max(1, track.clientWidth))));
-      dots.forEach((d, i) => d.classList.toggle("on", i === idx));
-      [...track.children].forEach((s, i) => s.classList.toggle("slide-on", i === idx));
+      if (idx === carIdx) return; /* v452: same slide, zero DOM writes per frame */
+      dots[carIdx]?.classList.remove("on"); dots[idx]?.classList.add("on");
+      track.children[carIdx]?.classList.remove("slide-on");
+      track.children[idx]?.classList.add("slide-on");
+      carIdx = idx;
       syncBadge(idx);
       /* v183 judge by SLIDE index, not video index: with info/OG
          slides mixed in, the Nth video is rarely the Nth slide. */
-      [...track.children].forEach((slide, si) => {
-        const v = slide.querySelector("video");
-        if (!v) return;
-        if (si === idx && card.classList.contains("settled") &&
+      track.querySelectorAll("video").forEach((v) => {
+        const mine = v.closest(".slide") === track.children[idx];
+        if (mine && card.classList.contains("settled") &&
             !sheetOpen && currentView === "home" && !document.hidden && !reducedMotion)
           v.play().catch(() => {});
         else if (!v.paused) v.pause();
@@ -3972,7 +3980,7 @@ function wireCarousel(card, it) {
   media.addEventListener("pointerleave", (e) => {
     if (e.pointerType === "mouse") { held = false; pauseUntil = Date.now() + 1500; }
   });
-  const curIdx = () => Math.min(slides.length - 1, Math.max(0, Math.round(track.scrollLeft / Math.max(1, track.clientWidth))));
+  const curIdx = () => carIdx; /* v452: tracked by scroll handler; reading scrollLeft here forced layout in dwell/advance */
   /* v184 registered state for the single carousel scheduler */
   card._car = {
     canRun: () => card.isConnected && card.classList.contains("settled") &&
@@ -4313,7 +4321,7 @@ function removeFeedCardsWhere(pred) {
   if (anchor) {
     feedEl.querySelectorAll(".card[data-full]").forEach((c) =>
       c.classList.toggle("settled", c === anchor));
-    settledFull = anchor.dataset.full; settledSince = Date.now();
+    settledFull = anchor.dataset.full; settledSince = Date.now(); settledCardEl = anchor;
     if (currentView === "home" && !feedEl.hidden)
       feedEl.scrollTop = anchor.offsetTop; /* above-deletions follow */
     else pendingFeedAnchor = anchor.dataset.full; /* hidden: offsetTop is 0 */
@@ -4417,7 +4425,7 @@ function maybeRestorePruned() {
       feedEl.scrollTop <= prunedFeedItems.length * h + h * 0.5)
     requestAnimationFrame(maybeRestorePruned);
 }
-let settledFull = null, settledSince = 0;
+let settledFull = null, settledSince = 0, settledCardEl = null; /* v452 */
 const observer = new IntersectionObserver((entries) => {
   for (const e of entries) {
     if (!e.isIntersecting) continue;
@@ -4446,17 +4454,25 @@ const observer = new IntersectionObserver((entries) => {
     }
     const cards = [...feedEl.querySelectorAll(".card[data-full]")];
     const idx = cards.indexOf(card);
-    cards.forEach((c, ci) => {
-      c.classList.toggle("settled", ci === idx);
-      c.querySelectorAll(".carousel video").forEach((v) => {
-        const tr = v.closest(".carousel");
-        const cur = tr ? Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth)) : 0;
-        const mine = [...tr.children].indexOf(v.closest(".slide"));
-        if (ci === idx && mine === cur && !sheetOpen &&
-            currentView === "home" && !document.hidden && !reducedMotion)
-          v.play().catch(() => {});
-        else if (!v.paused) v.pause(); /* v135+v183 only current slide plays */
+    /* v452: touch only prev+current card. The old loop toggled class
+       on every card and read scrollLeft/clientWidth of every carousel
+       per settle — style recalc + layout on the swipe path. */
+    if (settledCardEl && settledCardEl !== card) {
+      settledCardEl.classList.remove("settled");
+      settledCardEl.querySelectorAll(".carousel video").forEach((v) => {
+        if (!v.paused) v.pause();
       });
+    }
+    card.classList.add("settled");
+    settledCardEl = card;
+    card.querySelectorAll(".carousel video").forEach((v) => {
+      const tr = v.closest(".carousel");
+      const cur = tr ? Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth)) : 0;
+      const mine = tr ? [...tr.children].indexOf(v.closest(".slide")) : -1;
+      if (mine === cur && !sheetOpen &&
+          currentView === "home" && !document.hidden && !reducedMotion)
+        v.play().catch(() => {});
+      else if (!v.paused) v.pause(); /* v135+v183 only current slide plays */
     });
     syncCardInert(); /* v183 only settled card interactive */
     /* v187 promote what the user is actually looking at */
@@ -6337,7 +6353,7 @@ function tryRestoreChannel(chan, opts = {}) {
   const anchorCard = cards[anchorIdx - from] || cards[0];
   cards.forEach((c) => c.classList.toggle("settled", c === anchorCard));
   settledFull = handed[anchorIdx].full_name;
-  settledSince = Date.now();
+  settledSince = Date.now(); settledCardEl = anchorCard;
   feedEl.scrollTop = anchorCard ? anchorCard.offsetTop : 0;
   syncCardInert();
   renderDetailRail(handed[anchorIdx]);
