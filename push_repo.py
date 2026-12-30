@@ -166,7 +166,7 @@ FILES = [
     
     
     
-    "tests/guards.mjs", "MOTION.md", "site/_headers", ".github/workflows/guards.yml",
+    "tests/guards.mjs", "tests/icon-assets.mjs", "MOTION.md", "site/_headers", ".github/workflows/guards.yml",
     "site/wrangler.toml", "site/functions/_lib/stats.js", "site/functions/api/stats.js", "site/functions/api/notifications.js",
     "site/functions/api/comments.js", "site/functions/api/news.js", "site/functions/_lib/moderation.js", "site/functions/_lib/search-guard.js",
     "site/functions/_lib/sensitive.js", "site/404.html", "push_repo.py",
