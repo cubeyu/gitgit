@@ -4,6 +4,18 @@
     {
       "entries": [
         {
+          "date": "2026-12-30",
+          "version": "v448",
+          "items": {
+            "zh": [
+              "分享预览图换成黑底白 gitgit 新版并换新链接，聊天里不再显示旧蓝紫图。"
+            ],
+            "en": [
+              "Share preview is now the black gitgit card under a fresh versioned URL, so chats no longer show the retired blue-purple image."
+            ]
+          }
+        },
+        {
           "date": "2026-12-29",
           "version": "v447",
           "items": {

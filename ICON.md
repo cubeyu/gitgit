@@ -23,7 +23,9 @@
   时切白底黑 git；圆角透明角已烘焙，容器勿再套方形遮罩）
 - 位图：icon-192/512、logo.png、icon-180、apple-touch-icon（全幅黑底）、
   icon-maskable-512（全幅黑底，字在安全区）、favicon.ico（16/32/48，
-  黑底白 git，透明圆角）、og.png（黑底白 gitgit 全字，品牌面）
+  黑底白 git，透明圆角）、og-v448.png（黑底白 gitgit 全字，品牌面；
+  OG 文件名带站内版本，换图必须换文件名，平台按 URL 缓存预览图，
+  无版本 og.png 曾让旧蓝紫卡长期残留）
 - manifest 的 theme/background 为 #000000，图标版本键与站内版本一致
 - 下载页图标与 manifest 同版本键，不留旧缓存版
 - 二维码中心徽标同默认图标（黑底白 git，≤13% 码宽，ECC M）；分享海报二维码卡描边、年度卡、离线页链接、widget、404 页一律纯黑白中性灰，不留旧蓝灰（v443）

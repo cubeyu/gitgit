@@ -78,6 +78,22 @@ check("download entry visible", app.includes("apk-download") && app.includes('hr
     && !hero.includes("<img") && !dl.includes(".hero img"));
 }
 
+// v448: OG preview filename carries the site version. Platforms
+// cache the preview by URL; the unversioned /og.png kept serving
+// the retired blue-purple card after the file itself went black.
+{
+  const dl = read("site/download.html");
+  const og = `https://gitgit.songsong.win/og-v${ver}.png`;
+  check("og versioned black card (v448)",
+    index.includes(`<meta property="og:image" content="${og}">`)
+    && index.includes(`<meta name="twitter:image" content="${og}">`)
+    && dl.includes(`<meta property="og:image" content="${og}">`)
+    && dl.includes(`<meta name="twitter:image" content="${og}">`)
+    && !index.includes("songsong.win/og.png")
+    && !dl.includes("songsong.win/og.png")
+    && existsSync(new URL(`../site/og-v${ver}.png`, import.meta.url)));
+}
+
 // syntax: every shipped JS parses (the enrichCap class of bug).
 // Single-process SourceTextModule when deploy passes
 // --experimental-vm-modules; parallel node --check fallback.

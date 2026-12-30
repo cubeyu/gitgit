@@ -4,6 +4,11 @@
 
 ## 网页版 / Web
 
+### v448 · 2026-12-30
+
+一、分享预览图换成黑底白 gitgit 新版并换新链接，聊天里不再显示旧蓝紫图。
+二、Share preview is now the black gitgit card under a fresh versioned URL, so chats no longer show the retired blue-purple image.
+
 ### v447 · 2026-12-29
 
 一、下载页页头只留一个 gitgit 字标，删掉上方重复的 git 图标，深色模式不再上下重字。
