@@ -4768,6 +4768,16 @@ body[data-view="discover"] .discover-chip[data-topic] {
 .md-body .md-align-right { text-align: right; }
 .md-body .md-fn-ref { font-size: 0.75em; line-height: 0; }
 .md-body .md-fn-ref a { text-decoration: none; padding: 0 var(--sp-2); }
+/* Readable text links in the rendered README. Preserve original URL and media links. */
+.md-body a[href]:not(:has(img), .md-fn-ref a) {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: currentColor;
+  text-decoration-thickness: max(1px,.055em);
+  text-underline-offset: .20em;
+  text-decoration-skip-ink: auto;
+}
+
 .md-body .md-footnotes { font-size: 0.9em; color: var(--muted); }
 .md-body .md-footnotes ol { padding-left: var(--sp-20); }
 .md-body h1[id], .md-body h2[id], .md-body h3[id],
