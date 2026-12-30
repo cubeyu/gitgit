@@ -20,15 +20,16 @@ jobs:
       # restored tree must pass again.
       - name: Gate completeness self-check (nested comment-only suite must fail)
         run: |
+          probe=tests/__gate_probe__/probe.mjs
           mkdir -p tests/__gate_probe__
-          printf '// probe\n' > tests/__gate_probe__/probe.mjs
-          printf '# node tests/__gate_probe__/probe.mjs\n' >> .github/workflows/guards.yml
+          printf '// probe\n' > "$probe"
+          printf '# node %s\n' "$probe" >> .github/workflows/guards.yml
           if bash scripts/check-gate-completeness.sh > "$RUNNER_TEMP/gate-probe.log" 2>&1; then
             echo "gate failed to reject nested comment-only suite"
             cat "$RUNNER_TEMP/gate-probe.log"
             exit 1
           fi
-          grep -F "suite not wired into CI: tests/__gate_probe__/probe.mjs" "$RUNNER_TEMP/gate-probe.log"
+          grep -F "suite not wired into CI: $probe" "$RUNNER_TEMP/gate-probe.log"
           rm -rf tests/__gate_probe__
           sed -i '$d' .github/workflows/guards.yml
           bash scripts/check-gate-completeness.sh
