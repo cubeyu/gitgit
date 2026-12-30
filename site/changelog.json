@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-31",
+          "version": "v455",
+          "items": {
+            "zh": [
+              "修复分享预览图缺失，README 链接在黑白配色下更清晰。"
+            ],
+            "en": [
+              "Restored the missing share preview card; README links stay clear in monochrome."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-31",
           "version": "v454",
           "items": {
             "zh": [
