@@ -890,6 +890,17 @@ check("v200 normalizeRepo derives url, gates homepage/avatar",
     { headers: { "x-gitgit-fetch": "1", "cf-connecting-ip": "198.51.101.2" } }) });
   check("v218 gitcode 429 maps rate-limited", gc429.status === 429);
 
+  /* #167 mirror login starts on the canonical host (callback host),
+     carrying only whitelisted intents and setting no mirror cookie */
+  const mirrorLogin = await loginGet({ env, request: new Request(
+    "https://gitgit.pages.dev/api/auth/login?lists=1&return=%2Fdownload&next=https%3A%2F%2Fevil.example",
+    { headers: { "cf-connecting-ip": "198.51.102.9" } }) });
+  check("#167 mirror login redirects to canonical login",
+    mirrorLogin.status === 302 &&
+    mirrorLogin.headers.get("location") ===
+      "https://gitgit.songsong.win/api/auth/login?lists=1&return=%2Fdownload" &&
+    mirrorLogin.headers.getSetCookie().length === 0);
+
   /* multi-slot OAuth: second login keeps first slot */
   const login1 = await loginGet({ env, request: new Request(
     "https://gitgit.songsong.win/api/auth/login",
