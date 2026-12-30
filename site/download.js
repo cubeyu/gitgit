@@ -64,13 +64,13 @@ addEventListener("storage",function(e){if(e.key==="gitgit:theme")apply();});})()
       "Founder lifetime access is active on your claim email; the confirmation will be emailed automatically. Claim with that email at launch. No second payment needed."],
     login: ["权益绑你的 GitHub 账号", "Entitlement binds to your GitHub account"],
     loginLink: ["去登录 GitHub", "Sign in with GitHub"],
-    fallback: ["支付宝购买暂时不可用，可以先走下方微信经营扫码收款人工通道，付款时留下认领邮箱。已微信付过的不要重复购买。",
-      "Alipay purchase is temporarily unavailable. Use the manual WeChat merchant QR below and leave your claim email when paying. Already paid via WeChat? Do not buy again."],
+    fallback: ["支付宝购买暂时不可用，可以先点微信购买扫码，付款时留下认领邮箱。已微信付过的不要重复购买。",
+      "Alipay purchase is temporarily unavailable. Use the WeChat purchase QR and leave your claim email when paying. Already paid via WeChat? Do not buy again."],
     already: ["这个邮箱已有创始档权益，不用再付第二次。",
       "This email already has founder access. No second payment needed."],
     soldOut: ["创始档限量已售完。网页版永远免费，早鸟档上架后再开。",
       "The founder tier is sold out. The web version stays free; early bird opens after launch."],
-    error: ["确认失败，请稍后再试；也可以走下方微信人工通道。", "The check failed. Try again later, or use the manual WeChat channel below."],
+    error: ["确认失败，请稍后再试；也可以点微信购买。", "The check failed. Try again later, or use WeChat purchase."],
     rate: ["点得太快了，等一会儿再检查。", "Too many checks — wait a moment and try again."],
     badEmail: ["先填对认领邮箱，权益绑这个邮箱。", "Enter a valid claim email first — the entitlement binds there."]
   };
@@ -110,7 +110,7 @@ addEventListener("storage",function(e){if(e.key==="gitgit:theme")apply();});})()
       check(true);
     }, 5000);
   }
-  function call(intent) {
+  function callOnce(intent) {
     return fetch("/api/watcha/founder", {
       method: "POST", credentials: "same-origin",
       headers: { "Content-Type": "application/json", "x-gitgit-fetch": "1" },
@@ -120,10 +120,26 @@ addEventListener("storage",function(e){if(e.key==="gitgit:theme")apply();});})()
         .then(function (j) { return { status: r.status, body: j }; });
     });
   }
+  function call(intent) {
+    /* One silent retry on a network blip / bare 5xx (deploy
+       propagation, in-app WebView hiccup): the buyer should
+       never see a dead "确认失败" for a transient failure.
+       Purchase is idempotent server-side (same email hash,
+       same reservation), so retrying cannot double-sell. */
+    return callOnce(intent).then(function (res) {
+      if (res.status >= 500 && !(res.body && res.body.fallback))
+        return retryCall(intent);
+      return res;
+    }, function () { return retryCall(intent); });
+  }
+  function retryCall(intent) {
+    return new Promise(function (resolve) { setTimeout(resolve, 900); })
+      .then(function () { return callOnce(intent); });
+  }
   function fallback() {
     state = "fallback"; stopPoll(); render();
-    var fig = document.getElementById("wechatPayFigure");
-    if (fig) fig.scrollIntoView({ behavior: "smooth", block: "center" });
+    var panel = document.getElementById("wechatPayPanel");
+    if (panel) { panel.classList.add("open"); panel.scrollIntoView({ behavior: "smooth", block: "center" }); }
   }
   function handle(res, intent) {
     var j = res.body || {};
@@ -154,7 +170,7 @@ addEventListener("storage",function(e){if(e.key==="gitgit:theme")apply();});})()
       else payLink.style.display = "none";
       state = "pay"; render(); startPoll(); return;
     }
-    if (res.status === 503 || j.fallback === "wechat") { fallback(); return; }
+    if (res.status === 503 || res.status === 403 || j.fallback === "wechat") { fallback(); return; }
     state = "error"; render();
   }
   function buy() {
@@ -183,4 +199,10 @@ addEventListener("storage",function(e){if(e.key==="gitgit:theme")apply();});})()
     if (!document.hidden && state === "pay") check(true);
   });
   render();
+  var wb = document.getElementById("wechatBuyBtn");
+  if (wb) wb.addEventListener("click", function () {
+    var panel = document.getElementById("wechatPayPanel");
+    var open = panel.classList.toggle("open");
+    wb.setAttribute("aria-expanded", open ? "true" : "false");
+  });
 })();

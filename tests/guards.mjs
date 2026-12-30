@@ -638,7 +638,7 @@ check("404 home button light override after base (#161)", (() => {
 check("payment entry: founder Alipay + WeChat fallback, passphrase voluntary",
   read("site/download.html").includes('data-watcha-buy="founder"') &&
   (read("site/download.html").match(/data-watcha-buy=/g) || []).length === 1 &&
-  read("site/download.html").includes("微信经营扫码收款") &&
+  read("site/download.html").includes("微信购买 · ¥29") && read("site/download.html").includes("qr-wechat-pay.jpg") && read("site/download.html").includes("二维码永久有效") &&
   read("site/download.html").includes("已微信付过的不要重复购买") &&
   !read("site/download.html").includes("19 席") &&
   app.includes("创始档支付宝/微信双通道") &&

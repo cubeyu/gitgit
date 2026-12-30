@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-30",
+          "version": "v450",
+          "items": {
+            "zh": [
+              "修复创始档购买偶发「确认失败」：请求自动重试一次，服务端异常也明确降级，不再卡死。"
+            ],
+            "en": [
+              "Fixed an occasional founder-purchase check failure: the request now retries once and server errors degrade clearly instead of dead-ending."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-30",
           "version": "v449",
           "items": {
             "zh": [
