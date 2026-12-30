@@ -3463,7 +3463,6 @@ function smartTagEntries(it) {
   const seen = new Set();
   return tags.filter((x) => !seen.has(x.label) && seen.add(x.label)).slice(0, 3);
 }
-function smartTags(it) { return smartTagEntries(it).map((x) => x.label); }
 function wireCover(img, sources, onDone) {
   let i = 0;
   const tryNext = () => {
@@ -5113,11 +5112,6 @@ function readmeLocalizedCandidates(base = readmePreferredLang()) {
     "README.en-US.md", "README_en-US.md", "docs/README.en.md"];
   return [`README.${base}.md`, `README_${base.toUpperCase()}.md`, `README-${base}.md`,
     `docs/README.${base}.md`];
-}
-function readmeCandidates() {
-  return [...readmeLocalizedCandidates(),
-    "README.md", "README.markdown", "README.txt", "README.rst", "README",
-    "docs/README.md"];
 }
 function readmeContentLang(md) {
   const plain = plainMdText(String(md || "").slice(0, 12000)
@@ -8474,12 +8468,6 @@ async function translateMdBlock(block, detail, prio = 1) {
   const done = await Promise.all(lines.map((l) =>
     /^\s*\|?[ \t:|-]+\|?\s*$/.test(l) ? l : one(l)));
   return done.join("\n");
-}
-async function translateMarkdown(md, detail) {
-  const out = [];
-  for (const block of splitMdBlocks(md))
-    out.push(await translateMdBlock(block, detail, 1));
-  return out.join("\n\n");
 }
 /* v293 official localized README: language links inside the main
    README ([中文](README.zh-CN.md), docs/zh-CN/…) and one contents

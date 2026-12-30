@@ -91,7 +91,8 @@ check("download entry visible", app.includes("apk-download") && app.includes('hr
     && dl.includes(`<meta name="twitter:image" content="${og}">`)
     && !index.includes("songsong.win/og.png")
     && !dl.includes("songsong.win/og.png")
-    && existsSync(new URL(`../site/og-v${ver}.png`, import.meta.url)));
+    && existsSync(new URL(`../site/og-v${ver}.png`, import.meta.url))
+    && headers.includes(`/og-v${ver}.png`));
 }
 
 // syntax: every shipped JS parses (the enrichCap class of bug).
@@ -796,6 +797,13 @@ check("media anti-flash preload and fade (#124)",
   check("v437 radius tokens only",
     bare.length === 0 && !css.includes("--rad-") && css.includes("--r-micro"));
 }
+
+/* v451 news geometry: mobile chips clearance + summary never
+   crops while the stage is still sizing (cqh, not cqw). */
+check("v451 news cats mobile clearance + no loading crop",
+  css.includes("body.news-cats-on .card { padding-top: calc(var(--safe-top) + 124px); }")
+  && css.includes("min(5.4vw, 7cqh)")
+  && !css.includes("5.4cqw, var(--fs-28)"));
 
 console.log(`guards: ${total - fails}/${total} PASS`);
 process.exit(fails ? 1 : 0);

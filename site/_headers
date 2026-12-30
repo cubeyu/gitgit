@@ -12,7 +12,7 @@
 # bump it with every version or the preload points at a stale
 # immutable URL nobody requests.
 /
-  Link: </feed.json>; rel=preload; as=fetch; crossorigin=anonymous, </app.js?v=450>; rel=preload; as=script, </styles.css?v=450>; rel=preload; as=style
+  Link: </feed.json>; rel=preload; as=fetch; crossorigin=anonymous, </app.js?v=451>; rel=preload; as=script, </styles.css?v=451>; rel=preload; as=style
 
 /styles.css
   Cache-Control: public, max-age=31536000, immutable
@@ -76,7 +76,7 @@
 # v448: versioned OG filename — chat/social platforms cache the
 # preview image by URL, so the unversioned /og.png kept serving
 # the retired blue-purple card long after the file went black.
-/og-v450.png
+/og-v451.png
   Cache-Control: public, max-age=31536000, immutable
 
 /sw.js

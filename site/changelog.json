@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-30",
+          "version": "v451",
+          "items": {
+            "zh": [
+              "修复资讯页筛选标签压住智能卡、智能卡加载时文字被裁切的问题，滚动时减少模糊重绘。"
+            ],
+            "en": [
+              "Fixed news filter chips overlapping the smart card and summary text clipping while loading; less blur repaint while scrolling."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-30",
           "version": "v450",
           "items": {
             "zh": [
