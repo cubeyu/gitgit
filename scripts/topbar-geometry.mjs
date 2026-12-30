@@ -163,6 +163,59 @@ try {
       m.topbar && m.inner ? `${m.topbar.right.toFixed(1)} <= ${m.inner.x.toFixed(1)}` : "missing");
     check(`${tag}: no horizontal overflow`, m.scrollW <= m.vw + 1, `${m.scrollW} vs ${m.vw}`);
   }
+  /* v454: search and account circles are ONE diameter in every auth
+   * state, every width. Five relapses: each fix pinned one state
+   * (v385 photo only) while another kept an older size (signed-out
+   * glyph 44 vs search 40, glyph 21 vs 19). Measure the rendered
+   * boxes, not the CSS text. */
+  const STATES = {
+    "signed-out glyph": null, // as booted (person glyph + hidden name)
+    "avatar photo": '<span class="avatar-wrap avatar-auth" aria-hidden="true"><span class="avatar-fallback">S</span><img alt="" src="/og.png"></span><span class="auth-name">songsong</span>',
+    "avatar initial": '<span class="avatar-wrap avatar-auth" aria-hidden="true"><span class="avatar-fallback">S</span></span><span class="auth-name">songsong</span>',
+    "pending": '<span class="auth-pending" aria-hidden="true"></span>',
+    "empty boot": "",
+  };
+  const bootedAuth = await pg.evaluate(() => document.querySelector("#authBtn").innerHTML);
+  for (const [state, html] of Object.entries(STATES)) {
+    await pg.evaluate((h) => { document.querySelector("#authBtn").innerHTML = h; },
+      html === null ? bootedAuth : html);
+    for (const w of [360, 390, 430, 768, 1023, 1024, 1440]) {
+      await pg.setViewportSize({ width: w, height: 844 });
+      await pg.waitForTimeout(120);
+      const m = await pg.evaluate(() => {
+        const r = (sel) => { const e = document.querySelector(sel); if (!e) return null;
+          const b = e.getBoundingClientRect(); return { w: b.width, h: b.height, cy: b.y + b.height / 2 }; };
+        return { search: r("#searchBtn"), auth: r("#authBtn"),
+                 searchIc: r("#searchBtn .ic"), authIc: r("#authBtn .ic") };
+      });
+      const tag = `circles ${w}px ${state}`;
+      check(`${tag}: search = account diameter`,
+        m.search && m.auth && near(m.search.w, m.auth.w, 0.5) && near(m.search.h, m.auth.h, 0.5),
+        m.search && m.auth ? `search ${m.search.w.toFixed(1)}x${m.search.h.toFixed(1)} vs account ${m.auth.w.toFixed(1)}x${m.auth.h.toFixed(1)}` : "missing");
+      check(`${tag}: both true circles, same centre line`,
+        m.search && m.auth && near(m.search.w, m.search.h, 0.5) && near(m.auth.w, m.auth.h, 0.5)
+          && (w >= 1024 || near(m.search.cy, m.auth.cy, 0.5)),
+        m.search && m.auth ? `cy ${m.search.cy.toFixed(1)} vs ${m.auth.cy.toFixed(1)}` : "missing");
+      if (m.searchIc && m.authIc)
+        check(`${tag}: glyphs equal`, near(m.searchIc.w, m.authIc.w, 0.5) && near(m.searchIc.h, m.authIc.h, 0.5),
+          `search glyph ${m.searchIc.w.toFixed(1)} vs account glyph ${m.authIc.w.toFixed(1)}`);
+    }
+  }
+  await pg.evaluate(() => { document.documentElement.lang = "en";
+    document.querySelector("#authBtn").innerHTML =
+      document.querySelector("#searchBtn").innerHTML.replace("ic", "ic"); });
+  for (const w of [360, 390, 768, 1024]) {
+    await pg.setViewportSize({ width: w, height: 844 });
+    await pg.waitForTimeout(120);
+    const m = await pg.evaluate(() => {
+      const r = (sel) => { const b = document.querySelector(sel).getBoundingClientRect();
+        return { w: b.width, h: b.height }; };
+      return { search: r("#searchBtn"), auth: r("#authBtn") };
+    });
+    check(`circles ${w}px en signed-out: search = account diameter`,
+      near(m.search.w, m.auth.w, 0.5) && near(m.search.h, m.auth.h, 0.5),
+      `search ${m.search.w.toFixed(1)}x${m.search.h.toFixed(1)} vs account ${m.auth.w.toFixed(1)}x${m.auth.h.toFixed(1)}`);
+  }
 } finally {
   await browser.close();
   srv.close();
