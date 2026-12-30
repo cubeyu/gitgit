@@ -9,6 +9,8 @@ import { createHash } from "node:crypto";
 import { inflateSync } from "node:zlib";
 const read = (p) => readFileSync(new URL("../" + p, import.meta.url));
 const sha = (p) => createHash("sha256").update(read(p)).digest("hex");
+const index = read("site/index.html").toString();
+const ver = (index.match(/styles\.css\?v=(\d+)/) || [])[1];
 let fails = 0;
 const check = (name, ok) => { console.log((ok ? "PASS" : "FAIL") + " " + name); if (!ok) fails++; };
 const canonical = {
@@ -20,17 +22,15 @@ const canonical = {
   "site/icon-512.png": "f93bde196e1c02a83c17b7d1c52d8125313300e1eeeb0c18aa80ae7685f4d063",
   "site/icon-maskable-512.png": "0ed9ca6061c9bd3d3c6ecde159f26d896a6e200ee2e945257f24fdfc8bf09c93",
   "site/og.png": "2ab4ea7981fb090ea48992c0c47e3539d194e3c8274a1176e1aa04be1d1e39c7",
-  "site/og-v448.png": "2ab4ea7981fb090ea48992c0c47e3539d194e3c8274a1176e1aa04be1d1e39c7",
+  [`site/og-v${ver}.png`]: "2ab4ea7981fb090ea48992c0c47e3539d194e3c8274a1176e1aa04be1d1e39c7",
   "site/favicon.ico": "84e0f041f68371a021502e1612055d5151e32c15febe1bd2bdaa76f59f96c9a1",
 };
 for (const [p, want] of Object.entries(canonical)) check(p + " canonical hash", sha(p) === want);
 const pngSize = (p) => { const b = read(p); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
 check("maskable 512x512", pngSize("site/icon-maskable-512.png").join("x") === "512x512");
-check("og 1200x630", pngSize("site/og-v448.png").join("x") === "1200x630");
+check("og 1200x630", pngSize(`site/og-v${ver}.png`).join("x") === "1200x630");
 const ico = read("site/favicon.ico");
 check("favicon.ico has 16/32/48", ico.readUInt16LE(4) === 3 && [16, 32, 48].every((s, i) => ico[6 + i * 16] === s));
-const index = read("site/index.html").toString();
-const ver = (index.match(/styles\.css\?v=(\d+)/) || [])[1];
 const manifest = JSON.parse(read("site/manifest.webmanifest").toString());
 check("manifest icons same version key", manifest.icons.every((i) => i.src.endsWith("?v=" + ver)));
 const fav = read("site/favicon.svg").toString();
@@ -68,13 +68,13 @@ check("manifest theme/background black", manifest.theme_color === "#000000" && m
 check("index theme-color dark black light white + og",
   index.includes('<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">') &&
   index.includes('<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">') &&
-  index.includes('<meta property="og:image" content="https://gitgit.songsong.win/og-v448.png">') &&
+  index.includes(`<meta property="og:image" content="https://gitgit.songsong.win/og-v${ver}.png">`) &&
   index.includes("/favicon.svg?v=" + ver) && index.includes("/favicon.ico?v=" + ver) &&
   index.includes('href="/apple-touch-icon.png"'));
 const dl = read("site/download.html").toString();
 check("download favicon same version key + og + apple-touch default",
   dl.includes("/favicon.svg?v=" + ver) &&
-  dl.includes('<meta property="og:image" content="https://gitgit.songsong.win/og-v448.png">') &&
+  dl.includes(`<meta property="og:image" content="https://gitgit.songsong.win/og-v${ver}.png">`) &&
   dl.includes('href="/apple-touch-icon.png"'));
 const nf = read("site/404.html").toString();
 check("404 icon version key = site v, apple-touch default path",

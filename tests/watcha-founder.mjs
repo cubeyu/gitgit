@@ -55,8 +55,11 @@ const noteZh = [...dl.matchAll(/<p class="note" data-zh="([^"]*)"/g)]
 check("download notes stay short (zh <= 110 chars each)",
   noteZh.length >= 2 && noteZh.every((t) => t.length <= 110));
 check("short founder copy, zh+en, passphrase demoted",
-  dl.includes("网页版免费。创始档 ¥29 终身：先登录 GitHub") &&
-  dl.includes("Web is free. Founder ¥29 lifetime") &&
+  dl.includes("支付宝购买 · ¥29") &&
+  dl.includes("微信购买 · ¥29") &&
+  dl.includes("Alipay · ¥29") &&
+  dl.includes("WeChat · ¥29") &&
+  dl.includes("网页版免费") &&
   dl.includes("支付宝口令仅自愿支持，不是购买入口。网页永远免费。"));
 const appJs = read("site/app.js");
 check("app.js download entry states Alipay+WeChat dual channel",
@@ -70,7 +73,7 @@ check("ledger SQL: unique index + insert-or-ignore + manual bindings",
 check("seat brake constants: limit and warn only, no published manual count",
   FOUNDER_SEAT_LIMIT === 200 && FOUNDER_SEAT_WARN_AT === 180);
 check("WeChat manual fallback retained",
-  dl.includes("qr-wechat-pay.jpg") && dl.includes("人工兜底"));
+  dl.includes("qr-wechat-pay.jpg") && dl.includes("人工确认后开通"));
 check("other tiers stated not on sale yet",
   dl.includes("上架后再开"));
 
