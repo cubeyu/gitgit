@@ -5,6 +5,18 @@
       "entries": [
         {
           "date": "2026-12-30",
+          "version": "v449",
+          "items": {
+            "zh": [
+              "创始档购买全自动：填认领邮箱确认后支付宝付款，权益自动绑邮箱、落账防重复，确认函自动发送。"
+            ],
+            "en": [
+              "Founder purchase is fully automatic: confirm your claim email, pay with Alipay, entitlement binds to that email with duplicate protection and an automatic confirmation email."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-30",
           "version": "v448",
           "items": {
             "zh": [

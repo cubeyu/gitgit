@@ -40,6 +40,7 @@ addEventListener("storage",function(e){if(e.key==="gitgit:theme")apply();});})()
    tier has a button; ¥49/¥88/¥12 are not on sale. */
 (function () {
   var buyBtn = document.getElementById("founderBuyBtn");
+  var emailEl = document.getElementById("founderEmail");
   if (!buyBtn) return;
   var statusEl = document.getElementById("founderStatus");
   var payBox = document.getElementById("founderPay");
@@ -54,32 +55,40 @@ addEventListener("storage",function(e){if(e.key==="gitgit:theme")apply();});})()
   }
   var TEXT = {
     busy: ["正在确认购买状态…", "Checking purchase status…"],
-    pay: ["用支付宝扫码或点按钮付款 ¥29，付完回本页点「我已付款，重新检查」，页面也会自动确认。权益绑当前登录的 GitHub 账号。",
-      "Scan with Alipay or tap the button to pay ¥29, then come back and tap “I have paid — check again”; this page also checks automatically. The entitlement binds to the signed-in GitHub account."],
+    pay: ["用支付宝扫码或点按钮付款 ¥29，付完回本页点「我已付款，重新检查」，页面也会自动确认。权益绑你填的认领邮箱，确认函自动发到该邮箱。",
+      "Scan with Alipay or tap the button to pay ¥29, then come back and tap “I have paid — check again”; this page also checks automatically. The entitlement binds to your claim email; the confirmation is emailed there automatically."],
     checking: ["正在确认到账…", "Confirming your payment…"],
     notYet: ["还没查到付款。如果刚付完，等几秒再点一次重新检查；没付的话用上方二维码或按钮付款。",
       "No payment found yet. If you just paid, wait a few seconds and check again; otherwise pay with the QR code or button above."],
-    granted: ["已开通创始档终身权益，绑当前 GitHub 账号，上架后按此账号开通。不用再付第二次。",
-      "Founder lifetime access is active on this GitHub account and activates at launch under the same account. No second payment needed."],
-    login: ["购买前先登录 GitHub，权益绑你的账号。", "Sign in with GitHub first — the entitlement binds to your account."],
+    granted: ["已开通创始档终身权益，绑你的认领邮箱，确认函将自动发送到该邮箱，上架后凭邮箱认领。不用再付第二次。",
+      "Founder lifetime access is active on your claim email; the confirmation will be emailed automatically. Claim with that email at launch. No second payment needed."],
+    login: ["权益绑你的 GitHub 账号", "Entitlement binds to your GitHub account"],
     loginLink: ["去登录 GitHub", "Sign in with GitHub"],
     fallback: ["支付宝购买暂时不可用，可以先走下方微信经营扫码收款人工通道，付款时留下认领邮箱。已微信付过的不要重复购买。",
       "Alipay purchase is temporarily unavailable. Use the manual WeChat merchant QR below and leave your claim email when paying. Already paid via WeChat? Do not buy again."],
-    already: ["这个 GitHub 账号已有创始档权益，不用再付第二次。",
-      "This GitHub account already has founder access. No second payment needed."],
+    already: ["这个邮箱已有创始档权益，不用再付第二次。",
+      "This email already has founder access. No second payment needed."],
     soldOut: ["创始档限量已售完。网页版永远免费，早鸟档上架后再开。",
       "The founder tier is sold out. The web version stays free; early bird opens after launch."],
     error: ["确认失败，请稍后再试；也可以走下方微信人工通道。", "The check failed. Try again later, or use the manual WeChat channel below."],
-    rate: ["点得太快了，等一会儿再检查。", "Too many checks — wait a moment and try again."]
+    rate: ["点得太快了，等一会儿再检查。", "Too many checks — wait a moment and try again."],
+    badEmail: ["先填对认领邮箱，权益绑这个邮箱。", "Enter a valid claim email first — the entitlement binds there."]
   };
   function render() {
     var i = lang() === "en" ? 1 : 0;
+    if (emailEl) emailEl.placeholder = emailEl.dataset[i ? "enPh" : "zhPh"] || emailEl.placeholder;
+    if (emailEl) emailEl.disabled = state === "pay" || state === "granted" || state === "already";
     buyBtn.disabled = state === "busy" || state === "granted" ||
       state === "already" || state === "soldOut";
     payBox.classList.toggle("open", state === "pay");
+    if (state !== "login") statusEl.className = "founder-status";
     if (state === "idle") { statusEl.textContent = ""; return; }
     if (state === "login") {
-      statusEl.textContent = TEXT.login[i] + " ";
+      statusEl.textContent = "";
+      statusEl.className = "founder-status founder-login";
+      var span = document.createElement("span");
+      span.textContent = TEXT.login[i];
+      statusEl.appendChild(span);
       var a = document.createElement("a");
       a.href = "/api/auth/login?return=%2Fdownload";
       a.textContent = TEXT.loginLink[i];
@@ -105,7 +114,7 @@ addEventListener("storage",function(e){if(e.key==="gitgit:theme")apply();});})()
     return fetch("/api/watcha/founder", {
       method: "POST", credentials: "same-origin",
       headers: { "Content-Type": "application/json", "x-gitgit-fetch": "1" },
-      body: JSON.stringify({ intent: intent })
+      body: JSON.stringify({ intent: intent, email: emailEl ? emailEl.value.trim() : "" })
     }).then(function (r) {
       return r.json().catch(function () { return {}; })
         .then(function (j) { return { status: r.status, body: j }; });
@@ -122,6 +131,7 @@ addEventListener("storage",function(e){if(e.key==="gitgit:theme")apply();});})()
       state = "login"; stopPoll(); render(); return;
     }
     if (res.status === 429) { state = "rate"; render(); return; }
+    if (j.access === "bad_email") { state = "badEmail"; render(); return; }
     if (j.access === "granted") {
       state = "granted"; stopPoll(); render(); return;
     }
@@ -148,6 +158,14 @@ addEventListener("storage",function(e){if(e.key==="gitgit:theme")apply();});})()
     state = "error"; render();
   }
   function buy() {
+    var em = emailEl ? emailEl.value.trim() : "";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) {
+      state = "badEmail"; render(); if (emailEl) emailEl.focus(); return;
+    }
+    var ok = confirm(lang() === "en"
+      ? "Entitlement binds to " + em + ". A wrong email cannot be claimed. Continue?"
+      : "权益将绑到 " + em + "，填错将无法认领。确认无误？");
+    if (!ok) return;
     state = "busy"; render();
     call("purchase").then(function (res) { handle(res, "purchase"); })
       .catch(function () { state = "error"; render(); });

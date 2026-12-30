@@ -19,6 +19,11 @@ binding = "DB"
 database_name = "gitgit-comments"
 database_id = "2451ca11-dc86-4e14-b3fb-525d98e0f8d8"
 
+[[d1_databases]]
+binding = "ADMIN_DB"
+database_name = "gitgit-admin-db"
+database_id = "20d462c8-75ef-4977-b27d-a4ac0977500b"
+
 [vars]
 APP_ENV = "development"
 GITHUB_CLIENT_ID = "Ov23liUwHg11li0TptZf"
@@ -40,6 +45,11 @@ dataset = "gitgit_events"
 binding = "DB"
 database_name = "gitgit-comments"
 database_id = "2451ca11-dc86-4e14-b3fb-525d98e0f8d8"
+
+[[env.production.d1_databases]]
+binding = "ADMIN_DB"
+database_name = "gitgit-admin-db"
+database_id = "20d462c8-75ef-4977-b27d-a4ac0977500b"
 
 [env.production.vars]
 APP_ENV = "production"
