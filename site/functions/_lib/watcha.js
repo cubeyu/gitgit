@@ -196,3 +196,160 @@ export async function watchaCheckFounder(env, userId, fetchImpl) {
   }
   return { ok: false, configured: true };
 }
+
+/* --- Manual claim-email flow (full-auto) ---
+   Buyer fills a claim email; entitlement binds to that email
+   (HMAC hash is the WatchaPay user_id, plaintext only in the
+   private admin D1). GitHub sign-in is optional at purchase:
+   a signed-in buyer's uid is bound to the seat, everyone else
+   binds later with an email code at client launch. Granted
+   seats land once (email_hash PK), a confirmation-mail queue
+   row is written in the same finalize, and the 200 brake counts
+   manual seats + granted/refunded + live 15-minute reservations. */
+export function normalizeEmail(raw) {
+  if (typeof raw !== "string") return null;
+  const email = raw.trim().toLowerCase()
+    .replace(/[！-～]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+    .replace(/\.+$/, "");
+  if (email.length < 6 || email.length > 254) return null;
+  if (!/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(email))
+    return null;
+  return email;
+}
+export async function emailHash(env, email) {
+  const secret = env?.FOUNDER_EMAIL_HMAC || env?.GITHUB_CLIENT_SECRET ||
+    env?.WATCHA_API_KEY || "";
+  const key = await crypto.subtle.importKey("raw",
+    new TextEncoder().encode(String(secret)),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", key,
+    new TextEncoder().encode("founder-email:" + email));
+  return [...new Uint8Array(sig)]
+    .map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+export function founderDb(env) { return env?.ADMIN_DB || null; }
+/* Our own merchant order number, minted once at reservation and
+   persisted on the seat row: the confirmation mail, the ledger
+   and any refund lookup all quote this same number. WatchaPay's
+   access API returns no Alipay trade number, so nothing here
+   pretends to be one. */
+export function newOrderNo(nowMs = Date.now()) {
+  const d = new Date(nowMs + 8 * 3600 * 1000);
+  const ymd = d.getUTCFullYear() +
+    String(d.getUTCMonth() + 1).padStart(2, "0") +
+    String(d.getUTCDate()).padStart(2, "0");
+  const rand = [...crypto.getRandomValues(new Uint8Array(4))]
+    .map((b) => b.toString(16).padStart(2, "0")).join("")
+    .toUpperCase().slice(0, 6);
+  return `GG${ymd}-${rand}`;
+}
+const seatReady = new WeakSet();
+export async function ensureWatchaSeats(db) {
+  if (!db || seatReady.has(db)) return !!db;
+  await db.batch([
+    db.prepare(`CREATE TABLE IF NOT EXISTS watcha_seats (
+      email_hash TEXT PRIMARY KEY, email TEXT NOT NULL,
+      tier TEXT NOT NULL DEFAULT 'founder',
+      status TEXT NOT NULL DEFAULT 'pending',
+      github_uid INTEGER UNIQUE, amount_cny INTEGER NOT NULL DEFAULT 29,
+      created_at INTEGER NOT NULL, expires_at INTEGER,
+      granted_at INTEGER, confirm_status TEXT NOT NULL DEFAULT 'none',
+      confirm_sent_at INTEGER, order_no TEXT)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS watcha_mail_queue (
+      email_hash TEXT PRIMARY KEY, email TEXT NOT NULL,
+      tier TEXT NOT NULL DEFAULT 'founder',
+      status TEXT NOT NULL DEFAULT 'queued',
+      attempts INTEGER NOT NULL DEFAULT 0,
+      created_at INTEGER NOT NULL, sent_at INTEGER)`),
+  ]);
+  try { await db.prepare(
+    `ALTER TABLE watcha_seats ADD COLUMN order_no TEXT`).run(); }
+  catch { /* column already there */ }
+  try { await db.prepare(
+    `CREATE UNIQUE INDEX IF NOT EXISTS watcha_seats_order_no
+       ON watcha_seats(order_no) WHERE order_no IS NOT NULL`).run(); }
+  catch { /* index best-effort; uniqueness also by generation */ }
+  seatReady.add(db);
+  return true;
+}
+/* State for one claim email. Throws on D1 failure (fail closed). */
+export async function founderEmailState(env, email, hash) {
+  const db = founderDb(env);
+  if (!db) return null;
+  await ensureWatchaSeats(db);
+  const now = Math.floor(Date.now() / 1000);
+  const row = await db.prepare(
+    `SELECT status, github_uid, order_no FROM watcha_seats WHERE email_hash=?`)
+    .bind(hash).first();
+  const c = await db.prepare(
+    `SELECT COUNT(*) AS n FROM seat_contacts
+      WHERE kind='email' AND lower(value)=?`).bind(email).first();
+  const manualHit = Number(c?.n) > 0;
+  const sRow = await db.prepare(`SELECT COUNT(*) AS n FROM seats`).first();
+  const manualTotal = Number(sRow?.n) || 0;
+  const counts = await db.prepare(
+    `SELECT
+       (SELECT COUNT(*) FROM watcha_seats
+         WHERE status IN ('granted','refunded')) AS settled,
+       (SELECT COUNT(*) FROM watcha_seats
+         WHERE status='pending' AND expires_at>? AND email_hash<>?)
+         AS reserved`).bind(now, hash).first();
+  const total = manualTotal + (Number(counts?.settled) || 0) +
+    (Number(counts?.reserved) || 0);
+  return { row, manualHit, manualTotal, total,
+    alreadyGranted: row?.status === "granted" || manualHit,
+    soldOut: total >= FOUNDER_SEAT_LIMIT };
+}
+export async function reserveWatchaSeat(env, email, hash, manualTotal = 0) {
+  const db = founderDb(env);
+  const now = Math.floor(Date.now() / 1000);
+  await ensureWatchaSeats(db);
+  const r = await db.prepare(
+    `INSERT INTO watcha_seats
+       (email_hash,email,status,created_at,expires_at,order_no)
+     SELECT ?,?, 'pending', ?, ?, ?
+      WHERE ? + (SELECT COUNT(*) FROM watcha_seats
+                   WHERE status IN ('granted','refunded')
+                      OR (status='pending' AND expires_at>? AND email_hash<>?))
+            < ${200}
+     ON CONFLICT(email_hash) DO UPDATE SET
+       email=excluded.email,
+       status=CASE WHEN watcha_seats.status='granted'
+         THEN 'granted' ELSE 'pending' END,
+       expires_at=excluded.expires_at,
+       order_no=COALESCE(watcha_seats.order_no, excluded.order_no)`)
+    .bind(hash, email, now, now + 900, newOrderNo(),
+      manualTotal, now, hash).run();
+  return Number(r?.meta?.changes ?? 1) > 0;
+}
+export async function finalizeWatchaSeat(env, email, hash) {
+  const db = founderDb(env);
+  if (!db) return false;
+  const now = Math.floor(Date.now() / 1000);
+  try {
+    await ensureWatchaSeats(db);
+    await db.batch([
+      db.prepare(
+        `INSERT INTO watcha_seats
+           (email_hash,email,status,created_at,granted_at,confirm_status,order_no)
+         VALUES (?,?, 'granted', ?, ?, 'queued', ?)
+         ON CONFLICT(email_hash) DO UPDATE SET
+           status='granted', granted_at=COALESCE(watcha_seats.granted_at, excluded.granted_at),
+           order_no=COALESCE(watcha_seats.order_no, excluded.order_no),
+           confirm_status=CASE WHEN watcha_seats.confirm_status='sent'
+             THEN 'sent' ELSE 'queued' END`)
+        .bind(hash, email, now, now, newOrderNo()),
+      db.prepare(
+        `INSERT OR IGNORE INTO watcha_mail_queue
+           (email_hash,email,created_at) VALUES (?,?,?)`)
+        .bind(hash, email, now),
+    ]);
+    const row = await db.prepare(
+      `SELECT order_no FROM watcha_seats WHERE email_hash=?`)
+      .bind(hash).first();
+    return row?.order_no || true;
+  } catch {
+    console.log("watcha seat finalize failed (retry on next check)");
+    return false;
+  }
+}

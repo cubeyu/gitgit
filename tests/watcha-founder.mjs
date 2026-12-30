@@ -55,11 +55,9 @@ const noteZh = [...dl.matchAll(/<p class="note" data-zh="([^"]*)"/g)]
 check("download notes stay short (zh <= 110 chars each)",
   noteZh.length >= 2 && noteZh.every((t) => t.length <= 110));
 check("short founder copy, zh+en, passphrase demoted",
-  dl.includes("支付宝购买 · ¥29") &&
-  dl.includes("微信购买 · ¥29") &&
-  dl.includes("Alipay · ¥29") &&
-  dl.includes("WeChat · ¥29") &&
-  dl.includes("网页版免费") &&
+  dl.includes("已微信付过的不要重复购买。早鸟、正式、30 天版上架后再开，网页版免费。") &&
+  dl.includes("Already paid via WeChat? Do not buy again.") &&
+  dl.includes(".founder-login a{flex:none") &&
   dl.includes("支付宝口令仅自愿支持，不是购买入口。网页永远免费。"));
 const appJs = read("site/app.js");
 check("app.js download entry states Alipay+WeChat dual channel",
@@ -73,7 +71,7 @@ check("ledger SQL: unique index + insert-or-ignore + manual bindings",
 check("seat brake constants: limit and warn only, no published manual count",
   FOUNDER_SEAT_LIMIT === 200 && FOUNDER_SEAT_WARN_AT === 180);
 check("WeChat manual fallback retained",
-  dl.includes("qr-wechat-pay.jpg") && dl.includes("人工确认后开通"));
+  dl.includes("qr-wechat-pay.jpg") && dl.includes("微信购买 · ¥29") && dl.includes("支付宝购买 · ¥29"));
 check("other tiers stated not on sale yet",
   dl.includes("上架后再开"));
 
@@ -94,13 +92,15 @@ const cookie = (await makeSessionCookie(baseEnv, {
   token: "test-token-0123456789", login: "someone", avatar: "", uid,
   scopes: ["public_repo", "read:user", "user:follow"],
 })).split(";")[0];
+let reqIp = 0;
 const req = (body, withCookie = true) => new Request(
   "https://gitgit.songsong.win/api/watcha/founder", {
     method: "POST",
     headers: { Origin: "https://gitgit.songsong.win",
+      "cf-connecting-ip": "203.0.113." + (++reqIp),
       "Content-Type": "application/json",
       ...(withCookie ? { Cookie: cookie } : {}) },
-    body: JSON.stringify(body),
+    body: JSON.stringify({ email: "buyer@example.com", ...body }),
   });
 
 /* missing secret: 503 fallback, zero upstream calls, no crash */
@@ -118,43 +118,59 @@ check("missing WATCHA_API_KEY -> 503 wechat fallback, zero upstream",
 /* anonymous with key configured: login first, zero upstream */
 /* In-memory D1 stand-in honouring the ledger SQL shapes and the
    UNIQUE(github_uid, entitlement_id) ignore-on-conflict rule. */
-function fakeDb(seedWatcha = 0, manualUids = [], seedSeats = 0) {
-  const rows = new Map(); const manual = new Set(manualUids);
+function fakeDb(seedWatcha = 0, manualEmails = [], seedSeats = 0) {
+  const rows = new Map(); const seats = new Map(); const queue = new Map();
   for (let i = 0; i < seedWatcha; i++)
-    rows.set((700000000 + i) + "|" + WATCHA_TIERS.founder.entitlementId, 1);
+    seats.set("seed" + i, { status: "granted" });
   const db = {
-    rows, manual,
+    rows, seats, queue,
     prepare(sql) {
-      if (sql.includes("FROM seats"))
-        return { async first() { return { n: seedSeats }; } };
-      return { bind(...args) { return {
+      return { async run() { return { success: true }; },
+        async first() { return this.bind().first(); }, bind(...args) { return {
         async first() {
-          const [u, ent, u2, ent2] = args;
-          return {
-            watcha_mine: rows.has(u + "|" + ent) ? 1 : 0,
-            manual_mine: manual.has(u2) ? 1 : 0,
-            watcha_total: [...rows.keys()]
-              .filter((k) => k.endsWith("|" + ent2)).length,
-          };
+          if (sql.includes("FROM watcha_seats WHERE email_hash"))
+            return seats.get(args[0]) || null;
+          if (sql.includes("FROM seat_contacts"))
+            return { n: manualEmails.includes(args[0]) ? 1 : 0 };
+          if (sql.includes("FROM seats")) return { n: seedSeats };
+          if (sql.includes("AS settled")) {
+            let settled = 0, reserved = 0;
+            for (const [k, v] of seats) {
+              if (v.status === "granted" || v.status === "refunded") settled++;
+              if (v.status === "pending" && k !== args[1]) reserved++;
+            }
+            return { settled, reserved };
+          }
+          return null;
         },
         async run() {
           if (sql.includes("INSERT OR IGNORE INTO watcha_entitlements"))
             rows.set(args[0] + "|" + args[1], args[2]);
+          else if (sql.includes("INSERT INTO watcha_seats")) {
+            const cur = seats.get(args[0]);
+            if (sql.includes("'granted', ?"))
+              seats.set(args[0], { status: "granted", email: args[1],
+                order_no: cur?.order_no || args[4] });
+            else if (!cur || cur.status !== "granted")
+              seats.set(args[0], { status: "pending", email: args[1],
+                order_no: cur?.order_no || args[4] });
+          } else if (sql.includes("INSERT OR IGNORE INTO watcha_mail_queue"))
+            if (!queue.has(args[0])) queue.set(args[0], args[1]);
           return { success: true };
         },
       }; } };
     },
-    async batch(stmts) { for (const s of stmts) await s.bind().run(); },
+    async batch(stmts) { for (const st of stmts) await st.run(); },
   };
   return db;
 }
 const env = { ...baseEnv, WATCHA_API_KEY: "test-key-0123456789abcdef",
-  DB: fakeDb() };
+  ADMIN_DB: fakeDb() };
 upstream = [];
-const anon = await founderPost({ env, request: req({}, false) });
-check("anonymous -> 401 login_required, zero upstream",
-  anon.status === 401 && (await anon.json()).access === "login_required" &&
-  upstream.length === 0);
+const badEmail = await founderPost(
+  { env, request: req({ email: "nope" }, false) });
+check("bad email -> 400, zero upstream",
+  badEmail.status === 400 && upstream.length === 0);
 
 /* purchase_required: hosted link + QR pass through, identity bound */
 upstream = [];
@@ -171,10 +187,10 @@ check("purchase_required returns url+qr",
   buy.status === 200 && buyBody.access === "purchase_required" &&
   buyBody.purchase.url === "https://pay.example/checkout" &&
   buyBody.purchase.qr_code_url === "https://pay.example/qr.png");
-check("upstream is the fixed entitlement endpoint, founder id, github uid",
+check("upstream fixed endpoint, founder id, email-hash user id",
   upstream[0].url === "https://pay.watcha.cn/v1/entitlements/access" &&
   sent.entitlement_id === WATCHA_TIERS.founder.entitlementId &&
-  sent.user_id === "github:" + uid);
+  /^email:[0-9a-f]{64}$/.test(sent.user_id));
 check("key sent only as Bearer header, redirects not followed",
   upstream[0].init.headers.Authorization ===
     "Bearer test-key-0123456789abcdef" &&
@@ -191,20 +207,27 @@ check("check intent withholds purchase link",
 /* granted after payment: lands in the ledger exactly once */
 globalThis.fetch = async () => Response.json({ access: "granted" });
 const granted = await founderPost({ env, request: req({ intent: "check" }) });
+const grantedBody = await granted.json();
 check("granted passes through and records one ledger seat",
-  granted.status === 200 && (await granted.json()).access === "granted" &&
-  env.DB.rows.size === 1);
+  granted.status === 200 && grantedBody.access === "granted" &&
+  env.ADMIN_DB.seats.size === 1 && env.ADMIN_DB.queue.size === 1);
+check("granted carries a real persisted order number",
+  /^GG\d{8}-[0-9A-F]{6}$/.test(grantedBody.order_no || "") &&
+  [...env.ADMIN_DB.seats.values()][0].order_no === grantedBody.order_no);
 let upstreamAfterGrant = 0;
 globalThis.fetch = async () => {
   upstreamAfterGrant++; return Response.json({ access: "granted" });
 };
 const again = await founderPost({ env, request: req({ intent: "purchase" }) });
+const againBody = await again.json();
 check("repeat purchase -> already_granted, no upstream, still one seat",
-  (await again.json()).access === "already_granted" &&
-  upstreamAfterGrant === 0 && env.DB.rows.size === 1);
+  againBody.access === "already_granted" &&
+  upstreamAfterGrant === 0 && env.ADMIN_DB.seats.size === 1);
+check("already_granted does not leak the order number",
+  !againBody.order_no);
 
 /* manual WeChat seat bound to this uid: never sold a second seat */
-const manualEnv = { ...env, DB: fakeDb(0, [uid]) };
+const manualEnv = { ...env, ADMIN_DB: fakeDb(0, ["buyer@example.com"]) };
 upstreamAfterGrant = 0;
 const manualBuy = await founderPost(
   { env: manualEnv, request: req({ intent: "purchase" }) });
@@ -214,7 +237,7 @@ check("manual-bound account -> already_granted, zero upstream",
 
 /* 200 brake: fictional manual count (env/private ledger, never a
    published constant) + recorded grants reaching the limit = sold out */
-const soldEnv = { ...env, DB: fakeDb(190, [], 10) };
+const soldEnv = { ...env, ADMIN_DB: fakeDb(190, [], 10) };
 globalThis.fetch = async () => Response.json({
   access: "purchase_required",
   purchase: { url: "https://pay.example/checkout" } });
@@ -230,10 +253,10 @@ check("sold out check still answers purchase_required (no link)",
   (await soldCheck.json()).access === "purchase_required");
 globalThis.fetch = async () => Response.json({ access: "granted" });
 const paidAtCap = await founderPost(
-  { env: soldEnv, request: req({ intent: "purchase" }) });
+  { env: soldEnv, request: req({ intent: "check" }) });
 check("already-paid buyer at cap still sees granted, seat recorded",
   (await paidAtCap.json()).access === "granted" &&
-  soldEnv.DB.rows.size === 191);
+  soldEnv.ADMIN_DB.seats.size === 191);
 
 /* ledger unavailable: purchase fails closed, check still grants */
 const noDbEnv = { ...baseEnv, WATCHA_API_KEY: "test-key-0123456789abcdef" };
@@ -248,12 +271,12 @@ check("no DB -> purchase 502 wechat fallback, zero upstream",
   noDbUpstream === 0);
 const noDbCheck = await founderPost(
   { env: noDbEnv, request: req({ intent: "check" }) });
-check("no DB -> paid check still granted (ledger write audited)",
-  (await noDbCheck.json()).access === "granted");
+check("no DB -> check also fails closed, zero upstream",
+  noDbCheck.status === 502 && noDbUpstream === 0);
 
 /* hostile/garbled upstream fails closed to WeChat (fresh ledger:
    the shared env uid is already granted by now) */
-const freshEnv = { ...env, DB: fakeDb() };
+const freshEnv = { ...env, ADMIN_DB: fakeDb() };
 globalThis.fetch = async () => Response.json({ access: "purchase_required",
   purchase: { url: "javascript:alert(1)", qr_code_url: "data:text/html,x" } });
 const hostile = await founderPost({ env: freshEnv, request: req({}) });
@@ -320,5 +343,14 @@ check("callback re-validates return before redirecting",
     .includes("safeReturnPath(pending.returnTo)") &&
   read("site/functions/api/auth/callback.js")
     .includes("https://gitgit.songsong.win/download?auth=ok"));
+
+/* v450: transient failure must never dead-end as 确认失败 —
+   client retries once, server wrapper converts throws to the
+   fail-closed 502 fallback JSON. */
+check("download purchase call retries once on transient failure",
+  dlJs.includes("retryCall") && dlJs.includes("res.status >= 500"));
+check("founder endpoint wraps throws into 502 fallback",
+  read("site/functions/api/watcha/founder.js")
+    .includes("try { return await handleFounder(ctx); }"));
 
 console.log(fails ? `watcha-founder ${fails} FAIL` : "watcha-founder all OK");
