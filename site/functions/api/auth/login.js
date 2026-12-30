@@ -9,6 +9,24 @@ import {
 } from "../../_lib/session.js";
 
 export async function onRequestGet({ request, env }) {
+  const url = new URL(request.url);
+  const query = url.searchParams;
+  /* #167: the OAuth callback is fixed on the canonical host, so a
+     state cookie set on the pages.dev mirror can never be read back
+     there and login always dies as reason=state. Start web login on
+     the canonical host instead, carrying only the whitelisted
+     lists/return intents; device-code sign-in stays on the mirror
+     for networks that cannot reach the main site. */
+  if (url.hostname === "gitgit.pages.dev") {
+    const target = new URL("https://gitgit.songsong.win/api/auth/login");
+    if (query.get("lists") === "1") target.searchParams.set("lists", "1");
+    const returnTo = safeReturnPath(query.get("return"));
+    if (returnTo) target.searchParams.set("return", returnTo);
+    return new Response(null, {
+      status: 302,
+      headers: { Location: target.toString(), "Cache-Control": "no-store" },
+    });
+  }
   const retry = chargeIp(request, "auth", 1); /* v203 OAuth brake */
   if (retry !== null) return rateLimitedResponse(retry);
   /* v183: absent OR half-broken secret config is the same 503 —
@@ -28,7 +46,6 @@ export async function onRequestGet({ request, env }) {
      for the broad `user` scope (star-list writes), and the intent
      is sealed into this state slot so the callback can tell a
      lists grant from a plain-login grant carrying excess `user`. */
-  const query = new URL(request.url).searchParams;
   const listsIntent = query.get("lists") === "1";
   /* v446: ?return=/download (exact whitelist) rides the sealed
      state slot so the download page login lands back on
