@@ -345,9 +345,12 @@ export async function finalizeWatchaSeat(env, email, hash) {
         .bind(hash, email, now),
     ]);
     const row = await db.prepare(
-      `SELECT order_no FROM watcha_seats WHERE email_hash=?`)
+      `SELECT status, order_no FROM watcha_seats WHERE email_hash=?`)
       .bind(hash).first();
-    return row?.order_no || true;
+    // The provider access result is not local entitlement fulfillment.
+    // Read the durable grant before the public handler may say "granted".
+    return row?.status === "granted" && typeof row.order_no === "string" &&
+      /^GG\d{8}-[0-9A-F]{6}$/.test(row.order_no) ? row.order_no : false;
   } catch {
     console.log("watcha seat finalize failed (retry on next check)");
     return false;

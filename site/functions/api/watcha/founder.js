@@ -101,9 +101,11 @@ async function handleFounder({ request, env }) {
       fallback: "wechat" }, 502, headers);
   if (result.access === "granted") {
     const orderNo = await finalizeWatchaSeat(env, email, hash);
+    if (!orderNo)
+      return json({ access: "payment_pending_confirmation", tier: "founder",
+        price_cny: 29, purchasable: false }, 202, headers);
     return json({ access: "granted", tier: "founder", price_cny: 29,
-      order_no: typeof orderNo === "string" ? orderNo : undefined },
-      200, headers);
+      order_no: orderNo }, 200, headers);
   }
   if (intent === "check")
     return json({ access: "purchase_required", tier: "founder",

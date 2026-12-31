@@ -274,6 +274,31 @@ const noDbCheck = await founderPost(
 check("no DB -> check also fails closed, zero upstream",
   noDbCheck.status === 502 && noDbUpstream === 0);
 
+/* provider granted but durable finalize fails: 202 pending, never
+   granted, never purchasable (no second payment path reopens) */
+const failDb = fakeDb();
+const realBatch = failDb.batch.bind(failDb);
+let batchCalls = 0;
+failDb.batch = async (stmts) => {
+  if (++batchCalls > 1) throw new Error("d1 down");
+  return realBatch(stmts);
+};
+globalThis.fetch = async () => Response.json({ access: "granted" });
+const pending = await founderPost(
+  { env: { ...env, ADMIN_DB: failDb }, request: req({ intent: "check" }) });
+const pendingBody = await pending.json();
+check("finalize failure -> 202 payment_pending_confirmation, not purchasable",
+  pending.status === 202 &&
+  pendingBody.access === "payment_pending_confirmation" &&
+  pendingBody.purchasable === false && !pendingBody.purchase &&
+  !pendingBody.order_no);
+check("download page closes both pay paths on 202 pending",
+  dlJs.includes("payment_pending_confirmation") &&
+  dlJs.includes("noMorePayment"));
+check("buy network failure cannot reopen pay paths after 202/granted",
+  (dlJs.match(/state === "paymentPending" \|\| state === "granted"/g) || [])
+    .length >= 2);
+
 /* hostile/garbled upstream fails closed to WeChat (fresh ledger:
    the shared env uid is already granted by now) */
 const freshEnv = { ...env, ADMIN_DB: fakeDb() };

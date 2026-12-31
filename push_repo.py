@@ -155,6 +155,7 @@ FILES = [
     
     "site/moose-burst-v301.png", "scripts/make-moose-sprite.py",
     "site/changelog.json", "site/feed-v1.js", "site/live-feed.js", "site/download.html", "site/download.js", "CHANGELOG.md", "DEVELOPMENT.md", "scripts/anim-frame-audit.mjs",
+    "site/functions/_lib/watcha.js", "site/functions/api/watcha/founder.js", "tests/watcha-founder.mjs",
     "scripts/frame-budget.mjs", "site/core-worker.js", "site/core.wasm", "core/src/lib.rs",
     "core/Cargo.toml", "core/README.md", "scripts/bench-rust-core.mjs", 
     
