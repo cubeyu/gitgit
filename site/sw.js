@@ -3,9 +3,9 @@
    the shell sat at v158 while the page moved to v161, so an offline
    load could pair a current index with three-versions-old JS/CSS.
    API requests always go to network; feed.json is network-first below. */
-const CACHE = "gitgit-shell-v455";
+const CACHE = "gitgit-shell-v457";
 const FEED_CACHE = "gitgit-feed"; /* v244 pool SWR, survives shell bumps */
-const SHELL = ["/", "/styles.css?v=455", "/app.js?v=455", "/selftrack.js?v=455", "/refresh-core.js?v=455", "/feed-v1.js?v=455", "/live-feed.js?v=455", "/manifest.webmanifest?v=455", "/favicon.svg?v=455", "/icon-180.png?v=455", "/apple-touch-icon.png", "/core-worker.js?v=306", "/core.wasm?v=306"];
+const SHELL = ["/", "/styles.css?v=457", "/design-system.css?v=457", "/fonts.css?v=457", "/app.js?v=457", "/selftrack.js?v=457", "/refresh-core.js?v=457", "/feed-v1.js?v=457", "/live-feed.js?v=457", "/manifest.webmanifest?v=457", "/favicon.svg?v=457", "/icon-180.png?v=457", "/apple-touch-icon.png", "/core-worker.js?v=306", "/core.wasm?v=306", "/fonts/eb-garamond.woff", "/fonts/ibm-plex-sans-400.woff", "/fonts/ibm-plex-sans-700.woff", "/fonts/dm-mono.woff"];
 
 self.addEventListener("install", (e) => {
   /* v252 resilient install: one slow/blocked asset (icon/manifest
@@ -53,7 +53,7 @@ self.addEventListener("fetch", (e) => {
         if (hit) return hit;
         return new Response(
           "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1,viewport-fit=cover'><title>gitgit</title>" +
-          "<body style='background:#000000;color:#fff;font-family:sans-serif;display:grid;place-items:center;height:100vh;margin:0;text-align:center'>" +
+          "<body style='background:#111111;color:#fff;font-family:sans-serif;display:grid;place-items:center;height:100vh;margin:0;text-align:center'>" +
           "<div><h1 style='font-family:Georgia'>gitgit</h1>" +
           "<p>网络太慢或打不开，试试备用入口</p>" +
           "<p><a style='color:#ffffff;text-decoration:underline' href='https://gitgit.pages.dev/'>gitgit.pages.dev</a></p>" +

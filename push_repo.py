@@ -115,11 +115,11 @@ if os.environ.get("GITGIT_DEPLOY_LOCK_HELD") != "1" and \
 FILES = [
     "README.md", "README.zh-CN.md", "LICENSE", ".gitignore",
     "ALGORITHM.md", "ALGORITHM.zh-CN.md", "site/index.html", "site/styles.css",
-    "site/app.js", "site/robots.txt", "site/favicon.svg", "site/manifest.webmanifest",
+    "site/app.js", "site/design-system.css", "site/fonts.css", "site/fonts/eb-garamond.woff", "site/fonts/ibm-plex-sans-400.woff", "site/fonts/ibm-plex-sans-700.woff", "site/fonts/dm-mono.woff", "site/fonts/OFL.txt", "site/robots.txt", "site/favicon.svg", "site/manifest.webmanifest",
     "site/sw.js", "site/qr.js", "site/qr-qq-vanguard-group.jpg", "site/qr-qq-user-group.jpg",
     "site/qr-douyin-user-group-group-496763808485.jpg", "site/qr-douyin-user-group-793669913088.jpg", "site/qr-wechat-pay.jpg",
     "site/qr-wechat-friend.jpg", "site/icon-192.png", "site/icon-512.png", "site/logo.png",
-    "site/og.png", "site/og-v448.png", "site/og-v451.png", "site/og-v453.png", "site/icon-180.png", "site/icon-maskable-512.png", "site/favicon.ico",
+    "site/og.png", "site/og-v448.png", "site/og-v451.png", "site/og-v453.png", "site/og-v457.png", "site/icon-180.png", "site/icon-maskable-512.png", "site/favicon.ico",
     "site/apple-touch-icon.png", "site/apple-touch-icon-precomposed.png", "ICON.md", 
     ".github/dependabot.yml", "scripts/check-feed-pool.mjs", 
     "site/functions/_lib/enrich.js", "site/functions/_lib/session.js", "site/functions/api/star.js", "site/functions/api/fork.js",
@@ -167,7 +167,7 @@ FILES = [
     
     
     
-    "tests/guards.mjs", "tests/icon-assets.mjs", "MOTION.md", "site/_headers", ".github/workflows/guards.yml",
+    "tests/guards.mjs", "tests/icon-assets.mjs", "tests/boot-recovery.mjs", "MOTION.md", "site/_headers", ".github/workflows/guards.yml",
     "site/wrangler.toml", "site/functions/_lib/stats.js", "site/functions/api/stats.js", "site/functions/api/notifications.js",
     "site/functions/api/comments.js", "site/functions/api/news.js", "site/functions/_lib/moderation.js", "site/functions/_lib/search-guard.js",
     "site/functions/_lib/sensitive.js", "site/404.html", "push_repo.py",

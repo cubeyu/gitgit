@@ -20,9 +20,11 @@ This process makes each change controlled and reversible.
    every changed surface at every width it renders at, measure
    alignment, optical centre (within 1px), overlap and spacing,
    fix, then screenshot again before presenting.
-5. Computed-style guards for known regressions: assert the
-   rendered values (transform, background, radius, visibility),
-   not source substrings. Every fixed bug becomes a guard.
+5. Guards stay minimal and fast: assert rendered values and
+   geometry where practical, never source substrings, and add
+   one only if the whole verification loop stays under 60
+   seconds. Do not grow guard suites to paper over an incomplete
+   fix.
 6. Small batches, deploy immediately, read back live version
    and content hashes. Never stack un-deployed versions.
 7. Preview before production for visual system changes;
@@ -34,6 +36,43 @@ This process makes each change controlled and reversible.
    public repo; old branches are deleted promptly.
 10. Acceptance is the maintainer's real device. Sandbox evidence
     is labelled as such and never reported as acceptance.
+11. Complete-system thinking: a change to logic, interaction,
+    design or process is done only when its whole set of
+    branches, states, counterparts, callers and affected stages
+    is accounted for. If one side, case or path works, ask why
+    the rest do not. Self-check before reporting; reviewers and
+    acceptance must look for half-done work, missing branches,
+    states, callers and workflow steps, not only the path shown
+    — if the right side reveals the next tab, the left side
+    cannot be left behind. Record what was verified and what is
+    still missing.
+12. Verification budget: test, review, push, deploy and merge
+    must stay within one minute end to end. Do not add bulky
+    guard tests or slow browser suites; fix the root cause and
+    self-review the whole affected system first. If a check pushes
+    the loop past one minute, shrink the check instead of slowing
+    the pipeline.
+
+## Review and acceptance self-check
+
+Before any review or acceptance sign-off, think in complete
+systems, not just the path that was demonstrated:
+
+- What is the full set this change belongs to — branches, edge and
+  failure cases, counterparts, same-pattern call sites, states,
+  sizes, themes, languages, platforms, docs and release steps?
+  Which members are done and which are not?
+- Did we check the mirror/adjacent cases and the same pattern
+  elsewhere, or only what the author touched? (If the right side
+  reveals the next tab, why does the left side not?)
+- Is the root cause fixed rather than a symptom patched, and is
+  the verification covering the whole affected set instead of
+  stacked guards?
+- Does the whole test, review, push, deploy and merge loop still
+  finish within one minute? If not, shrink the test weight instead
+  of slowing the pipeline.
+- If anything is partial, report an incomplete result and fix it
+  before sign-off.
 
 ## Final refactor plan (IntentLoop adversarial review, 2026-12-25)
 

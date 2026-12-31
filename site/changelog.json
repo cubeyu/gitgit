@@ -5,6 +5,30 @@
       "entries": [
         {
           "date": "2026-12-31",
+          "version": "v457",
+          "items": {
+            "zh": [
+              "网页版和 DSH 插件内嵌页按设计规范 1.0 重做控件体系：G2 圆角（面板 32、媒体 24、控件 14、输入 16、小元素 8、导航 20/12）配真实连续曲率，设置页、按钮、分段选择、开关、卡片和弹层全部换新；官方 IBM Plex Sans / EB Garamond / DM Mono 字体上线，深色底改为 #111111，焦点环改为群青 2px、外距 4px。"
+            ],
+            "en": [
+              "Web and the embedded DSH plugin view now follow Design System 1.0: G2 radii (panel 32, media 24, control 14, field 16, small 8, navigation 20/12) with real continuous curvature across settings, buttons, segmented choices, switches, cards and sheets; the official IBM Plex Sans / EB Garamond / DM Mono faces load, the dark ground moves to #111111, and focus rings use the 2px lapis outline with a 4px offset."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-31",
+          "version": "v456",
+          "items": {
+            "zh": [
+              "修复频道标签条只向右自动让位的问题：向左切换标签时也留出相邻标签，网页版和 DSH 插件内嵌页都能看到下一个可点的标签。"
+            ],
+            "en": [
+              "Fixed the channel strip only revealing the next chip on the right: switching left now leaves the same peek for the previous chip, so both the web app and the embedded DSH plugin view show the next tappable tab in either direction."
+            ]
+          }
+        },
+        {
+          "date": "2026-12-31",
           "version": "v455",
           "items": {
             "zh": [

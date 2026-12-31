@@ -7,7 +7,7 @@ function pref(){try{var t=localStorage.getItem("gitgit:theme");return t==="dark"
 function apply(){var p=pref();var dark=p==="dark"||(p==="system"&&mq.matches);
 var e=document.documentElement;e.dataset.theme=dark?"dark":"light";e.style.colorScheme=dark?"dark":"light";
 var ms=document.querySelectorAll('meta[name="theme-color"]');
-for(var i=0;i<ms.length;i++)ms[i].content=dark?"#000000":"#ffffff";}
+for(var i=0;i<ms.length;i++)ms[i].content=dark?"#111111":"#ffffff";}
 apply();
 if(mq.addEventListener)mq.addEventListener("change",apply);
 else if(mq.addListener)mq.addListener(apply);

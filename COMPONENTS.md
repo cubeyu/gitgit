@@ -15,8 +15,8 @@
 | 类 | 令牌 | 说明 |
 |---|---|---|
 | 颜色 | `--bg --bg-deep --card --card-2 --border --text --muted --accent --glass --glass-border --shadow` | Primer 深浅两套，`html[data-theme]` 切换 |
-| 圆角 | 阶梯 10/14/18/24/28/32/pill（v27 起现行；旧 8/12/16/20/24/28 表 superseded） | 同心：外 = 内 + 间距 |
-| 曲率 | 连续曲率 squircle | 非胶囊非圆形全站适用：`corner-shape: squircle` 优先，JS 超椭圆 clip-path 兜底；胶囊/头像本身连续，不套 |
+| 圆角 | G2（2026-12-31 设计规范 1.0 现行）：面板 32 / 媒体 24 / 控件 14 / 输入 16 / 小元素 8 / 导航 20+12 / 胶囊 100vmax；旧 v27 10/14/18/24/28/32 阶梯已废止，兼容别名见 DESIGN.md | 映射在 `site/design-system.css` |
+| 曲率 | G2 连续曲率（C2 曲线，切线延伸 1.6） | 非胶囊非圆形全站适用：支持 `corner-shape: superellipse(1.5)` 时由 CSS 绘制，否则 JS 用同一 `ggContinuousPath` 生成 clip-path；胶囊/正圆/零圆角不裁切 |
 | 动效 | `--ease-smooth --ease-snappy`（+JS bouncy） | apple-motion 三弹簧，只动 transform/opacity |
 | 安全区 | `--safe-top --safe-bottom` | 全屏页必加 |
 

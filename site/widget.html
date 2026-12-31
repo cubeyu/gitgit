@@ -23,11 +23,19 @@ body{font-family: var(--font-ui);background:#000000;color:#ffffff;overflow:hidde
 #hint{animation:breathe 2.4s cubic-bezier(.32,.72,0,1) infinite}
 @keyframes breathe{0%,100%{opacity:.45}50%{opacity:1}}
 @media(prefers-reduced-motion:reduce){#hint{animation:none}}
+/* Design System 1.0: brand type + neutral dark palette. */
+:root{--font-ui:"IBM Plex Sans","Source Han Sans SC","PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji";--font-serif:"EB Garamond","Songti SC","Source Han Serif SC","Noto Serif CJK SC",Georgia,serif;--font-code:"DM Mono",ui-monospace,SFMono-Regular,Menlo,monospace;--font-brand:var(--font-serif)}
+body{font-family:var(--font-ui);background:#111111;color:#ffffff}
+.card{background:radial-gradient(120% 90% at 50% 0%,#242424 0%,#111111 62%)}
+.owner,.meta,#bar{color:#b5b5b5}
+.hook{color:#e8e8e8}
+#bar{background:#242424;border-top-color:rgba(255,255,255,.2)}
 </style>
+<link rel="stylesheet" href="/fonts.css?v=457">
 </head>
 <body>
 <main id="feed" aria-label="gitgit 项目流"></main>
 <footer id="bar"><span class="brand">gitgit</span><span id="hint">上下滑刷项目 · 点卡片打开</span></footer>
-<script src="/widget.js?v=383"></script>
+<script src="/widget.js?v=457"></script>
 </body>
 </html>

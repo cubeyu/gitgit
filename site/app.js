@@ -211,7 +211,7 @@ applyChromeLabels();
 function syncThemeColor() {
   const dark = document.documentElement.dataset.theme !== "light";
   document.querySelectorAll('meta[name="theme-color"]')
-    .forEach((m) => { m.content = dark ? "#000000" : "#ffffff"; });
+    .forEach((m) => { m.content = dark ? "#111111" : "#ffffff"; });
   /* v270: Android shell bars/root follow the web theme (black bands
      around a light page otherwise). No-op outside the shell. */
   try { window.GitgitAndroid?.setTheme(dark); } catch { /* not the shell */ }
@@ -2808,49 +2808,96 @@ function openGuide() {
    card and code images get a superellipse clip-path generated from
    their real pixel size (ResizeObserver keeps it exact at every
    width); the group hairline is an SVG stroke on the same path. */
-/* superellipse (exponent 4) rounded-rect path, Apple continuous
-   corner: curve extent = 1.57 * radius, fuller than a circular arc
-   of the same radius, tangent-continuous into both edges. */
-function squirclePath(w, h, r, ox = 0, oy = 0) {
-  const e = Math.min(r * 1.57, w / 2, h / 2), n = 4, seg = 20;
-  const pt = (cx, cy, t) => {
-    const c = Math.cos(t), s = Math.sin(t);
-    return [cx + e * Math.sign(c) * Math.abs(c) ** (2 / n),
-            cy + e * Math.sign(s) * Math.abs(s) ** (2 / n)];
+/* Design System 1.0 continuous curvature (tokens.json): two cubic curves
+   per corner, zero curvature at the straight joins and C2 at the mirror
+   midpoint, nominal radius extended by tangentRun (1.6). Same geometry as
+   the design delivery continuous.js — no local approximation. */
+function ggValidateShape(cfg) {
+  if (!cfg || !Array.isArray(cfg.curve) || cfg.curve.length !== 6 ||
+      cfg.curve.some((x) => !Number.isFinite(x)) || !Number.isFinite(cfg.run) ||
+      cfg.run < 1 || cfg.run > 2) throw Error("invalid contour token");
+  const [a, b, c, d, e, f] = cfg.curve;
+  if (!(a === 0 && c === 0 && 1 > b && b > d && d > e && e > 0 && e === f &&
+      Math.abs(d - 2 * e) < 1e-8 && Math.abs(b - 4 * e) < 1e-8))
+    throw Error("curvature discontinuity in token");
+  return cfg;
+}
+function ggCurveConfig() {
+  const cs = getComputedStyle(document.documentElement);
+  return {
+    curve: cs.getPropertyValue("--gg-shape-curve").trim().split(/\s+/).map(Number),
+    run: Number(cs.getPropertyValue("--gg-shape-tangentRun")) || 1.6,
   };
-  const corner = (cx, cy, a0) => {
-    const pts = [];
-    for (let i = 1; i <= seg; i++)
-      pts.push(pt(cx, cy, a0 + (i / seg) * Math.PI / 2));
-    return pts;
+}
+function ggCornerControls(cfg) {
+  const [a, b, c, d, e, f] = ggValidateShape(cfg).curve;
+  return [[[0, 0], [1 - b, a], [1 - d, c], [1 - f, e]],
+          [[1 - f, e], [1 - c, d], [1 - a, b], [1, 1]]];
+}
+function ggFitRadii(w, h, radius, cfg) {
+  ggValidateShape(cfg);
+  if (!Number.isFinite(w) || !Number.isFinite(h) || w < 0 || h < 0)
+    throw Error("invalid contour size");
+  const r = (Array.isArray(radius) ? radius : [radius, radius, radius, radius]).map(Number);
+  if (r.length !== 4 || r.some((x) => !Number.isFinite(x) || x < 0))
+    throw Error("invalid contour radii");
+  const [tl, tr, br, bl] = r.map((v) => v * cfg.run);
+  const ratio = (dim, sum) => (sum ? dim / sum : 1);
+  const fit = Math.min(1, ratio(w, tl + tr), ratio(w, bl + br), ratio(h, tl + bl), ratio(h, tr + br));
+  return [tl, tr, br, bl].map((x) => x * fit);
+}
+function ggContinuousPath(w, h, radius, cfg) {
+  const [tl, tr, br, bl] = ggFitRadii(w, h, radius, cfg), corners = ggCornerControls(cfg);
+  const n = (v) => String(Math.round(v * 10000) / 10000);
+  const point = ([x, y]) => n(x) + " " + n(y);
+  let out = "M " + point([tl, 0]) + " L " + point([w - tr, 0]);
+  const corner = (r, transform) => {
+    if (!r) return;
+    for (const part of corners)
+      out += " C " + part.slice(1).map((p) => point(transform(p[0] * r, p[1] * r))).join(" ");
   };
-  const f = (v) => Math.round(v * 100) / 100;
-  const pts = [
-    [ox + e, oy], [ox + w - e, oy],
-    ...corner(ox + w - e, oy + e, -Math.PI / 2),
-    [ox + w, oy + h - e],
-    ...corner(ox + w - e, oy + h - e, 0),
-    [ox + e, oy + h],
-    ...corner(ox + e, oy + h - e, Math.PI / 2),
-    [ox, oy + e],
-    ...corner(ox + e, oy + e, Math.PI),
-  ];
-  return "M" + pts.map(([x, y]) => `${f(x)} ${f(y)}`).join("L") + "Z";
+  corner(tr, (x, y) => [w - tr + x, y]);
+  out += " L " + point([w, h - br]);
+  corner(br, (x, y) => [w - y, h - br + x]);
+  out += " L " + point([bl, h]);
+  corner(bl, (x, y) => [bl - x, h - y]);
+  out += " L " + point([0, tl]);
+  corner(tl, (x, y) => [y, tl - x]);
+  return out + " Z";
+}
+function applyCurveToElement(el, radii) {
+  const w = el.offsetWidth, h = el.offsetHeight;
+  if (!w || !h) { el.style.clipPath = ""; return false; }
+  let cfg;
+  try { cfg = ggValidateShape(ggCurveConfig()); } catch { return false; }
+  const r = radii.map((v) => Math.min(Math.max(0, v), w / 2, h / 2));
+  if (!r.some((v) => v > 0)) { el.style.clipPath = ""; return true; }
+  /* Capsules and circles already meet continuously; leave their native round shape. */
+  const pill = Math.min(w, h) / 2;
+  if (r.every((v) => v >= pill)) { el.style.clipPath = ""; return true; }
+  el.style.clipPath = 'path("' + ggContinuousPath(w, h, r, cfg) + '")';
+  return true;
 }
 function applyQrSquircle(root) {
   root.querySelectorAll(".qr-grid, .qr-item img").forEach((el) => {
     if (el.dataset.squircle) return;
     el.dataset.squircle = "1";
-    const r = el.classList.contains("qr-grid") ? 28 : 18;
     const outline = el.querySelector(":scope > .qr-outline");
     const update = () => {
       const w = el.offsetWidth, h = el.offsetHeight;
       if (!w || !h) return;
-      el.style.clipPath = `path("${squirclePath(w, h, r)}")`;
+      let cfg;
+      try { cfg = ggValidateShape(ggCurveConfig()); } catch { return; }
+      const cs = getComputedStyle(el);
+      const r = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, w / 2, h / 2);
+      if (!r) return;
+      el.style.clipPath = 'path("' + ggContinuousPath(w, h, [r, r, r, r], cfg) + '")';
       if (outline) {
         outline.setAttribute("viewBox", `0 0 ${w} ${h}`);
+        const ir = Math.max(0, r - 1);
         outline.firstElementChild.setAttribute(
-          "d", squirclePath(w - 1, h - 1, r - 0.5, 0.5, 0.5));
+          "d", ggContinuousPath(w - 1, h - 1, [ir, ir, ir, ir], cfg));
+        outline.firstElementChild.setAttribute("transform", "translate(0.5 0.5)");
       }
     };
     update();
@@ -9488,12 +9535,22 @@ function selectFeedChannel(nav, chip, fromSwipe) {
     const ind = nav?.querySelector(".chip-indicator");
     const cur = nav?.querySelector(".chip.active");
     if (!nav || !ind || !cur || isDesktop()) { geo = null; return; }
+    const chips = Array.from(nav.querySelectorAll(".chip"));
+    const curIdx = chips.indexOf(cur);
     const box = (id) => {
       const c = id && nav.querySelector(`.chip[data-channel="${id}"]`);
       if (!c) return null;
-      /* strip scroll needed for this chip to rest fully visible */
-      const lo = c.offsetLeft - 6;
-      const hi = c.offsetLeft + c.offsetWidth + 60 - nav.clientWidth;
+      /* v456 symmetric edge peek: a target to the right of the
+         active chip keeps 60px of the following chip in view on
+         the right; a target to the left keeps the same 60px of
+         the previous chip on the left. The old fixed 6px left
+         margin only auto-revealed to the right, so tapping or
+         swiping left never hinted at another chip off-screen. */
+      const i = chips.indexOf(c);
+      const leftPeek = i < curIdx ? 60 : 6;
+      const rightPeek = i > curIdx ? 60 : 6;
+      const lo = c.offsetLeft - leftPeek;
+      const hi = c.offsetLeft + c.offsetWidth + rightPeek - nav.clientWidth;
       const scroll = nav.scrollLeft > lo ? Math.max(0, lo)
         : nav.scrollLeft < hi ? Math.max(0, hi) : nav.scrollLeft;
       return { el: c, x: c.offsetLeft + 4,
@@ -11097,7 +11154,7 @@ function applyTheme(pref) {
   const e = document.documentElement;
   e.dataset.theme = dark ? "dark" : "light";
   e.dataset.themePref = pref;
-  e.style.backgroundColor = dark ? "#000000" : "#ffffff";
+  e.style.backgroundColor = dark ? "#111111" : "#ffffff";
   e.style.colorScheme = dark ? "dark" : "light";
   syncThemeColor(); /* v171 chrome follows manual theme */
 }
@@ -12010,14 +12067,14 @@ async function buildNewsPosterBlob(it) {
   const ctx = canvas.getContext("2d");
   const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
   const grad = ctx.createLinearGradient(0, 0, 0, 1440);
-  grad.addColorStop(0, "#141414"); grad.addColorStop(0.55, "#000000"); grad.addColorStop(1, "#000000");
+  grad.addColorStop(0, "#242424"); grad.addColorStop(0.55, "#111111"); grad.addColorStop(1, "#111111");
   ctx.fillStyle = grad; ctx.fillRect(0, 0, 1080, 1440);
   drawLogoBadge(ctx, 72, 44);
-  ctx.font = "600 30px -apple-system, 'PingFang SC', sans-serif";
+  ctx.font = "600 30px 'IBM Plex Sans', 'PingFang SC', sans-serif";
   ctx.fillStyle = "rgba(255,255,255,0.55)";
   ctx.fillText(copy.brand, 72, 156);
   rr(72, 196, 936, 468, 32); ctx.save(); ctx.clip();
-  ctx.fillStyle = "#1f1f1f"; ctx.fillRect(72, 196, 936, 468);
+  ctx.fillStyle = "#2c2c2c"; ctx.fillRect(72, 196, 936, 468);
   let covered = false;
   if (it.image) {
     try {
@@ -12036,7 +12093,7 @@ async function buildNewsPosterBlob(it) {
   }
   if (!covered) {
     ctx.fillStyle = "rgba(255,255,255,0.85)";
-    ctx.font = "800 64px Georgia, serif"; ctx.textAlign = "center";
+    ctx.font = "600 64px 'EB Garamond', Georgia, serif"; ctx.textAlign = "center";
     ctx.fillText(it.source || "gitgit", 540, 448); ctx.textAlign = "left";
   }
   ctx.restore();
@@ -12052,17 +12109,17 @@ async function buildNewsPosterBlob(it) {
     try { summary = await translateText(summary, { prio: 0, target: pref }); } catch { /* keep */ }
   }
   ctx.fillStyle = "rgba(255,255,255,0.6)";
-  ctx.font = "600 34px -apple-system, 'PingFang SC', sans-serif";
+  ctx.font = "600 34px 'IBM Plex Sans', 'PingFang SC', sans-serif";
   ctx.fillText(`${copy.newsTag} · ${it.source}`, 72, 748);
   ctx.fillStyle = "#fff";
-  ctx.font = "800 54px -apple-system, 'PingFang SC', sans-serif";
+  ctx.font = "800 54px 'IBM Plex Sans', 'PingFang SC', sans-serif";
   let y = wrapPosterText(ctx, title, 72, 824, 936, 70, 964);
-  ctx.font = "500 38px -apple-system, 'PingFang SC', sans-serif";
+  ctx.font = "500 38px 'IBM Plex Sans', 'PingFang SC', sans-serif";
   ctx.fillStyle = "rgba(255,255,255,0.78)";
   wrapPosterText(ctx, summary, 72, Math.max(y + 24, 1000), 600, 54, 1150);
-  ctx.fillStyle = "#fff"; ctx.font = "700 36px -apple-system, 'PingFang SC', sans-serif";
+  ctx.fillStyle = "#fff"; ctx.font = "700 36px 'IBM Plex Sans', 'PingFang SC', sans-serif";
   ctx.fillText(copy.scanNews, 72, 1288);
-  ctx.font = "600 30px -apple-system, sans-serif";
+  ctx.font = "600 30px 'IBM Plex Sans', 'PingFang SC', sans-serif";
   ctx.fillStyle = "rgba(255,255,255,0.55)";
   ctx.fillText("gitgit.songsong.win", 72, 1340);
   await drawGitgitQR(ctx, qrUrl, 1080 - 72, 1440 - 72, 252).catch(() => {}); /* v218 degrade: no QR, poster still ships */
@@ -13278,7 +13335,7 @@ async function drawGitgitQR(ctx, url, right, bottom, box) {
   ctx.beginPath(); ctx.roundRect(bx, by, bw, bw, bw * 0.3);
   ctx.fillStyle = "#000"; ctx.fill(); /* black tile, white git */
   ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.font = `800 ${Math.round(bw * 0.36)}px Georgia, serif`; /* v230 git badge */
+  ctx.font = `600 ${Math.round(bw * 0.36)}px 'EB Garamond', Georgia, serif`; /* v230 git badge */
   ctx.fillText("git", x0 + box / 2, y0 + box / 2 + bw * 0.04);
   ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
 }
@@ -13317,15 +13374,15 @@ async function buildPosterBlob(it) {
     const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
     /* ambient gradient stage, brand header */
     const grad = ctx.createLinearGradient(0, 0, 0, 1440);
-    grad.addColorStop(0, "#141414"); grad.addColorStop(0.55, "#000000"); grad.addColorStop(1, "#000000");
+    grad.addColorStop(0, "#242424"); grad.addColorStop(0.55, "#111111"); grad.addColorStop(1, "#111111");
     ctx.fillStyle = grad; ctx.fillRect(0, 0, 1080, 1440);
     drawLogoBadge(ctx, 72, 44);
-    ctx.font = "600 30px -apple-system, 'PingFang SC', sans-serif";
+    ctx.font = "600 30px 'IBM Plex Sans', 'PingFang SC', sans-serif";
     ctx.fillStyle = "rgba(255,255,255,0.55)";
     ctx.fillText(copy.brand, 72, 156);
     /* cover, rounded + hairline */
     rr(72, 196, 936, 468, 32); ctx.save(); ctx.clip();
-    ctx.fillStyle = "#1f1f1f"; ctx.fillRect(72, 196, 936, 468);
+    ctx.fillStyle = "#2c2c2c"; ctx.fillRect(72, 196, 936, 468);
     try {
       const img = new Image(); img.crossOrigin = "anonymous";
       /* v183 cover timeout: a hung OG image must not hang the poster */
@@ -13341,7 +13398,7 @@ async function buildPosterBlob(it) {
       ctx.drawImage(img, 72, 196, 936, 468);
     } catch { /* typographic fallback below still reads */
       ctx.fillStyle = "rgba(255,255,255,0.85)";
-      ctx.font = "800 72px Georgia, serif"; ctx.textAlign = "center";
+      ctx.font = "600 72px 'EB Garamond', Georgia, serif"; ctx.textAlign = "center";
       ctx.fillText(it.name, 540, 448); ctx.textAlign = "left";
     }
     ctx.restore();
@@ -13349,13 +13406,13 @@ async function buildPosterBlob(it) {
     ctx.strokeStyle = "rgba(255,255,255,0.16)"; ctx.lineWidth = 2; ctx.stroke();
     /* repo + hook */
     ctx.fillStyle = "rgba(255,255,255,0.6)";
-    ctx.font = "600 34px -apple-system, 'PingFang SC', sans-serif";
+    ctx.font = "600 34px 'IBM Plex Sans', 'PingFang SC', sans-serif";
     ctx.fillText(`@${it.owner}`, 72, 748);
     ctx.fillStyle = "#fff";
     let nameSize = 64;
-    ctx.font = `800 ${nameSize}px -apple-system, 'PingFang SC', sans-serif`;
+    ctx.font = `800 ${nameSize}px 'IBM Plex Sans', 'PingFang SC', sans-serif`;
     while (ctx.measureText(it.name).width > 936 && nameSize > 30) {
-      nameSize -= 4; ctx.font = `800 ${nameSize}px -apple-system, 'PingFang SC', sans-serif`; }
+      nameSize -= 4; ctx.font = `800 ${nameSize}px 'IBM Plex Sans', 'PingFang SC', sans-serif`; }
     ctx.fillText(it.name, 72, 824); /* v180 long names shrink, never overflow */
     /* v207 poster speaks the user's content language: zh summary
        first, else translate the hook, never raw English for zh */
@@ -13364,7 +13421,7 @@ async function buildPosterBlob(it) {
     else if (textLang(hook) && textLang(hook) !== pref) {
       try { hook = await translateText(hook, { prio: 0, target: pref }); } catch { /* keep hook */ }
     }
-    ctx.font = "500 40px -apple-system, 'PingFang SC', sans-serif";
+    ctx.font = "500 40px 'IBM Plex Sans', 'PingFang SC', sans-serif";
     ctx.fillStyle = "rgba(255,255,255,0.82)";
     let line = "", y = 896;
     /* v180 CJK has no spaces: wrap by measured width per token/char */
@@ -13380,16 +13437,16 @@ async function buildPosterBlob(it) {
     /* stat chips */
     const chips = [`★ ${fmt(it.stars)}`, `${copy.fork} ${fmt(it.forks)}`,
       ...(it.language ? [it.language] : [])];
-    let cx = 72; ctx.font = "700 32px -apple-system, 'PingFang SC', sans-serif";
+    let cx = 72; ctx.font = "700 32px 'IBM Plex Sans', 'PingFang SC', sans-serif";
     for (const c of chips) {
       const w = ctx.measureText(c).width + 48;
       rr(cx, 1064, w, 60, 30); ctx.fillStyle = "rgba(255,255,255,0.09)"; ctx.fill();
       ctx.fillStyle = "#fff"; ctx.fillText(c, cx + 24, 1105); cx += w + 18;
     }
     /* footer: scan hint + QR card */
-    ctx.fillStyle = "#fff"; ctx.font = "700 36px -apple-system, 'PingFang SC', sans-serif";
+    ctx.fillStyle = "#fff"; ctx.font = "700 36px 'IBM Plex Sans', 'PingFang SC', sans-serif";
     ctx.fillText(copy.scanRepo, 72, 1288);
-    ctx.font = "600 30px -apple-system, sans-serif";
+    ctx.font = "600 30px 'IBM Plex Sans', 'PingFang SC', sans-serif";
     ctx.fillStyle = "rgba(255,255,255,0.55)";
     ctx.fillText("gitgit.songsong.win", 72, 1340);
     await drawGitgitQR(ctx, url, 1080 - 72, 1440 - 72, 252).catch(() => {}); /* v218 degrade no-QR */
@@ -14172,55 +14229,34 @@ function renderNotifList() {
   }
 })();
 
-/* continuous curvature fallback ---------- */
+/* continuous curvature fallback (browsers without corner-shape): the same
+   design-system cubic curve becomes a clip-path sized to the real box.
+   Pills and circles keep their native round shape; zero radius clears stale clips. */
 (function squircleFallback() {
   const forced = new URLSearchParams(location.search).has("squircle-fallback");
-  if (!forced && CSS.supports("corner-shape: squircle")) return;
+  if (!forced && CSS.supports("corner-shape: superellipse(1.5)")) return;
   document.body.classList.add("squircle-fallback");
-  /* v218 selector single-source: mirrors the CSS
-     @supports (corner-shape: squircle) list in styles.css —
-     drift meant some surfaces got clip without radius (or
-     radius without clip) in fallback browsers */
   const SEL = ".card .media,.news-media,.skeleton .sk-media,.skeleton .sk," +
     ".work-tile,.work-og,.author-row,.settings-card,.settings-row-btn," +
     ".segmented,.segmented button,.btn,.follow-btn,.search-box input," +
     ".sheet-cover,.sheet-media,.install-row,.copy-btn,.profile-partial," +
     "#sheet,.sk-retry,.poster-img,.poster-skeleton,.gallery-item," +
-    ".guide-ic,.guide-terms,.mirror-link";
+    ".guide-ic,.guide-terms,.mirror-link,.menu-list,.partition-chip," +
+    ".topic-chip,.topic-link,.smart-chip,.switch,.profile-tabs," +
+    ".page-shell-title,.people-title,.page-shell-head>button.icon-btn,.people-head>button.icon-btn,.sheet-close";
   const seen = new WeakSet();
-  const corner = (cx, cy, r, a0) => {
-    const pts = [];
-    for (let i = 0; i <= 8; i++) {
-      const a = a0 + (i / 8) * Math.PI / 2;
-      const c = Math.cos(a), s = Math.sin(a), e = 0.5; // 2/n, n=4
-      pts.push([cx + r * Math.sign(c) * Math.abs(c) ** e,
-                cy + r * Math.sign(s) * Math.abs(s) ** e]);
-    }
-    return pts;
-  };
   const apply = (el) => {
     const w = el.offsetWidth, h = el.offsetHeight;
-    if (!w || !h) { el.style.clipPath = ""; return; } /* v218 no stale clip */
+    if (!w || !h) { el.style.clipPath = ""; return; }
     const cs = getComputedStyle(el);
     const rad = (v) => Math.min(parseFloat(v) || 0, w / 2, h / 2);
-    const tl = rad(cs.borderTopLeftRadius), tr = rad(cs.borderTopRightRadius);
-    const br = rad(cs.borderBottomRightRadius), bl = rad(cs.borderBottomLeftRadius);
-    /* v218 all-zero radius (breakpoint/theme change) must CLEAR
-       a previously applied clip, not leave a squircle silhouette
-       on a now-square element */
-    if (!tl && !tr && !br && !bl) { el.style.clipPath = ""; return; }
-    const pts = [
-      ...corner(tl, tl, tl, Math.PI), ...corner(w - tr, tr, tr, -Math.PI / 2),
-      ...corner(w - br, h - br, br, 0), ...corner(bl, h - bl, bl, Math.PI / 2),
+    const radii = [
+      rad(cs.borderTopLeftRadius), rad(cs.borderTopRightRadius),
+      rad(cs.borderBottomRightRadius), rad(cs.borderBottomLeftRadius),
     ];
-    el.style.clipPath = "polygon(" +
-      pts.map(([x, y]) => `${x.toFixed(1)}px ${y.toFixed(1)}px`).join(",") + ")";
+    applyCurveToElement(el, radii);
   };
   const ro = new ResizeObserver((es) => es.forEach((e) => apply(e.target)));
-  /* v179: apply only to NEW elements (RO handles resizes), and
-     unobserve removed subtrees — RO strong-refs observed nodes, so
-     pruned feed cards (with media) were pinned forever and every
-     DOM batch re-measured hundreds of already-seen elements. */
   const scan = (root) => {
     const els = root.matches?.(SEL) ? [root, ...(root.querySelectorAll?.(SEL) || [])]
       : [...(root.querySelectorAll?.(SEL) || [])];

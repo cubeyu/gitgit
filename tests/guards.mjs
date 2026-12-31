@@ -157,7 +157,7 @@ check("zh no 收藏/喜欢", !/收藏|喜欢/.test(zh));
 
 // product invariants 维护者定版: frameless + smart hairline, loading B1,
 // silent queue + refresh receipt (never browsing pill over topbar)
-check("smart card hairline kept", /\.info-slide/.test(css) && css.includes("corner-shape: squircle") || css.includes("corner-shape:squircle"));
+check("smart card hairline kept", /\.info-slide/.test(css) && css.includes("corner-shape: superellipse(1.5)"));
 check("loading breathing wordmark", app.includes("gitgit") && /breath|loading-brand|brand.*breath/i.test(app + css));
 check("refresh receipt copy", app.includes("新增 ${count} 个项目") && app.includes("暂时没有新项目"));
 check("refresh pulls live GitHub per user pull", app.includes("livePullBatch(chan, need") && app.includes("bootLiveP") && !app.includes("discoveryBatch(") && read("site/live-feed.js").includes("https://api.github.com/search/repositories"));
@@ -331,13 +331,17 @@ check("topbar avatar = search 40px", css.includes("width:40px;height:40px;min-wi
   check("no ambient colour engine (#120)",
     !/ambApply|ambSample|ambFromCard|ambCarousel|ambCardPalette|ambLast|MotionState\.blend|pageAmbient/.test(app)
     && !index.includes("pageAmbient") && !css.includes("#pageAmbient"));
-  check("flat black/white ground tokens (#120)",
-    css.includes(":root { --amb-a: #000000; --amb-b: #000000; --amb-c: #000000; }")
-    && css.includes('html[data-theme="light"] { --amb-a: #ffffff; --amb-b: #ffffff; --amb-c: #ffffff; }')
-    && ![...css.matchAll(/--amb-[abc]:\s*(#[0-9a-f]{6})/gi)]
-      .some((m) => !["#000000", "#ffffff"].includes(m[1].toLowerCase()))
-    && ![...css.matchAll(/--bg-deep:\s*(#[0-9a-f]{6})/gi)]
-      .some((m) => !["#000000", "#ffffff"].includes(m[1].toLowerCase()))
+  const ds = read("site/design-system.css");
+  check("design 1.0 flat neutral ground + G2 shape tokens",
+    ds.includes("--gg-shape-panel: 32px") && ds.includes("--gg-shape-media: 24px")
+    && ds.includes("--gg-shape-control: 14px") && ds.includes("--gg-shape-field: 16px")
+    && ds.includes("--gg-shape-small: 8px") && ds.includes("--gg-navigation-radius: 20px")
+    && ds.includes("--gg-navigation-item-radius: 12px")
+    && ds.includes("--gg-shape-curve: 0 0.636414338985142")
+    && ds.includes("--bg: #111111") && ds.includes("--bg: #ffffff")
+    && ds.includes("--outline: #1d40b0") && ds.includes("--outline: #a9beff")
+    && ![...ds.matchAll(/--amb-[abc]:\s*(#[0-9a-f]{6})/gi)]
+      .some((m) => !["#111111", "#ffffff"].includes(m[1].toLowerCase()))
     && !index.includes("#010409") && !app.includes('dark ? "#010409"'));
   check("theme modes system/light/dark persist (#120)",
     app.includes('["system", "light", "dark"]')

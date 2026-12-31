@@ -1,0 +1,242 @@
+/* gitgit Web · Design System 1.0 consumption layer
+ * Source: SongStack design/gitgit-system-v1/tokens.json + PRODUCT.md + components.css.
+ * Loaded after styles.css; layout and behaviour keep the v456 three-column shell.
+ * Covers: G2 shape tokens (panel/media/control/field/small + nav 20/12),
+ * IBM Plex Sans / EB Garamond / DM Mono, neutral light+dark palette, inverse
+ * selection, blue focus outline (2px, 4px offset), flat surfaces without blur. */
+
+/* 1. Shape, type, motion and focus tokens (G2). */
+:root {
+  --gg-shape-panel: 32px;
+  --gg-shape-media: 24px;
+  --gg-shape-inset: 8px;
+  --gg-shape-control: 14px;
+  --gg-shape-field: 16px;
+  --gg-shape-small: 8px;
+  --gg-shape-tangentRun: 1.6;
+  --gg-shape-curve: 0 0.636414338985142 0 0.318207169492571 0.1591035847462855 0.1591035847462855;
+  --gg-navigation-radius: 20px;
+  --gg-navigation-item-radius: 12px;
+  --gg-button-height: 44px;
+  --gg-motion-press: 120ms;
+  --gg-motion-hover: 160ms;
+  --gg-motion-enter: 280ms;
+  --focus-width: 2px;
+  --focus-offset: 4px;
+  --r-micro: 4px;
+  --r-xs: var(--gg-shape-small);
+  --r-sm: var(--gg-shape-control);
+  --r-md: var(--gg-shape-field);
+  --r-lg: var(--gg-shape-media);
+  --r-xl: var(--gg-shape-media);
+  --r-sheet: var(--gg-shape-panel);
+  --r-pill: 100vmax;
+  --font-ui: "IBM Plex Sans", "Source Han Sans SC", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
+  --font-serif: "EB Garamond", "Songti SC", "Source Han Serif SC", "Noto Serif CJK SC", Georgia, serif;
+  --font-code: "DM Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-brand: var(--font-serif);
+}
+
+/* 2. Palette: the product token set (white / #111 ground, neutral steps, lapis outline). */
+html[data-theme="dark"] {
+  --bg: #111111; --bg-deep: #111111; --card: #242424; --card-2: #2c2c2c;
+  --border: rgba(255,255,255,.2); --text: #ffffff; --muted: #b5b5b5;
+  --accent: #ffffff; --outline: #a9beff; --star: #e3b341; --success: #3fb950; --danger: #f85149;
+  --sheet: #242424; --glass: rgb(40 40 40 / .94); --glass-border: rgba(255,255,255,.2);
+  --topic-bg: #2c2c2c; --topic-fg: #ffffff; --topic-bg-hover: #ffffff; --topic-fg-hover: #111111;
+  --card-edge: rgba(255,255,255,.2); --card-drop: none;
+  --shadow: 0 1px 2px rgba(0,0,0,.32); --drop: 0 1px 2px rgba(0,0,0,.32); --edge-hl: 0 0 0 transparent;
+  --amb-a: #111111; --amb-b: #111111; --amb-c: #111111;
+  --qr-group: #242424; --qr-code-bg: #ffffff; --qr-sep: rgba(255,255,255,.2);
+  --switch-knob: #ffffff;
+}
+html[data-theme="light"] {
+  --bg: #ffffff; --bg-deep: #ffffff; --card: #ffffff; --card-2: #e8e8e8;
+  --border: rgba(0,0,0,.15); --text: #0d0d0d; --muted: #555555;
+  --accent: #0d0d0d; --outline: #1d40b0; --star: #9a6700; --success: #1a7f37; --danger: #c4211c;
+  --sheet: #ffffff; --glass: rgb(225 225 225 / .94); --glass-border: rgba(0,0,0,.15);
+  --topic-bg: #e8e8e8; --topic-fg: #0d0d0d; --topic-bg-hover: #0d0d0d; --topic-fg-hover: #ffffff;
+  --card-edge: rgba(0,0,0,.15); --card-drop: none;
+  --shadow: 0 1px 2px rgba(0,0,0,.08); --drop: 0 1px 2px rgba(0,0,0,.08); --edge-hl: 0 0 0 transparent;
+  --amb-a: #ffffff; --amb-b: #ffffff; --amb-c: #ffffff;
+  --qr-group: #ffffff; --qr-code-bg: #ffffff; --qr-sep: rgba(0,0,0,.15);
+  --switch-knob: #0d0d0d;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    --bg: #ffffff; --bg-deep: #ffffff; --card: #ffffff; --card-2: #e8e8e8;
+    --border: rgba(0,0,0,.15); --text: #0d0d0d; --muted: #555555;
+    --accent: #0d0d0d; --outline: #1d40b0; --star: #9a6700; --success: #1a7f37; --danger: #c4211c;
+    --sheet: #ffffff; --glass: rgb(225 225 225 / .94); --glass-border: rgba(0,0,0,.15);
+    --topic-bg: #e8e8e8; --topic-fg: #0d0d0d; --topic-bg-hover: #0d0d0d; --topic-fg-hover: #ffffff;
+    --card-edge: rgba(0,0,0,.15); --card-drop: none;
+    --shadow: 0 1px 2px rgba(0,0,0,.08); --drop: 0 1px 2px rgba(0,0,0,.08); --edge-hl: 0 0 0 transparent;
+    --amb-a: #ffffff; --amb-b: #ffffff; --amb-c: #ffffff;
+    --qr-group: #ffffff; --qr-code-bg: #ffffff; --qr-sep: rgba(0,0,0,.15);
+    --switch-knob: #0d0d0d;
+  }
+}
+
+/* 3. Typography faces. */
+body { font-family: var(--font-ui); -webkit-font-smoothing: antialiased; }
+.brand { font-weight: 600; letter-spacing: -.04em; }
+
+/* 4. Controls: G2 control/field/small radii, neutral fills, inverse selection. */
+.desk-nav-btn { border-radius: var(--gg-navigation-item-radius) !important; }
+.page-shell-title, .people-title {
+  background: var(--card-2) !important; border: 0 !important; box-shadow: none !important;
+  border-radius: var(--gg-navigation-radius); color: var(--text); font-weight: 700;
+}
+#searchBtn, #authBtn, .sheet-close, .page-shell-head > button.icon-btn,
+.people-head > button.icon-btn, .profile-top-actions > button.icon-btn {
+  background: var(--card-2) !important; border: 0 !important; box-shadow: none !important;
+  color: var(--text); backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+}
+@media (max-width: 1023px) {
+  .topbar-shell {
+    background: var(--glass) !important; border: 0 !important; box-shadow: none !important;
+    border-radius: var(--gg-navigation-radius) !important; backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+.topbar-shell .apk-top-btn {
+  background: var(--text) !important; color: var(--bg) !important; border: 0 !important;
+  border-radius: var(--gg-shape-control) !important; box-shadow: none !important;
+}
+.segmented, .profile-tabs {
+  background: var(--card-2) !important; border: 0 !important; box-shadow: none !important;
+  border-radius: var(--gg-navigation-radius) !important; padding: 4px;
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+}
+.segmented button {
+  border-radius: var(--gg-navigation-item-radius) !important; min-height: var(--gg-button-height);
+  font-weight: 700; color: var(--muted);
+}
+.segmented button.active {
+  background: var(--text) !important; color: var(--bg) !important; box-shadow: none !important;
+  font-weight: 700;
+}
+.segmented.lang-grid { border-radius: var(--gg-navigation-radius) !important; gap: 4px; }
+.segmented.lang-grid button { border-radius: var(--gg-navigation-item-radius) !important; }
+.segmented.lang-grid button.active { background: var(--text) !important; color: var(--bg) !important; }
+.segmented .seg-thumb { display: none !important; }
+.btn, .mirror-link, .follow-btn, .profile-top-actions .btn { border-radius: var(--gg-shape-control); }
+.copy-btn, .copy-btn.install-copy {
+  border-radius: var(--gg-shape-small) !important; background: var(--card-2) !important;
+  color: var(--text) !important; border: 0 !important; box-shadow: none !important;
+}
+.install-row { border-radius: var(--gg-shape-field) !important; }
+.profile-partial { border-radius: var(--gg-shape-field); }
+.sk-retry { border-radius: var(--gg-shape-control); }
+.glass-btn { border-radius: var(--gg-shape-control); }
+.glass-btn.icon-only, #searchBtn, #authBtn { border-radius: var(--r-circle); }
+.btn:not(.primary):not(.github), .follow-btn:not(.on), .profile-top-actions .btn {
+  background: var(--card-2) !important; border: 0 !important; box-shadow: none !important;
+  color: var(--text); border-radius: var(--gg-shape-control);
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+}
+.icon-btn {
+  background: var(--card-2) !important; border: 0 !important; box-shadow: none !important;
+  color: var(--text); backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+}
+.follow-pill {
+  border-radius: var(--gg-shape-control) !important; border: 0 !important;
+  background: var(--text); color: var(--bg);
+}
+.follow-pill.on { background: var(--card-2); color: var(--muted); }
+.discover-chip:not([data-topic]) {
+  background: var(--card-2) !important; border: 0 !important; box-shadow: none !important;
+  border-radius: var(--r-pill) !important; color: var(--text); font-weight: 600;
+}
+.discover-chip:not([data-topic]).active, .discover-chip:not([data-topic])[aria-pressed="true"] {
+  background: var(--text) !important; color: var(--bg) !important;
+}
+.discover-chip[data-topic] { background: var(--card-2) !important; color: var(--text) !important; }
+.discover-chip[data-topic]:hover, .discover-chip[data-topic]:focus-visible { background: var(--text) !important; color: var(--bg) !important; }
+.tr-toggle {
+  border-radius: var(--gg-shape-small) !important; border: 0 !important;
+  background: var(--card-2) !important; color: var(--muted) !important;
+}
+.tr-toggle[aria-pressed="true"] { color: var(--text) !important; }
+.about-link { min-height: var(--gg-button-height); display: inline-flex; align-items: center; justify-content: center; }
+.btn.primary { background: var(--text); color: var(--bg); border-color: var(--text); box-shadow: none; }
+.search-box input {
+  background: var(--card) !important; border: 1px solid var(--border) !important;
+  border-radius: var(--gg-shape-field) !important; box-shadow: none !important;
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+}
+.search-box input:focus { border-color: var(--outline); }
+
+/* Tag = small 8; choice = capsule; channel tabs stay text + underline. */
+.topic-chip, .topic-link, .smart-chip, .topic, .discover-chip[data-topic] {
+  border-radius: var(--gg-shape-small) !important; border: 0 !important;
+}
+.partition-chip {
+  background: var(--card-2) !important; border: 0 !important; box-shadow: none !important;
+  border-radius: var(--r-pill) !important; color: var(--text); font-weight: 600;
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+}
+.partition-chip.on, .partition-chip[aria-pressed="true"] {
+  background: var(--text) !important; color: var(--bg) !important; border: 0 !important;
+  font-weight: 700;
+}
+.partition-chip:disabled { opacity: 1; }
+
+/* Switch: inverse on-state, no semantic green. */
+.switch {
+  background: var(--card-2) !important; border: 0 !important; box-shadow: none !important;
+}
+.switch::after { content: ""; position: absolute; inset: -6px -4px; }
+.switch-knob { background: var(--switch-knob) !important; box-shadow: 0 1px 2px rgba(0,0,0,.2) !important; }
+.switch.on { background: var(--text) !important; }
+.switch.on .switch-knob { background: var(--bg) !important; }
+
+/* 5. Surfaces: cards/media 24, settings panels 32, sheet 32, flat borders. */
+.settings-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--gg-shape-panel) !important; box-shadow: none !important;
+}
+.settings-title {
+  color: var(--muted); font-size: var(--fs-13); font-weight: 700; letter-spacing: 0;
+}
+.settings-card .settings-row, .settings-card .settings-row-btn { color: var(--text); font-weight: 600; }
+.settings-card .settings-row-btn {
+  background: transparent !important; border: 0 !important; box-shadow: none !important;
+  border-radius: 0 !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+}
+.settings-card .settings-row-btn.row-primary { justify-content: center; text-align: center; color: var(--text); font-weight: 700; }
+.settings-card .settings-row-btn.row-danger { justify-content: center; text-align: center; color: var(--danger); font-weight: 700; }
+.menu-list { border-radius: var(--gg-shape-media) !important; box-shadow: none !important; border: 1px solid var(--border); }
+.work-tile, .author-row, .poster-img, .gallery-item, .share-card, .news-smart-cover,
+.sheet-cover, .sheet-media, .poster-skeleton, .work-og {
+  border-radius: var(--gg-shape-media) !important; box-shadow: none !important;
+}
+.card .media, .skeleton .sk-media { border-radius: var(--gg-shape-media) !important; }
+.card .media .slide-info > .info-slide { border-radius: var(--gg-shape-media) !important; }
+#sheet {
+  background: var(--sheet); border: 1px solid var(--border) !important;
+  border-radius: var(--gg-shape-panel) var(--gg-shape-panel) 0 0;
+  box-shadow: 0 12px 40px rgba(0,0,0,.18) !important;
+}
+@media (min-width: 760px) { #sheet { border-radius: var(--gg-shape-panel); } }
+#sheet.full { border-radius: 0; }
+.sheet-close { background: var(--card-2) !important; border: 0 !important; box-shadow: none !important; }
+.qr-grid { border-radius: var(--gg-shape-media) !important; }
+.qr-item img { border-radius: var(--gg-shape-small) !important; }
+
+/* 6. Floating notices stay flat cards. */
+#toast, #refreshNotice, #loading, .readme-tr-bar {
+  background: var(--card) !important; border: 1px solid var(--border) !important;
+  box-shadow: 0 1px 2px rgba(0,0,0,.12) !important; backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* 7. Focus: 2px lapis outline, 4px offset; inset only where an ancestor clips. */
+:focus-visible { outline: var(--focus-width) solid var(--outline); outline-offset: var(--focus-offset); }
+.settings-card :focus-visible, #sheet :focus-visible, .menu-list :focus-visible { outline-offset: -2px; }
+body.squircle-fallback :focus-visible { outline: var(--focus-width) solid var(--outline); outline-offset: -2px; box-shadow: none; }
+
+/* 8. Motion: press 120ms / hover 160ms for the shared controls. */
+.btn, .follow-btn, .settings-row-btn, .segmented button, .partition-chip, .switch, .switch-knob {
+  transition-duration: var(--gg-motion-hover);
+}

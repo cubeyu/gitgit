@@ -12,8 +12,10 @@ DEVELOPMENT.md. No exceptions for speed.
 4. New surfaces use registered components only.
 5. Breakpoint matrix screenshots before reporting: 360, 390,
    430, 768, 1024, 1440, light and dark, Chinese and English.
-6. Guards assert rendered values and geometry, not substrings.
-   Every fixed bug becomes a guard.
+6. Guards stay small, fast and honest: assert rendered values and
+   geometry, not substrings. Add a guard only when it fits the
+   one-minute verification budget below; never grow heavy test
+   suites to cover up incomplete work.
 7. No personal or decision-private content in this repo.
    No process scripts, screenshots or internal reviews.
    Commit messages in plain words, author is the maintainer.
@@ -22,6 +24,22 @@ DEVELOPMENT.md. No exceptions for speed.
 9. Acceptance is the maintainer on a real device. Sandbox
    evidence is labelled as sandbox.
 10. Read DEVELOPMENT.md before changing anything.
+11. Think in complete systems, not slices. A change to logic,
+    interaction, design or process is done only when its whole
+    set of branches, states, counterparts, callers and affected
+    stages is accounted for; if one side, case or path works,
+    ask why the rest do not. Half-done work is incomplete.
+12. The whole test, review, push, deploy and merge loop must stay
+    under one minute. Do not add piles of guard tests or slow
+    browser suites; fix the root cause completely and self-review
+    the whole affected system first. Speed is part of the product.
+
+## 完整思维与自查（2026-12-31 维护者令，通用工作方式）
+这是通用的思想和做事方式，不止左右对偶这一种情况。逻辑要看全部分支、边界、异常、反向和调用方；设计要看整套状态、尺寸、主题、语言和同类组件；开发过程要看实现、验证、复查、文档、发布和回滚。改一个点，要顺着同一模式检查整类：同样的入口、状态、分支、兄弟组件、上下游和流程步骤。不能做一半就交，不能只验做过的那一边。
+实现后自省，复查和验收重点抓半成品与遗漏：另一边呢？其它分支呢？同类地方呢？反例和失败路径测了吗？根因修了吗？就像“右边做好了，左边怎么可能做不好呢？”，一个方向做了，其它方向、条件、路径和环节同样要问到底。发现缺口立即补齐并验证；结论里写清完整覆盖了什么、还差什么。
+
+## 验证预算（2026-12-31 维护者令）
+测试、复核、推送、部署、合并上线全流程永久保持 1 分钟内完成。不要加一堆乱七八糟的守卫测试来拖慢进度；守卫不是解决问题的根本方式，根本是把问题完整修好、所有受影响的面都验到。只留最小、快速、能落在 1 分钟门内的守卫；任何把测试/复核拖过 1 分钟的改动，应缩小或删掉测试，而不是拖慢上线。
 
 ## 单写者分工（2026-12-25 并行覆盖事故后定）
 本仓库只放网页版（site/、core/、网页数据管道与守卫）。客户端、独立后端服务、支付运营与内部材料在私有仓库维护，不回流公开仓；原安卓套壳版已停止开发与分发（v444），原生客户端在私有仓筹备，官网下载页只列网页版与各平台筹备状态。推送前先同步远端最新版，禁止用旧快照整文件覆盖他人文件。
@@ -44,8 +62,8 @@ Issue/PR 标题用昵称到昵称：多多、小不点、QAQ，如 [多多→QAQ
 ## 网站发布检查
 自有站点和新增域名沿用维护者的访问政策。robots.txt 对 ClaudeBot、Claude-SearchBot、Claude-User、Claude-Agent、Claude-Web、anthropic-ai、Claude-Code 明确 Disallow /。边缘或服务端对相应明确标识返回 403，robots.txt 本身可读取。逐个验证生产、自定义域名、公开预览及直连入口，正常用户访问首页和静态文件应为 200，登录和主题不回归。不按地区或 ASN 扩大拦截。记录主机、版本、响应和未测项，异常回滚。此检查不适用于 GitHub 托管的源码。保留既有版权通知、MITNC-1.0 的适用范围与第三方原许可，变更许可须维护者批准。
 
-## 设计体系（2026-12-27 更正）
-设计风格唯一正本是 gitgit 品牌官网正式域名 https://gitgit.brand.songsong.win/ 的现行样式；预览 https://gitgit-brand.pages.dev/?rev=12&lang=zh-CN#home 只作对照（2026-12-27 实测与正式域名逐字节一致）。此前把主产品站 site/styles.css 的 :root 令牌写成正本是错的，现予覆盖：site/styles.css 是产品实现，不是设计正本。实测令牌见 DESIGN.md 文首表：纸面 #f5f5f5、墨色 #0a0a0a、次要灰 #777872、软灰 rgba(155,156,150,.21)、导航灰 rgba(222,222,217,.88) 加 blur 16px、深色块 #171717、无彩色强调、无阴影；IBM Plex Sans 正文、EB Garamond 品牌衬线、DM Mono 数字；卡片圆角 5–6px、按钮 7px、导航容器 12px，没有大圆角与连续曲率；版心边距桌面 60px、手机 20px；官网没有深色模式，各端深色按同一灰阶反转映射并标注。网页、下载页、安卓、iOS、桌面、后台管理网站全部照此，各端只做平台映射。不套其他产品样式、众筹图文模板或对外图文卡片模板，图文模板不等于产品设计体系。改风格先对品牌官网现行样式与 DESIGN.md 实测表，再同步各端。
+## 设计体系（2026-12-31 设计规范 1.0 现行）
+设计风格唯一正本是 gitgit 品牌官网正式域名 https://gitgit.brand.songsong.win/ 的现行样式；设计与令牌正本为 SongStack 设计规范 1.0（design/gitgit-system-v1：tokens.json、PRODUCT.md、components.css，2026-12-31 收口；2026-12-27 的实测表与其中“没有大圆角与连续曲率”的表述已过时）。现行 G2 形状：面板 32、媒体/卡片 24、控件 14、输入 16、小元素 8、导航容器 20 / 导航项 12、胶囊 100vmax，非胶囊非圆形一律真实连续曲率（C2 曲线 + 切线延伸 1.6，不能用普通圆弧或旧指数 4 超椭圆近似）。颜色：浅色 paper #ffffff、ink #0d0d0d、muted #555555、边框 15% 黑、焦点群青 #1d40b0；深色 paper #111111、ink #ffffff、muted #b5b5b5、card #242424、边框 20% 白、焦点 #a9beff（深色是同灰阶映射并标注，不是官网现成深色模式）。字体：IBM Plex Sans 正文与控件、EB Garamond 字标与人文标题、DM Mono 代码与编号；品牌官网自身仍用纸面 #f5f5f5、墨色 #0a0a0a。焦点 2px + 4px 外距；动效 press 120ms / hover 160ms / enter 280ms。网页、下载页、DSH 内嵌页、安卓、iOS、桌面、后台管理网站全部照此做平台映射，不另起风格；site/styles.css 是产品实现，不是设计正本，映射入口见 DESIGN.md 与 site/design-system.css。不套其他产品样式、众筹图文模板或对外图文卡片模板，图文模板不等于产品设计体系。改风格先对设计规范 1.0 与品牌官网现行样式，再同步各端。
 
 <!-- COMMUNITY-MAINTENANCE:START -->
 ## Public contribution review and recognition

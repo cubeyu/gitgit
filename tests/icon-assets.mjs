@@ -64,9 +64,9 @@ const brandSurfaces = ["site/index.html", "site/download.html", "site/404.html",
 const blueGrey = /7aa2ff|8b949e|010409|0d1117|1b2a4a|2f81f7|58a6ff|0969da|1f6feb|e6edf3|c9d1d9|f0f6fc|7d8590|59636e|1f2328|rgba\(13, ?17, ?23/i;
 const greyHits = brandSurfaces.filter((f) => blueGrey.test(read(f).toString()));
 check("no old blue-grey on brand surfaces" + (greyHits.length ? ": " + greyHits.join(",") : ""), greyHits.length === 0);
-check("manifest theme/background black", manifest.theme_color === "#000000" && manifest.background_color === "#000000");
+check("manifest theme/background #111111", manifest.theme_color === "#111111" && manifest.background_color === "#111111");
 check("index theme-color dark black light white + og",
-  index.includes('<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">') &&
+  index.includes('<meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)">') &&
   index.includes('<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">') &&
   index.includes(`<meta property="og:image" content="https://gitgit.songsong.win/og-v${ver}.png">`) &&
   index.includes("/favicon.svg?v=" + ver) && index.includes("/favicon.ico?v=" + ver) &&
@@ -83,7 +83,7 @@ check("404 icon version key = site v, apple-touch default path",
 const sw = read("site/sw.js").toString();
 check("sw shell icon keys = site v, offline link white on black",
   sw.includes("/manifest.webmanifest?v=" + ver) && sw.includes("/favicon.svg?v=" + ver) &&
-  sw.includes("/icon-180.png?v=" + ver) && sw.includes("background:#000000") &&
+  sw.includes("/icon-180.png?v=" + ver) && sw.includes("background:#111111") &&
   sw.includes("color:#ffffff;text-decoration:underline"));
 const app = read("site/app.js").toString();
 check("share QR stroke neutral, language colours retained",

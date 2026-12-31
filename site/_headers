@@ -4,7 +4,7 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
   X-Frame-Options: DENY
   Cross-Origin-Opener-Policy: same-origin-allow-popups
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-FDXPfXPnwPSOSm4aB9W4k5wE5wFIBfYRi9f9JqPD/Jc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https:; font-src 'self' data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self' https://github.com; frame-ancestors 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-H4pOXLF7gfNHhcx0t9m7SOdEXdqEwJ+iTr36u+C1XrU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https:; font-src 'self' data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self' https://github.com; frame-ancestors 'none'; upgrade-insecure-requests
 
 # v244: Early Hints (103) preloads — CF sends these before the HTML
 # body on a slow link, so pool/app/css start one round trip earlier.
@@ -12,12 +12,21 @@
 # bump it with every version or the preload points at a stale
 # immutable URL nobody requests.
 /
-  Link: </feed.json>; rel=preload; as=fetch; crossorigin=anonymous, </app.js?v=455>; rel=preload; as=script, </styles.css?v=455>; rel=preload; as=style
+  Link: </feed.json>; rel=preload; as=fetch; crossorigin=anonymous, </app.js?v=457>; rel=preload; as=script, </styles.css?v=457>; rel=preload; as=style
 
 /styles.css
   Cache-Control: public, max-age=31536000, immutable
 
 /app.js
+  Cache-Control: public, max-age=31536000, immutable
+
+/design-system.css
+  Cache-Control: public, max-age=31536000, immutable
+
+/fonts.css
+  Cache-Control: public, max-age=31536000, immutable
+
+/fonts/*
   Cache-Control: public, max-age=31536000, immutable
 
 # v241: icon URLs are versioned (?v=296, guard-locked to the site
@@ -76,7 +85,7 @@
 # v448: versioned OG filename — chat/social platforms cache the
 # preview image by URL, so the unversioned /og.png kept serving
 # the retired blue-purple card long after the file went black.
-/og-v455.png
+/og-v457.png
   Cache-Control: public, max-age=31536000, immutable
 
 /sw.js

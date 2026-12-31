@@ -4,6 +4,11 @@
 
 ## 网页版 / Web
 
+### v457 · 2026-12-31
+
+一、网页版和 DSH 插件内嵌页按设计规范 1.0 重做控件体系：G2 圆角（面板 32、媒体 24、控件 14、输入 16、小元素 8、导航 20/12）配真实连续曲率，设置页、按钮、分段选择、开关、卡片和弹层全部换新；官方 IBM Plex Sans / EB Garamond / DM Mono 字体上线，深色底改为 #111111，焦点环改为群青 2px、外距 4px。
+二、Web and the embedded DSH plugin view follow Design System 1.0 with G2 radii and real continuous curvature across settings, buttons, segmented choices, switches, cards and sheets; official IBM Plex Sans / EB Garamond / DM Mono faces load, the dark ground is #111111, and focus rings use the 2px lapis outline with a 4px offset.
+
 ### v448 · 2026-12-30
 
 一、分享预览图换成黑底白 gitgit 新版并换新链接，聊天里不再显示旧蓝紫图。

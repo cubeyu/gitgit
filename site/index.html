@@ -6,14 +6,14 @@
 <link rel="canonical" href="https://gitgit.songsong.win/">
 <title>gitgit — 像刷抖音一样刷 GitHub</title>
 <meta name="description" content="gitgit: swipe through GitHub like a short-video feed. 像刷抖音一样刷 GitHub，一屏一个仓库，刷到就知道它在干啥。">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="gitgit">
 <meta property="og:title" content="gitgit — 像刷抖音一样刷 GitHub">
 <meta property="og:description" content="Swipe through GitHub like a short-video feed. One repo per screen — see what it does at a glance.">
 <meta property="og:url" content="https://gitgit.songsong.win/">
-<meta property="og:image" content="https://gitgit.songsong.win/og-v455.png">
+<meta property="og:image" content="https://gitgit.songsong.win/og-v457.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -21,21 +21,21 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="gitgit — 像刷抖音一样刷 GitHub">
 <meta name="twitter:description" content="Swipe through GitHub like a short-video feed. One repo per screen.">
-<meta name="twitter:image" content="https://gitgit.songsong.win/og-v455.png">
-<link rel="icon" href="/favicon.svg?v=455" type="image/svg+xml">
-<link rel="manifest" href="/manifest.webmanifest?v=455">
+<meta name="twitter:image" content="https://gitgit.songsong.win/og-v457.png">
+<link rel="icon" href="/favicon.svg?v=457" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest?v=457">
 <!-- v266 icon-letter fallback (维护者真机: 图标变 G): iOS probes the
      DEFAULT /apple-touch-icon.png path and a query-string icon URL
      can miss that probe, so Safari generated a letter-G tile.
      Unversioned default path + no-cache revalidation = the real
      git icon every add-to-home-screen, never stale. -->
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
-<link rel="icon" href="/favicon.ico?v=455" sizes="16x16 32x32 48x48">
+<link rel="icon" href="/favicon.ico?v=457" sizes="16x16 32x32 48x48">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<style>html{background:#000000;color-scheme:dark}@media(prefers-color-scheme:light){html{background:#fff;color-scheme:light}}</style>
-<script>(function(){var e=document.documentElement;var t="system";try{t=localStorage.getItem("gitgit:theme")||"system";}catch(x){t="system";}if(t!=="dark"&&t!=="light"&&t!=="system")t="system";var d=t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);e.dataset.theme=d?"dark":"light";e.dataset.themePref=t;e.style.backgroundColor=d?"#000000":"#ffffff";e.style.colorScheme=d?"dark":"light";var ms=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<ms.length;i++)ms[i].content=d?"#000000":"#ffffff";})();setTimeout(function(){
+<style>html{background:#111111;color-scheme:dark}@media(prefers-color-scheme:light){html{background:#fff;color-scheme:light}}</style>
+<script>(function(){var e=document.documentElement;var t="system";try{t=localStorage.getItem("gitgit:theme")||"system";}catch(x){t="system";}if(t!=="dark"&&t!=="light"&&t!=="system")t="system";var d=t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);e.dataset.theme=d?"dark":"light";e.dataset.themePref=t;e.style.backgroundColor=d?"#111111":"#ffffff";e.style.colorScheme=d?"dark":"light";var ms=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<ms.length;i++)ms[i].content=d?"#111111":"#ffffff";})();setTimeout(function(){
   if(window.__gitgitBooted)return;
   var feed=document.getElementById("feed");
   if(!feed||feed.hidden||!feed.querySelector(".skeleton"))return;
@@ -51,8 +51,8 @@
   var box=document.createElement("section");
   box.id="bootHelp";
   box.setAttribute("role","alert");
-  box.style.cssText="position:fixed;inset:0;z-index:99999;overflow:auto;background:"+(document.documentElement.dataset.theme==="dark"?"#000000;color:#ffffff":"#fff;color:#0a0a0a")+";text-align:center;padding:12vh 24px 32px;box-sizing:border-box";
-  var button="display:block;margin:12px auto;padding:12px 20px;border:1px solid currentColor;border-radius:24px;background:transparent;color:inherit;font:inherit;max-width:260px;text-decoration:none;box-sizing:border-box";
+  box.style.cssText="position:fixed;inset:0;z-index:99999;overflow:auto;background:"+(document.documentElement.dataset.theme==="dark"?"#111111;color:#ffffff":"#fff;color:#0d0d0d")+";text-align:center;padding:12vh 24px 32px;box-sizing:border-box";
+  var button="display:block;margin:12px auto;padding:12px 20px;border:1px solid currentColor;border-radius:14px;background:transparent;color:inherit;font:inherit;max-width:260px;text-decoration:none;box-sizing:border-box";
   box.innerHTML='<div style="max-width:380px;margin:auto;line-height:1.6;font-size:16px"><strong style="font:700 32px Georgia">gitgit</strong><h2 style="font-size:20px;margin:20px 0 8px">'+title+'</h2><p style="margin:0 0 24px">'+help+'</p><button style="'+button+';width:100%" id="bootRetry">'+(zh?"重试":"Retry")+'</button><a id="bootAlternate" style="'+button+'" href="'+(location.hostname==="gitgit.pages.dev"?"https://gitgit.songsong.win/":"https://gitgit.pages.dev/")+'">'+(zh?"打开备用站":"Try alternate site")+'</a><p style="font-size:14px;margin-top:24px">'+note+'</p><code>BOOT-12-'+(offline?"OFFLINE":"TIMEOUT")+(app?"-APP":"-WEB")+'</code></div>';
   document.body.appendChild(box);
   document.getElementById("bootRetry").onclick=function(){location.reload();};
@@ -74,8 +74,10 @@
      after app.js (468KB) downloaded AND executed, serialising the
      whole first screen behind three round trips on a slow link. -->
 <link rel="preload" href="/feed.json" as="fetch" crossorigin="anonymous" fetchpriority="high">
-<link rel="preload" href="/app.js?v=455" as="script" fetchpriority="high">
-<link rel="stylesheet" href="/styles.css?v=455">
+<link rel="preload" href="/app.js?v=457" as="script" fetchpriority="high">
+<link rel="stylesheet" href="/styles.css?v=457">
+<link rel="stylesheet" href="/fonts.css?v=457">
+<link rel="stylesheet" href="/design-system.css?v=457">
 </head>
 <body>
 <noscript><div class="noscript-msg"><h1>gitgit</h1><p>需要开启 JavaScript 才能刷 GitHub。打开浏览器设置里的 JavaScript 后刷新这一页。</p><p>JavaScript is required to swipe through GitHub. Enable it in your browser settings, then reload this page.</p></div></noscript>
@@ -124,10 +126,10 @@
   <div id="sheetBody"></div>
 </section>
 
-<script src="/refresh-core.js?v=455" defer></script>
-<script src="/live-feed.js?v=455" defer></script>
-<script src="/feed-v1.js?v=455" defer></script>
-<script src="/selftrack.js?v=455" defer></script>
-<script src="/app.js?v=455" defer></script>
+<script src="/refresh-core.js?v=457" defer></script>
+<script src="/live-feed.js?v=457" defer></script>
+<script src="/feed-v1.js?v=457" defer></script>
+<script src="/selftrack.js?v=457" defer></script>
+<script src="/app.js?v=457" defer></script>
 </body>
 </html>
