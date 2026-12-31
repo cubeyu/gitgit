@@ -47,7 +47,9 @@ addEventListener("storage",function(e){if(e.key==="gitgit:theme")apply();});})()
   var qrImg = document.getElementById("founderQr");
   var payLink = document.getElementById("founderPayLink");
   var recheckBtn = document.getElementById("founderRecheckBtn");
-  var state = "idle"; /* idle|busy|pay|granted|login|fallback|error */
+  var wechatBtn = document.getElementById("wechatBuyBtn");
+  var wechatPanel = document.getElementById("wechatPayPanel");
+  var state = "idle"; /* idle|busy|pay|paymentPending|granted|already|login|fallback|error */
   var pollTimer = null, pollLeft = 0;
   function lang() {
     try { return localStorage.getItem("gitgit:lang") === "en" ? "en" : "zh"; }
@@ -58,10 +60,12 @@ addEventListener("storage",function(e){if(e.key==="gitgit:theme")apply();});})()
     pay: ["用支付宝扫码或点按钮付款 ¥29，付完回本页点「我已付款，重新检查」，页面也会自动确认。权益绑你填的认领邮箱，确认函自动发到该邮箱。",
       "Scan with Alipay or tap the button to pay ¥29, then come back and tap “I have paid — check again”; this page also checks automatically. The entitlement binds to your claim email; the confirmation is emailed there automatically."],
     checking: ["正在确认到账…", "Confirming your payment…"],
+    paymentPending: ["已查到付款，创始权益还在确认中。请稍后重新检查，不要重复付款。",
+      "We found your payment. Founder access is still being confirmed. Check again later; do not pay again."],
     notYet: ["还没查到付款。如果刚付完，等几秒再点一次重新检查；没付的话用上方二维码或按钮付款。",
       "No payment found yet. If you just paid, wait a few seconds and check again; otherwise pay with the QR code or button above."],
-    granted: ["已开通创始档终身权益，绑你的认领邮箱，确认函将自动发送到该邮箱，上架后凭邮箱认领。不用再付第二次。",
-      "Founder lifetime access is active on your claim email; the confirmation will be emailed automatically. Claim with that email at launch. No second payment needed."],
+    granted: ["已开通创始档终身权益，上架后凭认领邮箱领取。确认函请以邮箱实际收到为准，无需重复付款。",
+      "Founder lifetime access is active on your claim email. Use that email at launch. Check your inbox for the confirmation; do not pay again."],
     login: ["权益绑你的 GitHub 账号", "Entitlement binds to your GitHub account"],
     loginLink: ["去登录 GitHub", "Sign in with GitHub"],
     fallback: ["支付宝购买暂时不可用，可以先点微信购买扫码，付款时留下认领邮箱。已微信付过的不要重复购买。",
@@ -77,10 +81,17 @@ addEventListener("storage",function(e){if(e.key==="gitgit:theme")apply();});})()
   function render() {
     var i = lang() === "en" ? 1 : 0;
     if (emailEl) emailEl.placeholder = emailEl.dataset[i ? "enPh" : "zhPh"] || emailEl.placeholder;
-    if (emailEl) emailEl.disabled = state === "pay" || state === "granted" || state === "already";
-    buyBtn.disabled = state === "busy" || state === "granted" ||
-      state === "already" || state === "soldOut";
-    payBox.classList.toggle("open", state === "pay");
+    var noMorePayment = state === "paymentPending" || state === "granted" || state === "already";
+    if (emailEl) emailEl.disabled = state === "pay" || noMorePayment;
+    buyBtn.disabled = state === "busy" || noMorePayment || state === "soldOut";
+    payBox.classList.toggle("open", state === "pay" || state === "paymentPending");
+    if (noMorePayment) {
+      qrImg.removeAttribute("src"); qrImg.hidden = true;
+      payLink.removeAttribute("href"); payLink.style.display = "none";
+      if (wechatPanel) wechatPanel.classList.remove("open");
+      if (wechatBtn) wechatBtn.setAttribute("aria-expanded", "false");
+    }
+    if (wechatBtn) wechatBtn.disabled = noMorePayment;
     if (state !== "login") statusEl.className = "founder-status";
     if (state === "idle") { statusEl.textContent = ""; return; }
     if (state === "login") {
@@ -143,6 +154,16 @@ addEventListener("storage",function(e){if(e.key==="gitgit:theme")apply();});})()
   }
   function handle(res, intent) {
     var j = res.body || {};
+    if (state === "granted" || state === "already") return;
+    if (res.status === 202 && j.access === "payment_pending_confirmation") {
+      state = "paymentPending"; stopPoll(); render(); return;
+    }
+    // A stale response, lost connection, or another lookup failure must
+    // not reopen either payment path after the provider confirmed payment.
+    if (state === "paymentPending" &&
+        !(res.status === 200 && (j.access === "granted" || j.access === "already_granted"))) {
+      render(); return;
+    }
     if (res.status === 401 || j.access === "login_required") {
       state = "login"; stopPoll(); render(); return;
     }
@@ -174,6 +195,7 @@ addEventListener("storage",function(e){if(e.key==="gitgit:theme")apply();});})()
     state = "error"; render();
   }
   function buy() {
+    if (state === "paymentPending" || state === "granted" || state === "already") return;
     var em = emailEl ? emailEl.value.trim() : "";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) {
       state = "badEmail"; render(); if (emailEl) emailEl.focus(); return;
@@ -184,14 +206,21 @@ addEventListener("storage",function(e){if(e.key==="gitgit:theme")apply();});})()
     if (!ok) return;
     state = "busy"; render();
     call("purchase").then(function (res) { handle(res, "purchase"); })
-      .catch(function () { state = "error"; render(); });
+      .catch(function () {
+        if (state === "paymentPending" || state === "granted" ||
+            state === "already") { render(); return; }
+        state = "error"; render();
+      });
   }
   function check(silent) {
     if (!silent) {
       statusEl.textContent = TEXT.checking[lang() === "en" ? 1 : 0];
     }
     call("check").then(function (res) { handle(res, "check"); })
-      .catch(function () { if (!silent) { state = "error"; render(); } });
+      .catch(function () {
+        if (state === "paymentPending") { render(); return; }
+        if (!silent) { state = "error"; render(); }
+      });
   }
   buyBtn.addEventListener("click", buy);
   recheckBtn.addEventListener("click", function () { check(false); });
@@ -199,10 +228,9 @@ addEventListener("storage",function(e){if(e.key==="gitgit:theme")apply();});})()
     if (!document.hidden && state === "pay") check(true);
   });
   render();
-  var wb = document.getElementById("wechatBuyBtn");
-  if (wb) wb.addEventListener("click", function () {
-    var panel = document.getElementById("wechatPayPanel");
-    var open = panel.classList.toggle("open");
-    wb.setAttribute("aria-expanded", open ? "true" : "false");
+  if (wechatBtn && wechatPanel) wechatBtn.addEventListener("click", function () {
+    if (wechatBtn.disabled) return;
+    var open = wechatPanel.classList.toggle("open");
+    wechatBtn.setAttribute("aria-expanded", open ? "true" : "false");
   });
 })();

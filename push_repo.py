@@ -173,7 +173,6 @@ FILES = [
     "scripts/make-v310-preview.py",
     
     "AGENTS.md", "CONTRIBUTING.md", "tests/server-behavior.mjs", "tests/feed-v1-client.mjs", "tests/live-feed.mjs", "scripts/feed-logic.mjs", "tests/feed-logic.mjs", "scripts/avatar-geometry.mjs", "scripts/topbar-geometry.mjs", "tests/static-sentinels.mjs",
-    "site/functions/_lib/watcha.js", "site/functions/api/watcha/founder.js", "tests/watcha-founder.mjs",
 ]
 # v183 FILES dedupe at definition (a duplicate path in one tree
 # payload is at best noise, at worst a rejected tree)
